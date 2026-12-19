@@ -38,5 +38,7 @@ jobs:
                   exit 1
                 }
               done < <(sed "s/#.*//" /workspace/config/package-lists/harpy-core.list.chroot | awk "NF {print \$1}")
+              mapfile -t packages < <(sed "s/#.*//" /workspace/config/package-lists/harpy-core.list.chroot | awk "NF {print \\$1}")
+              DEBIAN_FRONTEND=noninteractive apt-get install --simulate --no-install-recommends "${packages[@]}"
               nft --check --file /workspace/config/includes.chroot/etc/nftables.conf
             '
