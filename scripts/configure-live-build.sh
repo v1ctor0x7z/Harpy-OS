@@ -66,7 +66,7 @@ fi
 WANTS="$TARGET_CONFIG/includes.chroot/etc/systemd/system/multi-user.target.wants"
 TIMERS="$TARGET_CONFIG/includes.chroot/etc/systemd/system/timers.target.wants"
 mkdir -p "$WANTS" "$TIMERS"
-for unit in nftables.service apparmor.service auditd.service; do
+for unit in NetworkManager.service nftables.service apparmor.service auditd.service systemd-timesyncd.service; do
     ln -sfn "/usr/lib/systemd/system/$unit" "$WANTS/$unit"
 done
 ln -sfn /usr/lib/systemd/system/harpy-core-health.timer "$TIMERS/harpy-core-health.timer"
