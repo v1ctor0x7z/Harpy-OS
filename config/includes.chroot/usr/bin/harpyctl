@@ -44,7 +44,9 @@ status() {
         printf 'Uptime: %s\n' "$(uptime -p 2>/dev/null || uptime)"
     fi
     if need_cmd systemctl; then
-        printf 'System state: %s\n' "$(systemctl is-system-running 2>/dev/null || printf unknown)"
+        local system_state
+        system_state="$(systemctl is-system-running 2>/dev/null || true)"
+        printf 'System state: %s\n' "${system_state:-unknown}"
     fi
 }
 
