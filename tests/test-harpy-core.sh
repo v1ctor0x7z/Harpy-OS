@@ -15,6 +15,10 @@ required=(
   "config/includes.chroot/usr/lib/harpy/harpy-core-health.sh"
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service"
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer"
+  "config/includes.chroot/etc/default/locale"
+  "config/includes.chroot/etc/default/keyboard"
+  "config/includes.chroot/etc/locale.gen"
+  "config/hooks/live/0100-harpy-core-setup.hook.chroot"
   "scripts/configure-live-build.sh"
 )
 for rel in "${required[@]}"; do
@@ -24,6 +28,13 @@ done
 while IFS= read -r -d '' file; do
   if bash -n "$file"; then pass "bash syntax: ${file#"$ROOT"/}"; else bad "bash syntax: ${file#"$ROOT"/}"; fi
 done < <(find "$ROOT/scripts" "$ROOT/tests" "$ROOT/config/includes.chroot/usr" -type f \( -name '*.sh' -o -path '*/usr/bin/harpyctl' \) -print0)
+
+sh -n "$ROOT/config/hooks/live/0100-harpy-core-setup.hook.chroot" && pass "POSIX shell syntax: core live-build hook" || bad "POSIX shell syntax: core live-build hook"
+[[ -x "$ROOT/config/hooks/live/0100-harpy-core-setup.hook.chroot" ]] && pass "live-build hook is executable" || bad "live-build hook is not executable"
+grep -q -- '--uefi-secure-boot enable' "$ROOT/scripts/configure-live-build.sh" && pass "Secure Boot build option is configured" || bad "Secure Boot build option missing"
+grep -q -- '--firmware-binary true' "$ROOT/scripts/configure-live-build.sh" && pass "firmware included in binary image configuration" || bad "firmware binary inclusion missing"
+grep -q 'SOURCE_HOOKS/.' "$ROOT/scripts/configure-live-build.sh" && pass "live-build hooks are staged" || bad "live-build hooks are not staged"
+
 
 grep -q 'policy drop' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall has default-deny input/forward policy" || bad "firewall default-deny policy missing"
 grep -q 'policy accept' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall preserves outbound connectivity" || bad "firewall outbound policy missing"
