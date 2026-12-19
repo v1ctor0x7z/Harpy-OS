@@ -35,6 +35,11 @@ grep -q -- '--uefi-secure-boot enable' "$ROOT/scripts/configure-live-build.sh" &
 grep -q -- '--firmware-binary true' "$ROOT/scripts/configure-live-build.sh" && pass "firmware included in binary image configuration" || bad "firmware binary inclusion missing"
 grep -q 'SOURCE_HOOKS/.' "$ROOT/scripts/configure-live-build.sh" && pass "live-build hooks are staged" || bad "live-build hooks are not staged"
 
+grep -q -- '--binary-image iso-hybrid' "$ROOT/scripts/configure-live-build.sh" && pass "live-build uses supported binary-image option" || bad "live-build binary-image option is invalid"
+grep -q -- '--architecture amd64' "$ROOT/scripts/configure-live-build.sh" && pass "live-build uses supported architecture option" || bad "live-build architecture option is invalid"
+grep -q -- '--debian-installer none' "$ROOT/scripts/configure-live-build.sh" && pass "live-build correctly disables Debian Installer" || bad "live-build Debian Installer setting is invalid"
+! grep -Eq -- '--binary-images|--architectures|--debian-installer false' "$ROOT/scripts/configure-live-build.sh" && pass "no obsolete live-build option spellings" || bad "obsolete live-build options found"
+
 
 grep -q 'policy drop' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall has default-deny input/forward policy" || bad "firewall default-deny policy missing"
 grep -q 'policy accept' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall preserves outbound connectivity" || bad "firewall outbound policy missing"

@@ -43,15 +43,15 @@ echo "Requested boot targets: BIOS + UEFI; signed UEFI chain requested."
 lb config \
     --mode debian \
     --distribution "$CODENAME" \
-    --architectures amd64 \
-    --binary-images iso-hybrid \
+    --architecture amd64 \
+    --binary-image iso-hybrid \
     --bootloaders "grub-efi grub-pc" \
     --uefi-secure-boot enable \
     --archive-areas "main contrib non-free non-free-firmware" \
     --firmware-binary true \
     --firmware-chroot true \
     --initsystem systemd \
-    --debian-installer false \
+    --debian-installer none \
     --system live \
     --updates true \
     --bootappend-live "boot=live components apparmor=1 audit=1" \
