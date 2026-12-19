@@ -42,5 +42,8 @@ lb config \
   --iso-publisher "HARPY OS Project" \
   --iso-volume "HARPY_OS"
 
-echo "Configuration generated in: $ROOT/build"
+# live-build reads package lists from build/config/package-lists.
+mkdir -p config/package-lists
+cp "$ROOT/config/package-lists/harpy-core.list.chroot" config/package-lists/
+echo "Configuration and project package lists generated in: $ROOT/build"
 echo "Review build/config before running the build script."
