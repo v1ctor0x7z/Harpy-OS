@@ -1,6 +1,5 @@
 #include "SystemInfo.h"
 
-#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
@@ -8,8 +7,6 @@
 #include <QSysInfo>
 #include <QTextStream>
 #include <QTimer>
-#include <QMap>
-#include <QPair>
 #include <QStringList>
 
 SystemInfo::SystemInfo(QObject *parent)
@@ -34,7 +31,11 @@ bool SystemInfo::appArmorActive() const { return m_appArmorActive; }
 
 bool SystemInfo::serviceActive(const QString &unit) const
 {
-    return QProcess::execute(QStringLiteral("/usr/bin/systemctl"),
+    const QString systemctl = QStringLiteral("/usr/bin/systemctl");
+    if (!QFileInfo::exists(systemctl))
+        return false;
+
+    return QProcess::execute(systemctl,
                              {QStringLiteral("is-active"), QStringLiteral("--quiet"), unit}) == 0;
 }
 

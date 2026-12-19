@@ -34,8 +34,10 @@ assert "QProcess::execute" in backend
 assert "import QtQuick.Controls" in qml and "import QtQuick.Layouts" in qml
 assert "harpy-wallpaper.svg" in qml and "harpy-mark.svg" in qml
 assert "Harpia harpyja" in (HDE / "assets/harpy-wallpaper.svg").read_text(encoding="utf-8")
-assert "QByteArray" not in (HDE / "src/SystemInfo.cpp").read_text(encoding="utf-8").split(".section(")[-1] if ".section(" in (HDE / "src/SystemInfo.cpp").read_text(encoding="utf-8") else True
-assert ".section(" not in (HDE / "src/SystemInfo.cpp").read_text(encoding="utf-8")
+assert ".section(" not in backend
+assert "HARPY_HDE_SMOKE_TEST" in main_cpp
+assert "QTimer::singleShot" in main_cpp
+assert "if (!QFileInfo::exists(systemctl))" in backend
 for svg in (HDE / "assets").glob("*.svg"):
     ET.parse(svg)
 

@@ -4,6 +4,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
+#include <QTimer>
 #include <QtQml>
 
 int main(int argc, char *argv[])
@@ -19,6 +20,10 @@ int main(int argc, char *argv[])
     engine.loadFromModule(QStringLiteral("Harpy.Desktop"), QStringLiteral("Main"));
     if (engine.rootObjects().isEmpty())
         return 1;
+
+    // CI-only smoke-test mode: load the real QML scene, then exit cleanly.
+    if (qEnvironmentVariableIsSet("HARPY_HDE_SMOKE_TEST"))
+        QTimer::singleShot(1500, &app, &QCoreApplication::quit);
 
     return app.exec();
 }
