@@ -1,0 +1,161 @@
+#include "SystemInfo.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QProcess>
+#include <QStorageInfo>
+#include <QSysInfo>
+#include <QTextStream>
+#include <QTimer>
+#include <QMap>
+#include <QPair>
+#include <QStringList>
+
+SystemInfo::SystemInfo(QObject *parent)
+    : QObject(parent)
+{
+    refresh();
+    auto *timer = new QTimer(this);
+    timer->setInterval(2500);
+    connect(timer, &QTimer::timeout, this, &SystemInfo::refresh);
+    timer->start();
+}
+
+QString SystemInfo::hostName() const { return QSysInfo::machineHostName(); }
+int SystemInfo::cpuUsage() const { return m_cpuUsage; }
+int SystemInfo::memoryUsage() const { return m_memoryUsage; }
+int SystemInfo::diskUsage() const { return m_diskUsage; }
+QString SystemInfo::memoryLabel() const { return m_memoryLabel; }
+QString SystemInfo::diskLabel() const { return m_diskLabel; }
+QString SystemInfo::uptimeLabel() const { return m_uptimeLabel; }
+bool SystemInfo::firewallActive() const { return m_firewallActive; }
+bool SystemInfo::appArmorActive() const { return m_appArmorActive; }
+
+bool SystemInfo::serviceActive(const QString &unit) const
+{
+    return QProcess::execute(QStringLiteral("/usr/bin/systemctl"),
+                             {QStringLiteral("is-active"), QStringLiteral("--quiet"), unit}) == 0;
+}
+
+void SystemInfo::updateCpuUsage()
+{
+    QFile statFile(QStringLiteral("/proc/stat"));
+    if (!statFile.open(QIODevice::ReadOnly | QIODevice::Text))
+        return;
+
+    const QStringList fields = QString::fromLatin1(statFile.readLine())
+                                   .simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (fields.size() < 5 || fields.first() != QStringLiteral("cpu"))
+        return;
+
+    quint64 total = 0;
+    for (qsizetype i = 1; i < fields.size(); ++i)
+        total += fields.at(i).toULongLong();
+
+    const quint64 idle = fields.at(4).toULongLong()
+                       + (fields.size() > 5 ? fields.at(5).toULongLong() : 0);
+
+    if (m_hasCpuSample) {
+        const quint64 totalDelta = total - m_previousTotal;
+        const quint64 idleDelta = idle - m_previousIdle;
+        if (totalDelta > 0) {
+            const double busy = 100.0 * static_cast<double>(totalDelta - idleDelta)
+                              / static_cast<double>(totalDelta);
+            m_cpuUsage = qBound(0, qRound(busy), 100);
+        }
+    }
+
+    m_previousTotal = total;
+    m_previousIdle = idle;
+    m_hasCpuSample = true;
+}
+
+void SystemInfo::refresh()
+{
+    updateCpuUsage();
+
+    QFile memFile(QStringLiteral("/proc/meminfo"));
+    if (memFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        quint64 totalKb = 0;
+        quint64 availableKb = 0;
+        QTextStream in(&memFile);
+        while (!in.atEnd()) {
+            const QString line = in.readLine();
+            if (line.startsWith(QStringLiteral("MemTotal:")))
+                totalKb = line.simplified().split(QLatin1Char(' ')).value(1).toULongLong();
+            else if (line.startsWith(QStringLiteral("MemAvailable:")))
+                availableKb = line.simplified().split(QLatin1Char(' ')).value(1).toULongLong();
+        }
+        if (totalKb > 0) {
+            m_memoryUsage = qBound(0, qRound(100.0 * (totalKb - availableKb) / totalKb), 100);
+            const double usedGb = (totalKb - availableKb) / 1024.0 / 1024.0;
+            const double totalGb = totalKb / 1024.0 / 1024.0;
+            m_memoryLabel = QStringLiteral("%1 / %2 GiB")
+                                .arg(usedGb, 0, 'f', 1).arg(totalGb, 0, 'f', 1);
+        }
+    }
+
+    const QStorageInfo root = QStorageInfo::root();
+    if (root.isValid() && root.isReady() && root.bytesTotal() > 0) {
+        const qint64 total = root.bytesTotal();
+        const qint64 used = total - root.bytesAvailable();
+        m_diskUsage = qBound(0, qRound(100.0 * static_cast<double>(used)
+                                         / static_cast<double>(total)), 100);
+        m_diskLabel = QStringLiteral("%1 / %2 GiB")
+                          .arg(used / 1024.0 / 1024.0 / 1024.0, 0, 'f', 1)
+                          .arg(total / 1024.0 / 1024.0 / 1024.0, 0, 'f', 1);
+    }
+
+    QFile uptimeFile(QStringLiteral("/proc/uptime"));
+    if (uptimeFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        const quint64 seconds = uptimeFile.readLine().simplified().section(QLatin1Char(' '), 0, 0).toDouble();
+        const quint64 hours = seconds / 3600;
+        const quint64 minutes = (seconds % 3600) / 60;
+        m_uptimeLabel = QStringLiteral("%1 h %2 min").arg(hours).arg(minutes);
+    }
+
+    m_firewallActive = serviceActive(QStringLiteral("nftables.service"));
+    m_appArmorActive = serviceActive(QStringLiteral("apparmor.service"));
+    emit metricsChanged();
+}
+
+bool SystemInfo::launchApplication(const QString &appId)
+{
+    QString program;
+    QStringList arguments;
+
+    if (appId == QStringLiteral("terminal")) {
+        program = QStringLiteral("/usr/bin/foot");
+    } else if (appId == QStringLiteral("files")) {
+        program = QStringLiteral("/usr/bin/thunar");
+    } else if (appId == QStringLiteral("monitor")) {
+        program = QStringLiteral("/usr/bin/htop");
+    } else if (appId == QStringLiteral("network")) {
+        program = QStringLiteral("/usr/bin/nm-connection-editor");
+    } else if (appId == QStringLiteral("audio")) {
+        program = QStringLiteral("/usr/bin/pavucontrol");
+    } else if (appId == QStringLiteral("status")) {
+        program = QStringLiteral("/usr/bin/foot");
+        arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/harpyctl"),
+                     QStringLiteral("status")};
+    } else if (appId == QStringLiteral("security")) {
+        program = QStringLiteral("/usr/bin/foot");
+        arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/harpyctl"),
+                     QStringLiteral("security")};
+    } else {
+        emit launchFailed(QStringLiteral("Aplicativo não está na lista permitida do HDE."));
+        return false;
+    }
+
+    if (!QFileInfo::exists(program)) {
+        emit launchFailed(QStringLiteral("Aplicativo não instalado: ") + program);
+        return false;
+    }
+
+    if (!QProcess::startDetached(program, arguments)) {
+        emit launchFailed(QStringLiteral("Não foi possível iniciar o aplicativo solicitado."));
+        return false;
+    }
+    return true;
+}

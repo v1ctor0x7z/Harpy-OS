@@ -1,12 +1,12 @@
 # HARPY OS — Project Status
 
 **Last updated:** 2026-12-19  
-**Phase:** 2 — HARPY INSTALLER source implementation
+**Phase:** 3 — HARPY HDE initial source implementation
 
 ## Repository foundation
 - [x] Project overview, master architecture, staged roadmap, and security principles.
 - [x] GitHub Actions shell syntax workflow.
-- [x] HARPY CORE validation workflow.
+- [x] HARPY CORE and INSTALLER static validation workflow.
 
 ## HARPY CORE source implemented
 - [x] Debian 13 Trixie amd64 package manifest covering init, network, firmware, storage, hardware tools, audio/Bluetooth foundation, and security baseline.
@@ -19,7 +19,6 @@
 - [x] Read-only harpyctl commands for version, status, doctor, security, hardware, storage, network, updates, and logs.
 - [x] Periodic read-only systemd health report service and six-hour timer.
 - [x] Live-build configuration stages package lists, overlays, and executable chroot hooks.
-- [x] CORE static tests and Debian package/dependency/nftables CI; earlier complete CORE run succeeded.
 
 ## HARPY INSTALLER source implemented
 - [x] Debian Calamares package manifest in a separate installer package list.
@@ -29,11 +28,22 @@
 - [x] Live package cleanup before initramfs generation.
 - [x] Branded launcher, LightDM/XFCE live host, PolicyKit agent, and desktop shortcut source.
 - [x] Installer documentation and disposable-VM test plan.
-- [x] Static YAML, SVG, launcher, and hook tests added.
-- [ ] Latest installer package and YAML CI run passes.
+- [x] Combined CORE/INSTALLER validation passed on commit 9d1b832c1450278d0f18799b396a44ca5e3c2929.
+
+## HARPY HDE initial source implemented
+- [x] Qt 6 / QML / C++ shell source and CMake build definition.
+- [x] Labwc Wayland session definition and desktop-shell autostart.
+- [x] Local read-only CPU, memory, root storage, uptime, nftables, and AppArmor status bridge.
+- [x] Allowlisted application launch interface; no arbitrary shell-command execution from QML.
+- [x] Initial Brazilian harpy visual assets and dark graphite/neon-green UI.
+- [x] Live-build source staging and in-chroot compile hook.
+- [x] HDE source test and Debian Qt build validation added to CI.
+- [ ] HDE build workflow passes on the new commit.
+- [ ] HDE session launches and renders correctly in a disposable Wayland VM.
+- [ ] Accessibility, scaling, keyboard navigation, multi-monitor, and fallback tested.
 
 ## Runtime validation still required
-- [ ] Clean Debian Trixie live-build configuration succeeds.
+- [ ] Clean Debian Trixie live-build configuration succeeds with HDE source staging.
 - [ ] Full ISO build succeeds.
 - [ ] Generated ISO SHA-256 is verified independently.
 - [ ] ISO boots in a UEFI virtual machine.
@@ -41,11 +51,11 @@
 - [ ] Live LightDM/XFCE session and Calamares launch work.
 - [ ] Unencrypted install to a disposable VM disk completes and boots.
 - [ ] Optional encrypted root install, LUKS unlock, and recovery pass.
+- [ ] HDE Wayland session starts and exits cleanly to the fallback.
 - [ ] DHCP/DNS/IPv4/IPv6, AppArmor, auditd, and health timer pass at runtime.
 - [ ] Physical hardware compatibility is recorded.
 
 ## Not yet implemented
-- [ ] HARPY desktop environment (HDE); XFCE remains temporary fallback.
 - [ ] HARPY Package Manager (HPM) and signed repository.
 - [ ] Security Arsenal integration.
 - [ ] HORÚS AI runtime and permission broker.
@@ -54,13 +64,10 @@
 - [ ] Post-quantum cryptography integration.
 - [ ] Native kernel research prototype.
 
-## Next milestone
-Pass the combined CORE/INSTALLER CI checks, build the first experimental Live ISO, then validate graphical installation on disposable UEFI VM storage.
-
 ## Status vocabulary
 - **Planned:** design or selection only.
 - **Implemented:** source or configuration has been added to the repository.
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-GitHub upload or static CI is not evidence of a working installer. No ISO, successful disk install, reboot, Secure Boot validation, or hardware compatibility is claimed yet.
+GitHub upload or static CI is not evidence of a working ISO or desktop session. No ISO, successful disk install, reboot, Secure Boot validation, or HDE runtime session is claimed yet.

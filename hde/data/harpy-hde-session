@@ -1,0 +1,7 @@
+#!/bin/sh
+# HARPY HDE Wayland session. XFCE remains available as a recovery fallback.
+export XDG_CURRENT_DESKTOP=HARPY
+export XDG_SESSION_DESKTOP=harpy-hde
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland
+exec /usr/bin/labwc

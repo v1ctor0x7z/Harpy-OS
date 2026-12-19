@@ -1,0 +1,28 @@
+# HARPY HDE — initial Qt 6 / QML shell foundation for Wayland.
+# Build tools are removed by the HDE build hook after compiling the native shell.
+
+# Wayland compositor and core desktop applications
+labwc
+foot
+thunar
+xwayland
+network-manager-gnome
+pavucontrol
+
+# Qt 6 runtime and QML modules
+qt6-wayland
+qt6-svg-plugins
+qml6-module-qtquick
+qml6-module-qtquick-controls
+qml6-module-qtquick-layouts
+qml6-module-qtquick-window
+qml6-module-qtqml
+qml6-module-qtqml-models
+qml6-module-qtqml-workerscript
+
+# Temporary in-image build toolchain for the native shell (purged after build)
+cmake
+g++
+ninja-build
+qt6-base-dev
+qt6-declarative-dev

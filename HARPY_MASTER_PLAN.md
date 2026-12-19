@@ -22,7 +22,7 @@
 |---|---|---|
 | HARPY CORE | Debian base, Linux kernel, systemd, GRUB, networking, audit, recovery | Planned |
 | Installer | Evaluate Calamares or another maintainable installer | Planned |
-| HDE | Wayland, Qt 6/QML, C++, D-Bus, PipeWire, Polkit | Planned |
+| HDE | Labwc Wayland session, Qt 6/QML/C++ shell, read-only system bridge; D-Bus/PipeWire/Polkit integration staged | Initial source implementation; VM validation pending |
 | HPM | Frontend for APT/DPKG and signed HARPY repository | Planned |
 | Security Arsenal | Curated defensive tools, each with licensing and compatibility review | Planned |
 | WINBRIDGE | Wine prefixes; QEMU/KVM for full Windows guests | Planned |
@@ -33,6 +33,8 @@
 | Release engineering | ISO pipeline, signatures, SBOM, checksums, test matrix | Planned |
 
 ## 3. Desktop and compatibility
+
+The HDE visual identity uses a dark graphite base, forest/neon-green accents, and the Brazilian harpy eagle (Harpia harpyja) as the official mascot. The mascot must be anatomically distinguishable from the bald eagle: slate-grey head, raised double crest, facial disk, hooked beak, and dark collar/plumage.
 The intended HDE is a custom Wayland desktop shell. A conventional desktop may be used temporarily as a development fallback, but must not be presented as the finished HDE.
 
 WINBRIDGE is a compatibility layer, not a promise that every .exe works. Wine is intended for compatible applications; a properly licensed Windows virtual machine may be needed for software requiring Windows kernel components or drivers.

@@ -23,6 +23,9 @@ jobs:
       - name: Run HARPY INSTALLER shell tests
         run: bash tests/test-harpy-installer.sh
 
+      - name: Run HARPY HDE source tests
+        run: bash tests/test-harpy-hde.sh
+
       - name: Validate Debian Trixie packages, Calamares YAML, and nftables
         run: |
           docker run --rm --cap-add=NET_ADMIN \
@@ -33,7 +36,7 @@ jobs:
                 sed -i "s/^Components: main$/Components: main contrib non-free non-free-firmware/" /etc/apt/sources.list.d/debian.sources
               fi
               apt-get update
-              apt-get install -y --no-install-recommends nftables python3-yaml
+              apt-get install -y --no-install-recommends nftables python3-yaml cmake ninja-build g++ qt6-base-dev qt6-declarative-dev qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript
               find /workspace/config/package-lists -type f -name "*.list.chroot" -print0 \
                 | xargs -0 -r cat \
                 | sed "s/#.*//" \
@@ -53,6 +56,10 @@ jobs:
                 | xargs -r env DEBIAN_FRONTEND=noninteractive apt-get install --simulate --no-install-recommends
               nft --check --file /workspace/config/includes.chroot/etc/nftables.conf
               python3 /workspace/tests/test-harpy-installer.py
+              python3 /workspace/tests/test-harpy-hde.py
+              cmake -S /workspace/hde -B /tmp/harpy-hde-build -G Ninja -DCMAKE_BUILD_TYPE=Release
+              cmake --build /tmp/harpy-hde-build --parallel 2
               sh -n /workspace/config/hooks/live/0100-harpy-core-setup.hook.chroot
               sh -n /workspace/config/hooks/live/0200-harpy-installer-setup.hook.chroot
+              sh -n /workspace/config/hooks/live/0300-harpy-hde-build.hook.chroot
             '

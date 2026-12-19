@@ -65,6 +65,15 @@ cp -a "$SOURCE_CONFIG/package-lists/." "$TARGET_CONFIG/package-lists/"
 cp -a "$SOURCE_CONFIG/includes.chroot/." "$TARGET_CONFIG/includes.chroot/"
 cp -a "$SOURCE_HOOKS/." "$TARGET_HOOKS/"
 
+# Stage the native HDE source for its in-chroot build hook.
+if [[ ! -f "$ROOT/hde/CMakeLists.txt" ]]; then
+    echo "HARPY HDE source tree is missing." >&2
+    exit 1
+fi
+HDE_SOURCE="$TARGET_CONFIG/includes.chroot/usr/src/harpy-hde"
+mkdir -p "$HDE_SOURCE"
+cp -a "$ROOT/hde/." "$HDE_SOURCE/"
+
 # Set the CLI executable bit in build/. GitHub contents files are normally 0644.
 HARPYCTL="$TARGET_CONFIG/includes.chroot/usr/bin/harpyctl"
 if [[ -f "$HARPYCTL" ]]; then

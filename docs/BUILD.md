@@ -21,8 +21,9 @@ The script generates configuration under `build/config` and stages all tracked p
 The package manifests are separated by concern:
 - `config/package-lists/harpy-core.list.chroot`
 - `config/package-lists/harpy-installer.list.chroot`
+- `config/package-lists/harpy-hde.list.chroot`
 
-The installer manifest adds Calamares, LightDM, a temporary XFCE live desktop, PolicyKit, storage tools, and target bootloader support.
+The installer manifest adds Calamares, LightDM, a temporary XFCE live desktop, PolicyKit, storage tools, and target bootloader support. The HDE manifest adds Labwc, Qt 6/QML runtime modules, and desktop utilities. Its temporary CMake/compiler toolchain is used by the 0300 HDE chroot hook to compile the native shell, then purged from the image.
 
 Review generated settings before building. Configuration does not create an ISO or modify host disks.
 
@@ -52,8 +53,9 @@ The installer offers guided/manual partitioning, creates the selected layout, ex
 A generated ISO is not considered operational until booted and tested in a UEFI virtual machine. Secure Boot requires a separate test with Secure Boot actually enabled in virtual firmware. WSL2 build success alone does not validate boot, firmware, drivers, installation, or recovery.
 
 ## Current limitations
-- HDE is not implemented; XFCE is a temporary live and installed fallback.
+- The initial Qt 6/QML/C++ HDE source prototype and Labwc session are included, but the Wayland session has not yet passed runtime validation; XFCE remains the temporary default and recovery fallback.
 - Calamares configuration and launcher are source-level integration; no graphical install/reboot test has been completed.
+- HDE source is compiled during the live-build chroot stage; the desktop session still requires Wayland VM login, scaling, input, and recovery tests.
 - Optional LUKS must pass encrypted-root reboot/unlock testing before it can be advertised as supported.
 - No HPM, HORÚS AI, ANTSPY, WINBRIDGE runtime, or signed HARPY repository is included yet.
 - Security Arsenal packages require separate license, compatibility, and redistribution review.

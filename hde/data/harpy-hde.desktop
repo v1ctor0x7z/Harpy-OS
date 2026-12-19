@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=HARPY Desktop Environment
+Comment=Ambiente de trabalho HARPY OS baseado em Wayland
+Exec=/usr/bin/harpy-hde-session
+TryExec=/usr/bin/labwc
+Type=Application
+DesktopNames=HARPY

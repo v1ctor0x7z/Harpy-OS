@@ -1,0 +1,25 @@
+#!/bin/sh
+# Compile the native HARPY HDE shell inside the target root, then remove
+# development tooling. The source remains version-controlled in the overlay.
+set -eu
+
+SOURCE_DIR="/usr/src/harpy-hde"
+BUILD_DIR="/tmp/harpy-hde-build"
+
+if [ ! -f "$SOURCE_DIR/CMakeLists.txt" ]; then
+    echo "HARPY HDE source tree is missing: $SOURCE_DIR" >&2
+    exit 1
+fi
+
+cmake -S "$SOURCE_DIR" -B "$BUILD_DIR" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build "$BUILD_DIR" --parallel 2
+cmake --install "$BUILD_DIR"
+
+rm -rf "$BUILD_DIR" "$SOURCE_DIR"
+
+# Keep runtime Qt/Wayland modules; remove only the temporary compiler toolchain.
+apt-get purge -y cmake g++ ninja-build qt6-base-dev qt6-declarative-dev
+apt-get autoremove -y --purge
+apt-get clean

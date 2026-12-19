@@ -21,17 +21,22 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [x] HARPY branding, slideshow, and graphical launcher source
 - [x] Guided/manual partition UI configuration and optional LUKS configuration source
 - [x] Live LightDM/XFCE host and PolicyKit agent configuration
-- [ ] Latest installer package and YAML CI checks pass
+- [x] Combined CORE/INSTALLER package and YAML CI checks pass on commit 9d1b832
 - [ ] Graphical installer launch in a Live VM
 - [ ] Install to a disposable UEFI VM disk and boot the target
 - [ ] Validate encrypted root install and recovery
 - [ ] Validate BIOS install if retained as a supported target
 
 ## Phase 3 — HARPY desktop
-- [ ] HDE shell prototype
-- [ ] Session, panel, launcher, settings, notifications
+- [x] Initial native Qt 6/QML/C++ HDE shell source
+- [x] Labwc Wayland session and autostart source
+- [x] Read-only system telemetry bridge and allowlisted app launcher
+- [x] Original harpy mascot vector assets and approved dark/neon-green visual direction
+- [ ] Qt build/package CI passes on the HDE commit
+- [ ] Session, panel, launcher, notifications, and settings fully integrated
 - [ ] Accessibility and keyboard navigation
-- [ ] Replace temporary XFCE session with HDE or retain tested fallback
+- [ ] Wayland VM login, scaling, multi-monitor, suspend, and recovery testing
+- [ ] Replace temporary XFCE default only after HDE runtime and fallback validation
 
 ## Phase 4 — Security platform
 - [ ] Arsenal catalog with license and compatibility matrix

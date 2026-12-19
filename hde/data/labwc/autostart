@@ -1,0 +1,4 @@
+#!/bin/sh
+# Start the native HARPY desktop shell after the Wayland compositor.
+export QT_QPA_PLATFORM=wayland
+exec /usr/bin/harpy-hde

@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+HDE = ROOT / "hde"
+required = [
+    HDE / "CMakeLists.txt", HDE / "src/main.cpp", HDE / "src/SystemInfo.h",
+    HDE / "src/SystemInfo.cpp", HDE / "qml/Main.qml",
+    HDE / "assets/harpy-mark.svg", HDE / "assets/harpy-wallpaper.svg",
+    HDE / "data/harpy-hde.desktop", HDE / "data/harpy-hde-session",
+    HDE / "data/labwc/autostart", HDE / "data/labwc/rc.xml",
+]
+for path in required:
+    assert path.is_file(), f"Missing HDE source file: {path.relative_to(ROOT)}"
+
+cmake = (HDE / "CMakeLists.txt").read_text(encoding="utf-8")
+main_cpp = (HDE / "src/main.cpp").read_text(encoding="utf-8")
+backend = (HDE / "src/SystemInfo.cpp").read_text(encoding="utf-8")
+qml = (HDE / "qml/Main.qml").read_text(encoding="utf-8")
+session = (HDE / "data/harpy-hde.desktop").read_text(encoding="utf-8")
+session_script = (HDE / "data/harpy-hde-session").read_text(encoding="utf-8")
+autostart = (HDE / "data/labwc/autostart").read_text(encoding="utf-8")
+packages = (ROOT / "config/package-lists/harpy-hde.list.chroot").read_text(encoding="utf-8")
+hook = (ROOT / "config/hooks/live/0300-harpy-hde-build.hook.chroot").read_text(encoding="utf-8")
+configure = (ROOT / "scripts/configure-live-build.sh").read_text(encoding="utf-8")
+
+assert "find_package(Qt6" in cmake and "Qt6::Quick" in cmake
+assert "qt_add_qml_module" in cmake and "qml/Main.qml" in cmake
+assert "setContextProperty" in main_cpp and "systemInfo" in main_cpp
+assert "QProcess::startDetached" in backend
+assert "is-active" in backend and "/proc/meminfo" in backend and "/proc/stat" in backend
+assert "QProcess::execute" in backend
+assert "import QtQuick.Controls" in qml and "import QtQuick.Layouts" in qml
+assert "harpy-wallpaper.svg" in qml and "harpy-mark.svg" in qml
+assert "Harpia harpyja" in (HDE / "assets/harpy-wallpaper.svg").read_text(encoding="utf-8")
+for svg in (HDE / "assets").glob("*.svg"):
+    ET.parse(svg)
+
+assert "Exec=/usr/bin/harpy-hde-session" in session
+assert "exec /usr/bin/labwc" in session_script
+assert "exec /usr/bin/harpy-hde" in autostart
+assert "labwc" in packages and "qt6-wayland" in packages
+assert "qt6-base-dev" in packages and "qt6-declarative-dev" in packages
+assert "cmake --build" in hook and "apt-get purge" in hook
+assert 'cp -a "$ROOT/hde/." "$HDE_SOURCE/"' in configure
+assert "xfce" in (ROOT / "config/includes.chroot/etc/lightdm/lightdm.conf.d/50-harpy-live.conf").read_text(encoding="utf-8").lower()
+
+for allowed in ['"terminal"', '"files"', '"monitor"', '"network"', '"audio"', '"status"', '"security"']:
+    assert f"appId == QStringLiteral({allowed})" in backend
+assert "system(" not in backend
+assert "QProcess::startDetached(program, arguments)" in backend
+print("HARPY HDE static checks passed.")

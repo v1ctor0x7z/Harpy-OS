@@ -3,7 +3,7 @@
 
 HARPY OS is a Debian-based platform under active development for defensive security operations, SOC workflows, privacy, digital forensics, security research, and authorized security testing.
 
-> **Current stage:** HARPY CORE and HARPY INSTALLER source foundations. A bootable ISO and completed disk installation have not yet been produced or runtime-validated.
+> **Current stage:** HARPY CORE and HARPY INSTALLER source foundations are in place; the first HARPY HDE source prototype is being integrated. A bootable ISO and completed disk installation have not yet been produced or runtime-validated.
 
 ## Principles
 - Defensive and authorized use; test only systems and networks you own or are explicitly authorized to assess.
@@ -16,7 +16,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 ## Architecture
 - **HARPY CORE:** Debian base, boot, services, networking, hardware support, security baseline, diagnostics, recovery.
 - **HARPY INSTALLER:** Calamares-based graphical installation, guided/manual partitioning, optional disk encryption, user and boot setup.
-- **HDE:** HARPY desktop environment and shell.
+- **HDE:** Native Wayland desktop shell based on Labwc, Qt 6, QML, and C++; XFCE remains the temporary recovery/live fallback until HDE passes VM tests.
 - **HPM:** package and repository management.
 - **SECURITY ARSENAL:** curated defensive security and research tools.
 - **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
@@ -41,8 +41,16 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - Branded launcher, LightDM live session, PolicyKit agent, and temporary XFCE graphical host.
 - Final installation confirmation; no custom background disk wipe or automatic physical-disk selection.
 
+## HARPY HDE initial source features
+- Custom Qt 6/QML desktop shell with a Portuguese launcher, dock, and system panel.
+- Labwc Wayland session source and a staged in-chroot compile hook.
+- Read-only CPU, RAM, root storage, uptime, nftables, and AppArmor indicators.
+- Strictly allowlisted application launching; no arbitrary command execution from the UI.
+- Original dark graphite/green vector identity assets built around the Brazilian harpy eagle (Harpia harpyja): double crest, slate-grey head, facial disk, and dark plumage—not a bald eagle.
+- XFCE is retained as a safe fallback while the new session is validated.
+
 ## Development status
-See [docs/STATUS.md](docs/STATUS.md), [docs/HARPY_CORE.md](docs/HARPY_CORE.md), and [docs/HARPY_INSTALLER.md](docs/HARPY_INSTALLER.md).
+See [docs/STATUS.md](docs/STATUS.md), [docs/HARPY_CORE.md](docs/HARPY_CORE.md), and [docs/HARPY_INSTALLER.md](docs/HARPY_INSTALLER.md), and [docs/HDE.md](docs/HDE.md).
 
 ## Safety
 HARPY OS is not intended for unauthorized access, disruption, credential theft, or evasion. Security tools must be used only in owned environments or with explicit authorization. Disk operations are delegated to the interactive installer and require user review and confirmation.
