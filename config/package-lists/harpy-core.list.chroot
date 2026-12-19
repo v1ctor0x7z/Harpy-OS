@@ -1,16 +1,42 @@
-# Initial baseline only. Validate package availability against the selected
-# Debian Stable release before attempting a live-build image.
+# HARPY CORE — Debian 13 Trixie amd64 baseline.
+# Keep this list limited to core OS functions. Security tools belong in Arsenal.
+# live-build provides the bootloader in the binary stage.
+apparmor
+apparmor-utils
+auditd
+bash-completion
 ca-certificates
 curl
-wget
-git
-vim-tiny
+dbus
+dbus-user-session
+dnsutils
+ethtool
+file
+firmware-linux
+iproute2
+iputils-ping
 less
+linux-image-amd64
+live-boot
+live-config
+live-config-systemd
+locales
+logrotate
+lsof
+man-db
+nano
+network-manager
+nftables
+openssh-client
+pciutils
+procps
+psmisc
+rfkill
 sudo
 systemd
 systemd-sysv
-network-manager
-nftables
-auditd
-apparmor
-apparmor-utils
+systemd-timesyncd
+usbutils
+vim-tiny
+wget
+wpasupplicant
