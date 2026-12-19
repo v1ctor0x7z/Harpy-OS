@@ -8,6 +8,8 @@ CODENAME="${1:-trixie}"
 BUILD_DIR="$ROOT/build"
 SOURCE_CONFIG="$ROOT/config"
 TARGET_CONFIG="$BUILD_DIR/config"
+SOURCE_HOOKS="$SOURCE_CONFIG/hooks/live"
+TARGET_HOOKS="$TARGET_CONFIG/hooks/live"
 
 if [[ ! "$CODENAME" =~ ^[a-z][a-z0-9-]*$ ]]; then
     echo "Invalid Debian codename: $CODENAME" >&2
@@ -23,6 +25,10 @@ if [[ ! -s "$SOURCE_CONFIG/package-lists/harpy-core.list.chroot" ]]; then
 fi
 if [[ ! -d "$SOURCE_CONFIG/includes.chroot" ]]; then
     echo "HARPY CORE chroot overlay is missing." >&2
+    exit 1
+fi
+if [[ ! -d "$SOURCE_HOOKS" ]]; then
+    echo "HARPY CORE live-build hooks are missing." >&2
     exit 1
 fi
 
@@ -41,7 +47,10 @@ lb config \
     --binary-images iso-hybrid \
     --bootloaders "grub-efi grub-pc" \
     --uefi-secure-boot enable \
-    --archive-areas "main contrib non-free-firmware" \
+    --archive-areas "main contrib non-free non-free-firmware" \
+    --firmware-binary true \
+    --firmware-chroot true \
+    --initsystem systemd \
     --debian-installer false \
     --system live \
     --updates true \
@@ -51,9 +60,10 @@ lb config \
     --iso-volume "HARPY_OS"
 
 # Merge the tracked project configuration into the generated live-build tree.
-mkdir -p "$TARGET_CONFIG/package-lists" "$TARGET_CONFIG/includes.chroot"
+mkdir -p "$TARGET_CONFIG/package-lists" "$TARGET_CONFIG/includes.chroot" "$TARGET_HOOKS"
 cp -a "$SOURCE_CONFIG/package-lists/." "$TARGET_CONFIG/package-lists/"
 cp -a "$SOURCE_CONFIG/includes.chroot/." "$TARGET_CONFIG/includes.chroot/"
+cp -a "$SOURCE_HOOKS/." "$TARGET_HOOKS/"
 
 # Set the CLI executable bit in build/. GitHub contents files are normally 0644.
 HARPYCTL="$TARGET_CONFIG/includes.chroot/usr/bin/harpyctl"
