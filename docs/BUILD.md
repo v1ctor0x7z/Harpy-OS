@@ -11,7 +11,7 @@ This is the first experimental Debian Live build path. It is not yet a release p
 From the repository root:
 
 ```bash
-./scripts/configure-live-build.sh <debian-codename>
+bash scripts/configure-live-build.sh <debian-codename>
 ```
 
 Choose a Debian Stable codename only after verifying the current stable release and package availability. The script creates a build configuration under `build/`.
@@ -20,7 +20,7 @@ Choose a Debian Stable codename only after verifying the current stable release 
 Review the generated configuration and package list first. Then run:
 
 ```bash
-./scripts/build-iso.sh
+bash scripts/build-iso.sh
 ```
 
 The build downloads packages and can consume significant disk space. Do not run it on a nearly full disk.
