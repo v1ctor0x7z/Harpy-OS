@@ -5,6 +5,7 @@
 
 # Init, services, buses, and basic command environment
 bash-completion
+console-setup
 dbus
 dbus-user-session
 locales
