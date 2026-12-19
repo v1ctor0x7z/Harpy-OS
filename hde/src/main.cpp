@@ -11,6 +11,7 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName(QStringLiteral("HARPY HDE"));
     QGuiApplication::setOrganizationName(QStringLiteral("HARPY OS"));
+    QGuiApplication::setDesktopFileName(QStringLiteral("harpy-hde"));
 
     SystemInfo systemInfo;
     QQmlApplicationEngine engine;

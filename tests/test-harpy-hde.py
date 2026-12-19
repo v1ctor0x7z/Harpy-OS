@@ -25,7 +25,7 @@ packages = (ROOT / "config/package-lists/harpy-hde.list.chroot").read_text(encod
 hook = (ROOT / "config/hooks/live/0300-harpy-hde-build.hook.chroot").read_text(encoding="utf-8")
 configure = (ROOT / "scripts/configure-live-build.sh").read_text(encoding="utf-8")
 
-assert "find_package(Qt6" in cmake and "Qt6::Quick" in cmake
+assert "find_package(Qt6" in cmake and "Qt6::Quick" in cmake and "Qt6::QuickControls2" in cmake
 assert "qt_add_qml_module" in cmake and "qml/Main.qml" in cmake
 assert "setContextProperty" in main_cpp and "systemInfo" in main_cpp
 assert "QProcess::startDetached" in backend
@@ -34,12 +34,17 @@ assert "QProcess::execute" in backend
 assert "import QtQuick.Controls" in qml and "import QtQuick.Layouts" in qml
 assert "harpy-wallpaper.svg" in qml and "harpy-mark.svg" in qml
 assert "Harpia harpyja" in (HDE / "assets/harpy-wallpaper.svg").read_text(encoding="utf-8")
+assert "QByteArray" not in (HDE / "src/SystemInfo.cpp").read_text(encoding="utf-8").split(".section(")[-1] if ".section(" in (HDE / "src/SystemInfo.cpp").read_text(encoding="utf-8") else True
+assert ".section(" not in (HDE / "src/SystemInfo.cpp").read_text(encoding="utf-8")
 for svg in (HDE / "assets").glob("*.svg"):
     ET.parse(svg)
 
 assert "Exec=/usr/bin/harpy-hde-session" in session
+assert "setDesktopFileName" in main_cpp
 assert "exec /usr/bin/labwc" in session_script
 assert "exec /usr/bin/harpy-hde" in autostart
+labwc_xml = ET.parse(HDE / "data/labwc/rc.xml").getroot()
+assert labwc_xml.find("./windowRules/windowRule[@identifier='harpy-hde']/action[@name='ToggleAlwaysOnBottom']") is not None
 assert "labwc" in packages and "qt6-wayland" in packages
 assert "lxqt-policykit" in packages and "lxqt-policykit-agent" in autostart
 assert "qt6-base-dev" in packages and "qt6-declarative-dev" in packages

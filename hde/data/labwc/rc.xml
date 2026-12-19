@@ -1,3 +1,11 @@
 <?xml version="1.0"?>
 <labwc_config>
+  <windowRules>
+    <!-- Keep the HARPY desktop surface behind normal application windows. -->
+    <windowRule identifier="harpy-hde">
+      <action name="ToggleAlwaysOnBottom"/>
+      <skipTaskbar>yes</skipTaskbar>
+      <skipWindowSwitcher>yes</skipWindowSwitcher>
+    </windowRule>
+  </windowRules>
 </labwc_config>

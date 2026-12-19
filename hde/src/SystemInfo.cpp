@@ -109,10 +109,16 @@ void SystemInfo::refresh()
 
     QFile uptimeFile(QStringLiteral("/proc/uptime"));
     if (uptimeFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        const quint64 seconds = uptimeFile.readLine().simplified().section(QLatin1Char(' '), 0, 0).toDouble();
-        const quint64 hours = seconds / 3600;
-        const quint64 minutes = (seconds % 3600) / 60;
-        m_uptimeLabel = QStringLiteral("%1 h %2 min").arg(hours).arg(minutes);
+        const QList<QByteArray> uptimeFields = uptimeFile.readLine().simplified().split(' ');
+        bool uptimeOk = false;
+        const double uptimeValue = uptimeFields.isEmpty()
+            ? 0.0 : uptimeFields.first().toDouble(&uptimeOk);
+        if (uptimeOk && uptimeValue >= 0.0) {
+            const quint64 seconds = static_cast<quint64>(uptimeValue);
+            const quint64 hours = seconds / 3600;
+            const quint64 minutes = (seconds % 3600) / 60;
+            m_uptimeLabel = QStringLiteral("%1 h %2 min").arg(hours).arg(minutes);
+        }
     }
 
     m_firewallActive = serviceActive(QStringLiteral("nftables.service"));
