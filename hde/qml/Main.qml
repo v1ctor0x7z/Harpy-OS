@@ -96,7 +96,6 @@ ApplicationWindow {
             }
             Text { text: "◉"; color: "#a8ff48"; font.pixelSize: 18 }
             Text { text: "◈"; color: "#dbe5dc"; font.pixelSize: 17 }
-            Text { text: "WIFI"; color: "#dbe5dc"; font.pixelSize: 10 }
             Text {
                 text: "PT-BR  |  " + root.clockText
                 color: "#e1e9e3"
@@ -325,7 +324,7 @@ ApplicationWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Repeater {
-                    model: ["CPU", "RAM", "DISCO"]
+                    model: ["CPU", "RAM", "RAIZ"]
                     delegate: ColumnLayout {
                         property int metricValue: index === 0 ? systemInfo.cpuUsage
                                                  : index === 1 ? systemInfo.memoryUsage
@@ -365,17 +364,17 @@ ApplicationWindow {
             Text { text: "TEMPO DE ATIVIDADE"; color: "#a8ff48"; font.pixelSize: 10; font.bold: true }
             Text { text: systemInfo.uptimeLabel; color: "#dce7de"; font.pixelSize: 12 }
             Rectangle { Layout.fillWidth: true; height: 1; color: "#456c9b36" }
-            Text { text: "POSTURA DE SEGURANÇA"; color: "#eef5ef"; font.pixelSize: 12; font.bold: true }
+            Text { text: "SERVIÇOS DE SEGURANÇA"; color: "#eef5ef"; font.pixelSize: 12; font.bold: true }
             RowLayout {
                 Text { text: "Firewall nftables"; color: "#c5d2c9"; font.pixelSize: 11; Layout.fillWidth: true }
-                Text { text: systemInfo.firewallActive ? "ATIVO" : "INATIVO"; color: systemInfo.firewallActive ? "#a8ff48" : "#ffbd57"; font.pixelSize: 10; font.bold: true }
+                Text { text: systemInfo.firewallActive ? "SERVIÇO ATIVO" : "INATIVO"; color: systemInfo.firewallActive ? "#a8ff48" : "#ffbd57"; font.pixelSize: 10; font.bold: true }
             }
             RowLayout {
                 Text { text: "AppArmor"; color: "#c5d2c9"; font.pixelSize: 11; Layout.fillWidth: true }
-                Text { text: systemInfo.appArmorActive ? "ATIVO" : "INATIVO"; color: systemInfo.appArmorActive ? "#a8ff48" : "#ffbd57"; font.pixelSize: 10; font.bold: true }
+                Text { text: systemInfo.appArmorActive ? "SERVIÇO ATIVO" : "INATIVO"; color: systemInfo.appArmorActive ? "#a8ff48" : "#ffbd57"; font.pixelSize: 10; font.bold: true }
             }
             Item { Layout.fillHeight: true }
-            Text { text: "Indicadores locais • leitura somente"; color: "#829487"; font.pixelSize: 9 }
+            Text { text: "Estado dos serviços • não é auditoria completa"; color: "#829487"; font.pixelSize: 9 }
         }
     }
 
