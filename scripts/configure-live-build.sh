@@ -45,7 +45,7 @@ lb config \
     --debian-installer false \
     --system live \
     --updates true \
-    --bootappend-live "boot=live components apparmor=1 security=apparmor" \
+    --bootappend-live "boot=live components apparmor=1 audit=1" \
     --iso-application "HARPY OS" \
     --iso-publisher "HARPY OS Project" \
     --iso-volume "HARPY_OS"
