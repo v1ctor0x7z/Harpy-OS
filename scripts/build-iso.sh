@@ -1,35 +1,74 @@
 #!/usr/bin/env bash
-# Build the HARPY Live ISO from an already reviewed build/ configuration.
-# Run from Debian/WSL2 or a supported Debian build host.
+# Build the experimental HARPY Live ISO from a reviewed configuration.
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="$ROOT/build"
-
-if [[ ! -d "$BUILD_DIR" || ! -f "$BUILD_DIR/auto/config" && ! -f "$BUILD_DIR/config" ]]; then
-  echo "No recognizable live-build configuration found in $BUILD_DIR." >&2
-  echo "Run scripts/configure-live-build.sh <debian-codename> first." >&2
-  exit 1
-fi
-
-if ! command -v lb >/dev/null 2>&1; then
-  echo "live-build (command: lb) is not installed." >&2
-  exit 1
-fi
+LOG_DIR="$ROOT/logs"
+ISO=""
 
 if [[ "$(id -u)" -eq 0 ]]; then
-  echo "For safety, run this script as a normal user; live-build will request privileges when needed." >&2
-  exit 1
+    echo "Run as a normal user. live-build will request privileges when required." >&2
+    exit 1
+fi
+if ! command -v lb >/dev/null 2>&1; then
+    echo "live-build (command: lb) is not installed." >&2
+    exit 1
+fi
+if [[ ! -s "$BUILD_DIR/config/binary" ]]; then
+    echo "Live-build configuration is missing." >&2
+    echo "Run: bash scripts/configure-live-build.sh trixie" >&2
+    exit 1
+fi
+if [[ ! -s "$BUILD_DIR/config/package-lists/harpy-core.list.chroot" ]]; then
+    echo "HARPY CORE package list was not staged in build/config/package-lists." >&2
+    echo "Re-run scripts/configure-live-build.sh before building." >&2
+    exit 1
+fi
+if ! command -v sha256sum >/dev/null 2>&1; then
+    echo "sha256sum is required to verify the output image." >&2
+    exit 1
 fi
 
-echo "HARPY OS ISO build"
+mkdir -p "$LOG_DIR"
+AVAILABLE_KB="$(df -Pk "$ROOT" | awk 'NR==2 {print $4}')"
+if [[ -n "$AVAILABLE_KB" ]] && (( AVAILABLE_KB < 30 * 1024 * 1024 )); then
+    echo "Less than 30 GiB is free on the build filesystem." >&2
+    echo "Free space before building; do not continue on a nearly full disk." >&2
+    exit 1
+fi
+
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+LOG_FILE="$LOG_DIR/harpy-live-build-$STAMP.log"
+
+echo "HARPY OS experimental ISO build"
 echo "Build directory: $BUILD_DIR"
-echo "This can download many packages and consume substantial disk space."
-echo "No disks or partitions outside the build workspace are intentionally modified."
+echo "Log file: $LOG_FILE"
+echo "The build downloads packages and consumes substantial disk space."
+echo "The script operates inside the build workspace; it does not partition disks."
 
 cd "$BUILD_DIR"
-lb build
+echo "Validating saved live-build configuration..."
+lb config --validate
 
+echo "Starting live-build..."
+if ! lb build 2>&1 | tee "$LOG_FILE"; then
+    echo "Build failed. Review $LOG_FILE before retrying." >&2
+    exit 1
+fi
+
+while IFS= read -r -d '' candidate; do
+    ISO="$candidate"
+    break
+done < <(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.iso' -print0)
+
+if [[ -z "$ISO" ]]; then
+    echo "live-build returned success but no ISO file was found." >&2
+    exit 1
+fi
+
+sha256sum "$ISO" | tee "$ISO.sha256"
 echo
-echo "Build command completed. Inspect the generated ISO and logs before testing."
-find "$BUILD_DIR" -maxdepth 1 -type f \( -name '*.iso' -o -name '*.log' \) -printf '%f\n' 2>/dev/null || true
+echo "Build completed. ISO: $ISO"
+echo "Checksum: $ISO.sha256"
+echo "Boot and Secure Boot validation are still required in a virtual machine."
