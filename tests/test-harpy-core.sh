@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 fail=0
 pass() { printf '[PASS] %s\n' "$1"; }
 bad() { printf '[FAIL] %s\n' "$1" >&2; fail=1; }
@@ -17,12 +17,12 @@ required=(
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer"
   "scripts/configure-live-build.sh"
 )
-for rel in "\${required[@]}"; do
+for rel in "${required[@]}"; do
   if [[ -s "$ROOT/$rel" ]]; then pass "$rel exists"; else bad "$rel missing or empty"; fi
 done
 
 while IFS= read -r -d '' file; do
-  if bash -n "$file"; then pass "bash syntax: \${file#"$ROOT"/}"; else bad "bash syntax: \${file#"$ROOT"/}"; fi
+  if bash -n "$file"; then pass "bash syntax: ${file#"$ROOT"/}"; else bad "bash syntax: ${file#"$ROOT"/}"; fi
 done < <(find "$ROOT/scripts" "$ROOT/tests" "$ROOT/config/includes.chroot/usr" -type f \( -name '*.sh' -o -path '*/usr/bin/harpyctl' \) -print0)
 
 grep -q 'policy drop' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall has default-deny input/forward policy" || bad "firewall default-deny policy missing"
