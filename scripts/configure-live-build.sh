@@ -3,8 +3,8 @@
 # Usage: bash scripts/configure-live-build.sh [trixie]
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
-CODENAME="\${1:-trixie}"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+CODENAME="${1:-trixie}"
 BUILD_DIR="$ROOT/build"
 SOURCE_CONFIG="$ROOT/config"
 TARGET_CONFIG="$BUILD_DIR/config"
@@ -32,7 +32,7 @@ cd "$BUILD_DIR"
 # Remove only generated option files. Do not purge downloaded caches or chroot.
 rm -f config/binary config/bootstrap config/chroot config/common config/source
 
-echo "Configuring HARPY OS for Debian \${CODENAME} (amd64)."
+echo "Configuring HARPY OS for Debian ${CODENAME} (amd64)."
 echo "Requested boot targets: BIOS + UEFI; signed UEFI chain requested."
 lb config \
     --mode debian \
