@@ -9,7 +9,7 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [ ] CI shell checks pass on GitHub Actions
 
 ## Phase 1 — Bootable Debian base
-- [ ] Select and verify Debian Stable codename
+- [x] Select Debian 13.8 Trixie as initial stable base
 - [ ] Validate live-build configuration on a clean Debian host
 - [ ] Build minimal ISO
 - [ ] Boot in UEFI virtual machine
