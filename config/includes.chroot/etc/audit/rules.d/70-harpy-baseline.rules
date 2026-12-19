@@ -1,0 +1,11 @@
+# HARPY CORE audit baseline.
+# Keep rules editable by administrators; intentionally do not set -e 2.
+-w /etc/passwd -p wa -k harpy-identity
+-w /etc/shadow -p wa -k harpy-identity
+-w /etc/group -p wa -k harpy-identity
+-w /etc/gshadow -p wa -k harpy-identity
+-w /etc/sudoers -p wa -k harpy-privilege
+-w /etc/sudoers.d/ -p wa -k harpy-privilege
+-w /etc/ssh/ -p wa -k harpy-ssh
+-w /etc/hostname -p wa -k harpy-system-config
+-w /etc/hosts -p wa -k harpy-system-config
