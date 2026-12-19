@@ -3,10 +3,6 @@
 # Runs inside the live-build chroot after packages and local includes are applied.
 set -eu
 
-if command -v locale-gen >/dev/null 2>&1; then
-    locale-gen pt_BR.UTF-8 en_US.UTF-8
-fi
-
 if [ -e /usr/share/zoneinfo/America/Sao_Paulo ]; then
     ln -snf /usr/share/zoneinfo/America/Sao_Paulo /etc/localtime
     printf '%s\n' 'America/Sao_Paulo' > /etc/timezone

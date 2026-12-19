@@ -1,41 +1,47 @@
-# Initial ISO Build Workflow
+# Experimental HARPY CORE ISO Build
 
-This is the first experimental Debian Live build path. It is not yet a release pipeline and has not been validated end-to-end on a clean host.
+This is the first Debian Live build path for HARPY CORE. It is an experimental live image, not yet an installable workstation OS or a release candidate.
 
-## Prerequisites
-- A supported Debian build environment (WSL2 can be used for development, but final boot validation must happen in a VM or on hardware).
-- `live-build` and the dependencies listed in the development guide.
-- Sufficient free disk space and a reliable network connection.
+## Base and prerequisites
+- Target base: Debian 13 Trixie, amd64.
+- Recommended build host: Debian 13 or Debian 13 WSL2 environment.
+- Required tools: `live-build`, `debootstrap`, `xorriso`, `squashfs-tools`, GRUB EFI/PC binaries, `dosfstools`, `mtools`, and supporting build tools.
+- Keep at least 30 GiB free on the build filesystem. The build script refuses to start with less than this space.
+- Use a reliable network connection.
 
 ## Configure
 From the repository root:
 
 ```bash
-bash scripts/configure-live-build.sh <debian-codename>
+bash scripts/configure-live-build.sh trixie
 ```
 
-Choose a Debian Stable codename only after verifying the current stable release and package availability. The script creates a build configuration under `build/`.
+The script generates configuration under `build/config` and stages the tracked package list, root filesystem overlays, and post-package hooks. It requests BIOS + UEFI boot and Debian's signed Secure Boot chain when the required signed packages are available.
+
+Review the generated files before building. This command does not create an ISO or change host disks.
 
 ## Build
-Review the generated configuration and package list first. Then run:
+After reviewing the configuration:
 
 ```bash
 bash scripts/build-iso.sh
 ```
 
-The build downloads packages and can consume significant disk space. Do not run it on a nearly full disk.
+This invokes `lb config --validate` and `lb build`, stores a log under `logs/`, and writes a SHA-256 sidecar for the newly generated ISO. The process downloads packages and can consume substantial disk space.
 
-## Validate
-Run shell syntax checks:
-
+## Source checks
 ```bash
 bash tests/test-shell-scripts.sh
+bash tests/test-harpy-core.sh
+bash scripts/harpy-core-selftest.sh
 ```
 
-A generated ISO is not considered working until it has been booted and tested in a UEFI virtual machine. Secure Boot requires a separate test with Secure Boot explicitly enabled. WSL2 build success alone does not validate boot, drivers, installation, or hardware compatibility.
+## Runtime validation
+A generated ISO is not considered operational until booted and tested in a UEFI virtual machine. Secure Boot requires a separate test with Secure Boot actually enabled in virtual firmware. WSL2 build success alone does not validate boot, firmware, hardware drivers, installation, or recovery.
 
-## Known gaps
-- The package list is a minimal starting point and must be checked against the chosen Debian release.
-- No custom HDE, graphical installer integration, HPM, HORÚS AI, ANTSPY, or WINBRIDGE implementation is included yet.
-- No signed HARPY repository or release signing keys are configured.
+## Current limitations
+- The image is a Live environment; graphical installer and disk-install workflow are not yet implemented.
+- No custom HDE, HPM, HORÚS AI, ANTSPY, or WINBRIDGE runtime is included yet.
+- Security Arsenal packages require a separate per-tool compatibility, license, and redistribution review.
+- No signed HARPY APT repository or release signing keys are configured.
 - No SBOM or reproducible-build attestation pipeline exists yet.
