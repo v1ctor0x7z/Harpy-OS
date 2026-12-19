@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule HARPY CORE health reports
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=6h
+Persistent=true
+Unit=harpy-core-health.service
+
+[Install]
+WantedBy=timers.target
