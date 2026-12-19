@@ -37,8 +37,8 @@
 - [x] Allowlisted application launch interface; no arbitrary shell-command execution from QML.
 - [x] Initial Brazilian harpy visual assets and dark graphite/neon-green UI.
 - [x] Live-build source staging and in-chroot compile hook.
-- [x] HDE source test and Debian Qt build validation added to CI.
-- [ ] HDE build workflow passes on the new commit.
+- [x] HDE source tests, Debian Qt build, installation, and offscreen QML smoke validation passed on commit `59fd11f4fdc26b73250df6f38c33b08efa4ae70a`.
+- [ ] Clean live-build configuration and HDE staging pass in Debian Trixie CI.
 - [ ] HDE session launches and renders correctly in a disposable Wayland VM.
 - [ ] Accessibility, scaling, keyboard navigation, multi-monitor, and fallback tested.
 

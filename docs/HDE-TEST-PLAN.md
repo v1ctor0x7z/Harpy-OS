@@ -6,7 +6,7 @@ Run:
 
     bash tests/test-harpy-hde.sh
 
-The combined GitHub Actions workflow configures and compiles the Qt 6 application in a Debian Trixie container, installs the resulting files, opens the QML scene with Qt's offscreen platform plugin, runs the short smoke-test mode, and checks the package manifest.
+The combined GitHub Actions workflow checks HDE source and dependencies in Debian Trixie, compiles and installs the Qt 6 application, opens the QML scene with Qt's offscreen platform plugin, runs the short smoke-test mode, and validates live-build configuration staging (including HDE sources and hooks).
 
 ## Build and installation checks
 

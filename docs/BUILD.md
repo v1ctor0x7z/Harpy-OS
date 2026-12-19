@@ -16,7 +16,7 @@ From the repository root:
 bash scripts/configure-live-build.sh trixie
 ```
 
-The script generates configuration under `build/config` and stages all tracked package lists, chroot overlays, and post-package hooks. The image requests BIOS + UEFI boot and Debian's signed Secure Boot chain when required signed packages are available.
+The script generates configuration under `build/config` and stages all tracked package lists, chroot overlays, and post-package hooks. The validation workflow exercises this configuration step in a writable Debian Trixie workspace, runs `lb config --validate`, and verifies the HDE source and hooks are staged. This is a configuration check, not a full ISO build. The image requests BIOS + UEFI boot and Debian's signed Secure Boot chain when required signed packages are available.
 
 The package manifests are separated by concern:
 - `config/package-lists/harpy-core.list.chroot`
