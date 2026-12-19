@@ -1,0 +1,50 @@
+# Build outputs
+/build/
+/artifacts/
+/*.iso
+/*.img
+/*.qcow2
+/*.raw
+
+# Logs and temporary files
+/logs/
+*.log
+*.tmp
+*.swp
+.cache/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# C/C++ build products
+/build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+*.o
+*.a
+*.so
+
+# Local models and large datasets
+/models/*
+!/models/README.md
+/datasets/
+
+# Secrets and signing material — never commit private keys or tokens
+*.key
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
