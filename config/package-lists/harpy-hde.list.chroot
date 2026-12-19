@@ -8,6 +8,7 @@ thunar
 xwayland
 network-manager-gnome
 pavucontrol
+lxqt-policykit
 
 # Qt 6 runtime and QML modules
 qt6-wayland

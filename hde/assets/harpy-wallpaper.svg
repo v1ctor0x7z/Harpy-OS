@@ -29,7 +29,7 @@
     <path d="M670 410h820M1080 0v820" stroke-width="1" stroke-dasharray="7 17"/>
     <circle cx="1080" cy="410" r="440" stroke-width="1" stroke-dasharray="2 15"/>
   </g>
-  <!-- Brazilian harpy eagle: broad facial disk, double feather crest, slate-grey head and dark collar. -->
+  <!-- Harpia harpyja: Brazilian harpy eagle with broad facial disk, double feather crest, slate-grey head and dark collar. -->
   <g transform="translate(600 80) scale(1.18)" stroke="#07100b" stroke-width="8" stroke-linejoin="round">
     <path fill="#1a2920" d="M170 320 25 80l236 151L153 8l274 192L355 0l173 202L642 44l-74 222 250-108-214 190-195 96-176-26z"/>
     <path fill="url(#plumage)" d="M180 322c82-145 231-220 397-183 111 25 194 102 213 214 15 93-35 172-122 226-111 70-279 54-392-28-74-53-120-145-96-229z"/>

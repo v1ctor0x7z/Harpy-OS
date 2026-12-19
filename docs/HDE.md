@@ -13,7 +13,7 @@ The official mascot is the Brazilian harpy eagle (Harpia harpyja), not the bald 
 - System bridge: a read-only C++ QObject that samples /proc/stat, /proc/meminfo, /proc/uptime, root filesystem capacity, and systemd unit state.
 - Application launch: strict allowlist of known application identifiers. The shell does not accept arbitrary shell commands.
 - Runtime modules: Qt Quick/QML controls, Qt Wayland, SVG plugin, Foot terminal, Thunar, and selected desktop utilities.
-- Session: harpy-hde Wayland session definition and Labwc autostart configuration.
+- Session: harpy-hde Wayland session definition, Labwc autostart, and LXQt PolicyKit agent for graphical authorization prompts.
 
 The shell currently exposes CPU, memory, root filesystem use, uptime, nftables service state, and AppArmor service state. Security indicators are local service-state observations only; they are not a complete security audit or a guarantee that the host is secure.
 

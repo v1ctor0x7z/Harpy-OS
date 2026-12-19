@@ -41,6 +41,7 @@ assert "Exec=/usr/bin/harpy-hde-session" in session
 assert "exec /usr/bin/labwc" in session_script
 assert "exec /usr/bin/harpy-hde" in autostart
 assert "labwc" in packages and "qt6-wayland" in packages
+assert "lxqt-policykit" in packages and "lxqt-policykit-agent" in autostart
 assert "qt6-base-dev" in packages and "qt6-declarative-dev" in packages
 assert "cmake --build" in hook and "apt-get purge" in hook
 assert 'cp -a "$ROOT/hde/." "$HDE_SOURCE/"' in configure
