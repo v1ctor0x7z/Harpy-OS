@@ -1,0 +1,16 @@
+# Initial baseline only. Validate package availability against the selected
+# Debian Stable release before attempting a live-build image.
+ca-certificates
+curl
+wget
+git
+vim-tiny
+less
+sudo
+systemd
+systemd-sysv
+network-manager
+nftables
+auditd
+apparmor
+apparmor-utils
