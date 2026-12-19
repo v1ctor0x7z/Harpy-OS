@@ -1,0 +1,5 @@
+HARPY_OS=1.0.0-dev
+HARPY_CODENAME=foundation
+HARPY_BASE=Debian GNU/Linux 13 (trixie)
+HARPY_ARCH=amd64
+HARPY_CHANNEL=development
