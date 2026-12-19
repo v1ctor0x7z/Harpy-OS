@@ -1,0 +1,20 @@
+[Unit]
+Description=HARPY CORE read-only health report
+Documentation=file:/usr/share/harpy/CORE_STATUS.md
+After=local-fs.target
+ConditionPathExists=/usr/lib/harpy/harpy-core-health.sh
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/lib/harpy/harpy-core-health.sh
+User=root
+Group=root
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+RestrictSUIDSGID=yes
