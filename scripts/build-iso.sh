@@ -40,6 +40,8 @@ fi
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 LOG_FILE="$LOG_DIR/harpy-live-build-$STAMP.log"
+BUILD_MARKER="$(mktemp "$BUILD_DIR/.harpy-build-start.XXXXXX")"
+trap 'rm -f "$BUILD_MARKER"' EXIT
 
 echo "HARPY OS experimental ISO build"
 echo "Build directory: $BUILD_DIR"
@@ -60,7 +62,7 @@ fi
 while IFS= read -r -d '' candidate; do
     ISO="$candidate"
     break
-done < <(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.iso' -print0)
+done < <(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.iso' -newer "$BUILD_MARKER" -print0)
 
 if [[ -z "$ISO" ]]; then
     echo "live-build returned success but no ISO file was found." >&2
