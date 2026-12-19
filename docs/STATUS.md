@@ -1,7 +1,7 @@
 # HARPY OS — Project Status
 
 **Last updated:** 2026-12-19  
-**Phase:** 1 — HARPY CORE source implementation
+**Phase:** 2 — HARPY INSTALLER source implementation
 
 ## Repository foundation
 - [x] Project overview, master architecture, staged roadmap, and security principles.
@@ -18,31 +18,34 @@
 - [x] AppArmor and auditd package/service integration in the staged image.
 - [x] Read-only harpyctl commands for version, status, doctor, security, hardware, storage, network, updates, and logs.
 - [x] Periodic read-only systemd health report service and six-hour timer.
-- [x] Live-build configuration stages package lists, overlays, and executable chroot hook.
-- [x] Post-package hook generates locales and applies regional defaults.
-- [x] ISO build script validates saved configuration, guards for disk space, captures logs, and checksums only a newly created ISO.
-- [x] Static tests and CI workflows for shell syntax, CORE structure, Debian package availability, dependency simulation, and nftables syntax.
+- [x] Live-build configuration stages package lists, overlays, and executable chroot hooks.
+- [x] CORE static tests and Debian package/dependency/nftables CI; earlier complete CORE run succeeded.
 
-## Automated validation
-- [x] Shell syntax checks passed in GitHub Actions at earlier commits.
-- [ ] Latest HARPY CORE validation run passes all package, dependency, and nftables checks.
-- [ ] Latest source checks pass after the final CORE changes.
+## HARPY INSTALLER source implemented
+- [x] Debian Calamares package manifest in a separate installer package list.
+- [x] Calamares workflow for welcome, locale, keyboard, partition, user, summary, install, and completion.
+- [x] HARPY branding, custom SVG art, stylesheet, and slideshow.
+- [x] Guided/manual partition configuration, ext4/Btrfs/XFS, GPT, and optional LUKS1 source configuration.
+- [x] Live package cleanup before initramfs generation.
+- [x] Branded launcher, LightDM/XFCE live host, PolicyKit agent, and desktop shortcut source.
+- [x] Installer documentation and disposable-VM test plan.
+- [x] Static YAML, SVG, launcher, and hook tests added.
+- [ ] Latest installer package and YAML CI run passes.
 
 ## Runtime validation still required
 - [ ] Clean Debian Trixie live-build configuration succeeds.
 - [ ] Full ISO build succeeds.
 - [ ] Generated ISO SHA-256 is verified independently.
 - [ ] ISO boots in a UEFI virtual machine.
-- [ ] Secure Boot boots with firmware Secure Boot actually enabled.
-- [ ] DHCP/DNS/IPv4/IPv6 networking and firewall runtime behavior pass.
-- [ ] AppArmor is enforcing and expected profiles are loaded.
-- [ ] auditd loads the baseline rules without errors.
-- [ ] Health timer runs and writes to journald.
+- [ ] Secure Boot works with firmware Secure Boot actually enabled.
+- [ ] Live LightDM/XFCE session and Calamares launch work.
+- [ ] Unencrypted install to a disposable VM disk completes and boots.
+- [ ] Optional encrypted root install, LUKS unlock, and recovery pass.
+- [ ] DHCP/DNS/IPv4/IPv6, AppArmor, auditd, and health timer pass at runtime.
 - [ ] Physical hardware compatibility is recorded.
 
 ## Not yet implemented
-- [ ] Graphical installer and safe disk-install workflow.
-- [ ] HARPY desktop environment (HDE).
+- [ ] HARPY desktop environment (HDE); XFCE remains temporary fallback.
 - [ ] HARPY Package Manager (HPM) and signed repository.
 - [ ] Security Arsenal integration.
 - [ ] HORÚS AI runtime and permission broker.
@@ -52,7 +55,7 @@
 - [ ] Native kernel research prototype.
 
 ## Next milestone
-Pass current CORE CI checks, then configure and build the first experimental Live ISO from a clean Debian Trixie environment.
+Pass the combined CORE/INSTALLER CI checks, build the first experimental Live ISO, then validate graphical installation on disposable UEFI VM storage.
 
 ## Status vocabulary
 - **Planned:** design or selection only.
@@ -60,4 +63,4 @@ Pass current CORE CI checks, then configure and build the first experimental Liv
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-GitHub upload is not evidence of a working OS. No ISO, successful boot, installation, Secure Boot validation, or hardware certification is claimed yet.
+GitHub upload or static CI is not evidence of a working installer. No ISO, successful disk install, reboot, Secure Boot validation, or hardware compatibility is claimed yet.

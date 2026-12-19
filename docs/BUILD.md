@@ -1,12 +1,12 @@
-# Experimental HARPY CORE ISO Build
+# Experimental HARPY OS Live ISO Build
 
-This is the first Debian Live build path for HARPY CORE. It is an experimental live image, not yet an installable workstation OS or a release candidate.
+This is the experimental Debian Live build path for HARPY CORE and HARPY INSTALLER. It is not yet a release image or a runtime-validated installable system.
 
 ## Base and prerequisites
 - Target base: Debian 13 Trixie, amd64.
 - Recommended build host: Debian 13 or Debian 13 WSL2 environment.
 - Required tools: `live-build`, `debootstrap`, `xorriso`, `squashfs-tools`, GRUB EFI/PC binaries, `dosfstools`, `mtools`, and supporting build tools.
-- Keep at least 30 GiB free on the build filesystem. The build script refuses to start with less than this space.
+- Keep at least 30 GiB free on the build filesystem.
 - Use a reliable network connection.
 
 ## Configure
@@ -16,9 +16,15 @@ From the repository root:
 bash scripts/configure-live-build.sh trixie
 ```
 
-The script generates configuration under `build/config` and stages the tracked package list, root filesystem overlays, and post-package hooks. It requests BIOS + UEFI boot and Debian's signed Secure Boot chain when the required signed packages are available.
+The script generates configuration under `build/config` and stages all tracked package lists, chroot overlays, and post-package hooks. The image requests BIOS + UEFI boot and Debian's signed Secure Boot chain when required signed packages are available.
 
-Review the generated files before building. This command does not create an ISO or change host disks.
+The package manifests are separated by concern:
+- `config/package-lists/harpy-core.list.chroot`
+- `config/package-lists/harpy-installer.list.chroot`
+
+The installer manifest adds Calamares, LightDM, a temporary XFCE live desktop, PolicyKit, storage tools, and target bootloader support.
+
+Review generated settings before building. Configuration does not create an ISO or modify host disks.
 
 ## Build
 After reviewing the configuration:
@@ -27,21 +33,28 @@ After reviewing the configuration:
 bash scripts/build-iso.sh
 ```
 
-This invokes `lb config --validate` and `lb build`, stores a log under `logs/`, and writes a SHA-256 sidecar for the newly generated ISO. The process downloads packages and can consume substantial disk space.
+This validates the saved live-build configuration, runs `lb build`, stores a build log under `logs/`, and writes a SHA-256 sidecar for a newly generated ISO. The process downloads packages and can consume substantial disk space.
 
 ## Source checks
 ```bash
 bash tests/test-shell-scripts.sh
 bash tests/test-harpy-core.sh
+bash tests/test-harpy-installer.sh
 bash scripts/harpy-core-selftest.sh
 ```
 
+## Installer behavior
+The live image is configured to start LightDM with a temporary XFCE session. The live user receives a desktop shortcut for HARPY INSTALLER. Calamares loads its configuration from `/etc/calamares/settings.conf` and uses the HARPY branding directory.
+
+The installer offers guided/manual partitioning, creates the selected layout, extracts the Live squashfs, configures the target, and installs the bootloader. Optional encryption is not pre-selected. All storage behavior must be validated on disposable VM disks before use with real data.
+
 ## Runtime validation
-A generated ISO is not considered operational until booted and tested in a UEFI virtual machine. Secure Boot requires a separate test with Secure Boot actually enabled in virtual firmware. WSL2 build success alone does not validate boot, firmware, hardware drivers, installation, or recovery.
+A generated ISO is not considered operational until booted and tested in a UEFI virtual machine. Secure Boot requires a separate test with Secure Boot actually enabled in virtual firmware. WSL2 build success alone does not validate boot, firmware, drivers, installation, or recovery.
 
 ## Current limitations
-- The image is a Live environment; graphical installer and disk-install workflow are not yet implemented.
-- No custom HDE, HPM, HORÚS AI, ANTSPY, or WINBRIDGE runtime is included yet.
-- Security Arsenal packages require a separate per-tool compatibility, license, and redistribution review.
-- No signed HARPY APT repository or release signing keys are configured.
+- HDE is not implemented; XFCE is a temporary live and installed fallback.
+- Calamares configuration and launcher are source-level integration; no graphical install/reboot test has been completed.
+- Optional LUKS must pass encrypted-root reboot/unlock testing before it can be advertised as supported.
+- No HPM, HORÚS AI, ANTSPY, WINBRIDGE runtime, or signed HARPY repository is included yet.
+- Security Arsenal packages require separate license, compatibility, and redistribution review.
 - No SBOM or reproducible-build attestation pipeline exists yet.

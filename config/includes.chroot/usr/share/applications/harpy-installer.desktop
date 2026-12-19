@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install HARPY OS
+Name[pt_BR]=Instalar o HARPY OS
+GenericName=HARPY OS Installer
+GenericName[pt_BR]=Instalador do HARPY OS
+Comment=Install HARPY OS on this computer
+Comment[pt_BR]=Instale o HARPY OS neste computador
+Keywords=harpy;installer;install;system;
+TryExec=/usr/bin/harpy-installer
+Exec=/usr/bin/harpy-installer
+Icon=harpy-installer
+Terminal=false
+StartupNotify=true
+Categories=System;Settings;

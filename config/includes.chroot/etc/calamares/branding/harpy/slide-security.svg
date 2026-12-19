@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <rect width="1280" height="720" fill="#0B1110"/>
+  <circle cx="960" cy="350" r="300" fill="#142D1D"/>
+  <path d="M960 140 1140 210v160c0 120-80 190-180 240-100-50-180-120-180-240V210z" fill="#244C2E" stroke="#B7F56A" stroke-width="8"/>
+  <rect x="890" y="315" width="140" height="115" rx="18" fill="#0B1110" stroke="#B7F56A" stroke-width="8"/>
+  <path d="M920 315v-45a40 40 0 0 1 80 0v45" fill="none" stroke="#B7F56A" stroke-width="14"/>
+  <circle cx="960" cy="365" r="12" fill="#B7F56A"/>
+  <text x="86" y="180" fill="#B7F56A" font-family="DejaVu Sans, sans-serif" font-size="24" letter-spacing="5">03 / SEGURANÇA</text>
+  <text x="86" y="275" fill="#F1F8F2" font-family="DejaVu Sans, sans-serif" font-size="58" font-weight="700">Proteja seus</text>
+  <text x="86" y="345" fill="#F1F8F2" font-family="DejaVu Sans, sans-serif" font-size="58" font-weight="700">dados.</text>
+  <text x="90" y="430" fill="#C5D4C8" font-family="DejaVu Sans, sans-serif" font-size="25">Confira o resumo, a unidade de destino</text>
+  <text x="90" y="476" fill="#C5D4C8" font-family="DejaVu Sans, sans-serif" font-size="25">e todas as operações antes de confirmar.</text>
+</svg>

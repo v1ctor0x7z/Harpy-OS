@@ -1,0 +1,49 @@
+# HARPY INSTALLER — Debian 13 Trixie amd64 live-session and target support.
+# Calamares is configured independently under /etc/calamares.
+# XFCE is a temporary live/transition desktop until HDE is implemented.
+
+# Installer framework and authorization
+calamares
+pkexec
+polkitd
+rsync
+squashfs-tools
+
+# Temporary graphical live session
+xserver-xorg
+xserver-xorg-video-all
+lightdm
+lightdm-gtk-greeter
+xfce4
+xfce4-terminal
+thunar-volman
+thunar-archive-plugin
+network-manager-gnome
+lxqt-policykit
+pavucontrol
+adwaita-icon-theme
+hicolor-icon-theme
+fonts-dejavu-core
+fonts-noto-core
+fonts-noto-color-emoji
+
+# Target storage and filesystem support
+cryptsetup
+cryptsetup-initramfs
+keyutils
+dosfstools
+e2fsprogs
+btrfs-progs
+xfsprogs
+lvm2
+parted
+gdisk
+efibootmgr
+os-prober
+
+# GRUB tools for EFI and BIOS platform installation.
+# Do not install both grub-pc and grub-efi-amd64 in the same live root.
+grub-pc-bin
+grub-efi-amd64
+grub-efi-amd64-signed
+shim-signed

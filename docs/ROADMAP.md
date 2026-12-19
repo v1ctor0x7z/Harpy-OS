@@ -6,24 +6,32 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [x] Project overview and architecture plan
 - [x] Initial build scripts and package-list skeleton
 - [x] Read-only environment diagnostic
-- [ ] CI shell checks pass on GitHub Actions
+- [x] GitHub Actions shell validation
 
-## Phase 1 — Bootable Debian base
-- [x] Select Debian 13.8 Trixie as initial stable base
-- [ ] Validate live-build configuration on a clean Debian host
-- [ ] Build minimal ISO
-- [ ] Boot in UEFI virtual machine
-- [ ] Record logs, checksums, and test environment
+## Phase 1 — HARPY CORE
+- [x] Select Debian 13 Trixie as initial stable base
+- [x] CORE package manifest and chroot overlays
+- [x] Baseline firewall, AppArmor, audit, journald, sysctl, and diagnostics source
+- [x] CORE static validation and Debian package/nftables CI at earlier commits
+- [ ] Build the first complete Live ISO
+- [ ] Boot and validate UEFI/Secure Boot
 
-## Phase 2 — Installable system
-- [ ] Select installer and validate licensing/maintenance
-- [ ] Partitioning and encryption flows tested in disposable VMs
-- [ ] First boot, user creation, updates, recovery
+## Phase 2 — HARPY INSTALLER
+- [x] Select Calamares as the installer framework
+- [x] HARPY branding, slideshow, and graphical launcher source
+- [x] Guided/manual partition UI configuration and optional LUKS configuration source
+- [x] Live LightDM/XFCE host and PolicyKit agent configuration
+- [ ] Latest installer package and YAML CI checks pass
+- [ ] Graphical installer launch in a Live VM
+- [ ] Install to a disposable UEFI VM disk and boot the target
+- [ ] Validate encrypted root install and recovery
+- [ ] Validate BIOS install if retained as a supported target
 
-## Phase 3 — HARPY desktop foundation
+## Phase 3 — HARPY desktop
 - [ ] HDE shell prototype
 - [ ] Session, panel, launcher, settings, notifications
 - [ ] Accessibility and keyboard navigation
+- [ ] Replace temporary XFCE session with HDE or retain tested fallback
 
 ## Phase 4 — Security platform
 - [ ] Arsenal catalog with license and compatibility matrix

@@ -1,4 +1,4 @@
-name: HARPY CORE validation
+name: HARPY CORE and INSTALLER validation
 
 on:
   push:
@@ -14,13 +14,16 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Validate Bash syntax
+      - name: Validate shell syntax
         run: bash tests/test-shell-scripts.sh
 
       - name: Run HARPY CORE static tests
         run: bash tests/test-harpy-core.sh
 
-      - name: Validate Debian Trixie package manifest and nftables rules
+      - name: Run HARPY INSTALLER shell tests
+        run: bash tests/test-harpy-installer.sh
+
+      - name: Validate Debian Trixie packages, Calamares YAML, and nftables
         run: |
           docker run --rm --cap-add=NET_ADMIN \
             -v "$GITHUB_WORKSPACE:/workspace:ro" \
@@ -30,14 +33,26 @@ jobs:
                 sed -i "s/^Components: main$/Components: main contrib non-free non-free-firmware/" /etc/apt/sources.list.d/debian.sources
               fi
               apt-get update
-              apt-get install -y --no-install-recommends nftables
-              while IFS= read -r package; do
-                test -n "$package" || continue
-                apt-cache show "$package" >/dev/null || {
-                  echo "Package not found in Debian Trixie: $package" >&2
-                  exit 1
-                }
-              done < <(sed "s/#.*//" /workspace/config/package-lists/harpy-core.list.chroot | awk "NF {print \$1}")
-              sed "s/#.*//" /workspace/config/package-lists/harpy-core.list.chroot | awk NF | xargs -r env DEBIAN_FRONTEND=noninteractive apt-get install --simulate --no-install-recommends
+              apt-get install -y --no-install-recommends nftables python3-yaml
+              find /workspace/config/package-lists -type f -name "*.list.chroot" -print0 \
+                | xargs -0 -r cat \
+                | sed "s/#.*//" \
+                | awk "NF {print \$1}" \
+                | sort -u \
+                | while IFS= read -r package; do
+                    apt-cache show "$package" >/dev/null || {
+                      echo "Package not found in Debian Trixie: $package" >&2
+                      exit 1
+                    }
+                  done
+              find /workspace/config/package-lists -type f -name "*.list.chroot" -print0 \
+                | xargs -0 -r cat \
+                | sed "s/#.*//" \
+                | awk "NF {print \$1}" \
+                | sort -u \
+                | xargs -r env DEBIAN_FRONTEND=noninteractive apt-get install --simulate --no-install-recommends
               nft --check --file /workspace/config/includes.chroot/etc/nftables.conf
+              python3 /workspace/tests/test-harpy-installer.py
+              sh -n /workspace/config/hooks/live/0100-harpy-core-setup.hook.chroot
+              sh -n /workspace/config/hooks/live/0200-harpy-installer-setup.hook.chroot
             '

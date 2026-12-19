@@ -1,0 +1,37 @@
+#!/bin/sh
+# HARPY INSTALLER post-package hook. Runs inside live-build chroot.
+set -eu
+
+install -d -o root -g root -m 0755 /etc/calamares
+install -d -o root -g root -m 0755 /etc/skel/Desktop
+install -d -o root -g root -m 0755 /etc/systemd/system/graphical.target.wants
+
+# The graphical live session is a temporary host for HARPY INSTALLER until HDE.
+if [ -f /usr/lib/systemd/system/lightdm.service ]; then
+    ln -snf /usr/lib/systemd/system/lightdm.service \
+        /etc/systemd/system/graphical.target.wants/lightdm.service
+fi
+if [ -f /usr/lib/systemd/system/graphical.target ]; then
+    ln -snf /usr/lib/systemd/system/graphical.target /etc/systemd/system/default.target
+fi
+
+if [ -f /usr/bin/harpy-installer ]; then
+    chmod 0755 /usr/bin/harpy-installer
+fi
+
+if [ -f /usr/share/applications/harpy-installer.desktop ]; then
+    chmod 0644 /usr/share/applications/harpy-installer.desktop
+    install -m 0644 /usr/share/applications/harpy-installer.desktop \
+        "/etc/skel/Desktop/Install HARPY OS.desktop"
+fi
+
+if [ -f /usr/share/applications/calamares.desktop ]; then
+    # Avoid an unbranded duplicate launcher beside HARPY's entry.
+    rm -f /usr/share/applications/calamares.desktop
+fi
+
+if [ -f /usr/share/icons/hicolor/scalable/apps/harpy-installer.svg ]; then
+    chmod 0644 /usr/share/icons/hicolor/scalable/apps/harpy-installer.svg
+fi
+
+echo "HARPY INSTALLER live-session integration completed."

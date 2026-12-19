@@ -3,7 +3,7 @@
 
 HARPY OS is a Debian-based platform under active development for defensive security operations, SOC workflows, privacy, digital forensics, security research, and authorized security testing.
 
-> **Current stage:** HARPY CORE source foundation. The repository contains build configuration, system policy files, diagnostics, and automated source checks. A bootable ISO and installed operating system have not yet been produced or validated.
+> **Current stage:** HARPY CORE and HARPY INSTALLER source foundations. A bootable ISO and completed disk installation have not yet been produced or runtime-validated.
 
 ## Principles
 - Defensive and authorized use; test only systems and networks you own or are explicitly authorized to assess.
@@ -15,7 +15,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 
 ## Architecture
 - **HARPY CORE:** Debian base, boot, services, networking, hardware support, security baseline, diagnostics, recovery.
-- **HARPY INSTALLER:** graphical installation, partitioning, disk encryption, first-boot setup.
+- **HARPY INSTALLER:** Calamares-based graphical installation, guided/manual partitioning, optional disk encryption, user and boot setup.
 - **HDE:** HARPY desktop environment and shell.
 - **HPM:** package and repository management.
 - **SECURITY ARSENAL:** curated defensive security and research tools.
@@ -32,13 +32,20 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - Brazilian Portuguese locale, keyboard, and São Paulo timezone defaults.
 - Hardware, storage, network, security, update, and log diagnostics through `harpyctl`.
 - Periodic read-only system health report.
-- Static tests and GitHub Actions checks for shell syntax, package availability, package dependency resolution, and firewall syntax.
+
+## HARPY INSTALLER source features
+- Calamares configuration maintained separately under `/etc/calamares`.
+- HARPY dark graphite/green branding, custom SVG artwork, and installation slideshow.
+- Language, keyboard, partition, user, summary, and finished pages.
+- Guided and manual partitioning, ext4/Btrfs/XFS, GPT, and optional LUKS1 flow.
+- Branded launcher, LightDM live session, PolicyKit agent, and temporary XFCE graphical host.
+- Final installation confirmation; no custom background disk wipe or automatic physical-disk selection.
 
 ## Development status
-See [docs/STATUS.md](docs/STATUS.md), [docs/HARPY_CORE.md](docs/HARPY_CORE.md), and [HARPY_MASTER_PLAN.md](HARPY_MASTER_PLAN.md).
+See [docs/STATUS.md](docs/STATUS.md), [docs/HARPY_CORE.md](docs/HARPY_CORE.md), and [docs/HARPY_INSTALLER.md](docs/HARPY_INSTALLER.md).
 
 ## Safety
-HARPY OS is not intended for unauthorized access, disruption, credential theft, or evasion. Security tools must be used only in owned environments or with explicit authorization. Diagnostics are read-only; disk partitioning, formatting, and installer actions are not part of the current CORE command interface.
+HARPY OS is not intended for unauthorized access, disruption, credential theft, or evasion. Security tools must be used only in owned environments or with explicit authorization. Disk operations are delegated to the interactive installer and require user review and confirmation.
 
 ## Contributing
 The project is being developed incrementally. Every component must have documented dependencies, licensing review, build instructions, and repeatable tests before being considered release-ready.

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <rect width="1280" height="720" fill="#0B1110"/>
+  <path d="M760 0h520v720H650z" fill="#14261A"/>
+  <g transform="translate(775 175)"><rect x="0" y="0" width="370" height="350" rx="28" fill="#0A120D" stroke="#5A8C47" stroke-width="4"/><rect x="42" y="48" width="286" height="70" rx="12" fill="#27472D"/><rect x="42" y="145" width="190" height="70" rx="12" fill="#4A813F"/><rect x="42" y="242" width="286" height="60" rx="12" fill="#1B3223"/><circle cx="293" cy="82" r="10" fill="#B7F56A"/><circle cx="293" cy="179" r="10" fill="#B7F56A"/></g>
+  <text x="86" y="180" fill="#B7F56A" font-family="DejaVu Sans, sans-serif" font-size="24" letter-spacing="5">02 / ARMAZENAMENTO</text>
+  <text x="86" y="275" fill="#F1F8F2" font-family="DejaVu Sans, sans-serif" font-size="58" font-weight="700">Particionamento</text>
+  <text x="86" y="345" fill="#F1F8F2" font-family="DejaVu Sans, sans-serif" font-size="58" font-weight="700">sob controle.</text>
+  <text x="90" y="430" fill="#C5D4C8" font-family="DejaVu Sans, sans-serif" font-size="25">Use modo guiado ou particionamento manual.</text>
+  <text x="90" y="476" fill="#C5D4C8" font-family="DejaVu Sans, sans-serif" font-size="25">Criptografia é opcional e não vem pré-selecionada.</text>
+</svg>

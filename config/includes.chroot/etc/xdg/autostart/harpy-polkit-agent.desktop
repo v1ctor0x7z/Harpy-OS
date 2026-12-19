@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=HARPY Authorization Agent
+Comment=Administrative authorization prompts for HARPY OS
+Exec=lxqt-policykit-agent
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

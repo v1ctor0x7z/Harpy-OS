@@ -70,6 +70,13 @@ HARPYCTL="$TARGET_CONFIG/includes.chroot/usr/bin/harpyctl"
 if [[ -f "$HARPYCTL" ]]; then
     chmod 0755 "$HARPYCTL"
 fi
+HARPY_INSTALLER="$TARGET_CONFIG/includes.chroot/usr/bin/harpy-installer"
+if [[ -f "$HARPY_INSTALLER" ]]; then
+    chmod 0755 "$HARPY_INSTALLER"
+fi
+for hook in "$TARGET_HOOKS"/*.hook.chroot; do
+    [[ -f "$hook" ]] && chmod 0755 "$hook"
+done
 
 # Enable baseline services in the staged root filesystem. Their package unit
 # files will exist once live-build installs the packages, before first boot.

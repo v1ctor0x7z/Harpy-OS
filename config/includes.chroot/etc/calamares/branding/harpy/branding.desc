@@ -1,0 +1,42 @@
+componentName: harpy
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1040px,700px
+windowPlacement: center
+sidebar: widget,left
+navigation: widget,bottom
+
+strings:
+  productName: "HARPY OS"
+  shortProductName: "HARPY"
+  version: "1.0.0-dev"
+  shortVersion: "DEV"
+  versionedName: "HARPY OS 1.0.0-dev"
+  shortVersionedName: "HARPY DEV"
+  bootloaderEntryName: "HARPY OS"
+  productUrl: "https://github.com/v1ctor0x7z/Harpy-OS"
+  supportUrl: "https://github.com/v1ctor0x7z/Harpy-OS/issues"
+  knownIssuesUrl: "https://github.com/v1ctor0x7z/Harpy-OS/issues"
+  releaseNotesUrl: "https://github.com/v1ctor0x7z/Harpy-OS"
+
+images:
+  productIcon: "harpy-mark.svg"
+  productLogo: "harpy-logo.svg"
+  productBanner: "harpy-banner.svg"
+  productWallpaper: "harpy-welcome.svg"
+  productWelcome: "harpy-welcome.svg"
+
+style:
+  SidebarBackground: "#0B1110"
+  SidebarText: "#DCE8E0"
+  SidebarTextCurrent: "#071009"
+  SidebarBackgroundCurrent: "#B7F56A"
+
+slideshow:
+  - "slide-welcome.svg"
+  - "slide-storage.svg"
+  - "slide-security.svg"
+
+uploadServer:
+  type: "none"

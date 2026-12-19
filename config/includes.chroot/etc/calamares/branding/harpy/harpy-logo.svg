@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="230" viewBox="0 0 820 230">
+  <rect width="820" height="230" rx="24" fill="#0B1110"/>
+  <g transform="translate(34 25) scale(.35)">
+    <path d="M83 307 191 102l65 91 64-91 109 205-123-71 19 130-69-54-69 54 20-130z" fill="#B7F56A"/>
+    <path d="m256 193 31 79-31 49-31-49z" fill="#0B1110"/>
+  </g>
+  <text x="225" y="115" fill="#F1F8F2" font-family="DejaVu Sans, sans-serif" font-size="76" font-weight="700" letter-spacing="7">HARPY</text>
+  <text x="230" y="165" fill="#B7F56A" font-family="DejaVu Sans, sans-serif" font-size="25" letter-spacing="4">BRAZILIAN CYBER DEFENSE</text>
+</svg>

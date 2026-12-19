@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# HARPY INSTALLER launcher. It never performs disk operations itself.
+set -Eeuo pipefail
+
+CALAMARES="/usr/bin/calamares"
+LIVE_SQUASHFS="/run/live/medium/live/filesystem.squashfs"
+
+if [[ ! -x "$CALAMARES" ]]; then
+    printf 'HARPY INSTALLER: Calamares is not installed.\n' >&2
+    exit 127
+fi
+
+if [[ ! -r "$LIVE_SQUASHFS" ]]; then
+    printf 'HARPY INSTALLER: the live system image was not found at:\n  %s\n' "$LIVE_SQUASHFS" >&2
+    printf 'Start the installer from the official HARPY Live medium.\n' >&2
+    exit 1
+fi
+
+if [[ "$(id -u)" -eq 0 ]]; then
+    exec "$CALAMARES" "$@"
+fi
+
+if ! command -v pkexec >/dev/null 2>&1; then
+    printf 'HARPY INSTALLER: pkexec is unavailable; cannot request administrative authorization.\n' >&2
+    exit 1
+fi
+
+exec pkexec "$CALAMARES" "$@"

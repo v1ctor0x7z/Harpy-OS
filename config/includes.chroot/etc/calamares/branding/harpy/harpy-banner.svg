@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260">
+  <defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A110E"/><stop offset=".55" stop-color="#14251A"/><stop offset="1" stop-color="#203F2A"/></linearGradient></defs>
+  <rect width="1200" height="260" fill="url(#b)"/>
+  <path d="M0 210 180 130l170 55 200-115 170 86 180-105 300 120v89H0z" fill="#173322" opacity=".8"/>
+  <g transform="translate(40 38) scale(.36)">
+    <path d="M83 307 191 102l65 91 64-91 109 205-123-71 19 130-69-54-69 54 20-130z" fill="#B7F56A"/>
+    <path d="m256 193 31 79-31 49-31-49z" fill="#0B1110"/>
+  </g>
+  <text x="225" y="117" fill="#F1F8F2" font-family="DejaVu Sans, sans-serif" font-size="68" font-weight="700" letter-spacing="5">HARPY INSTALLER</text>
+  <text x="230" y="166" fill="#B7F56A" font-family="DejaVu Sans, sans-serif" font-size="26" letter-spacing="3">INSTALAÇÃO SEGURA. CONTROLE TOTAL.</text>
+</svg>

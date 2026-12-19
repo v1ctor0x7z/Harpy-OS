@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <rect width="1280" height="720" fill="#0B1110"/>
+  <circle cx="1040" cy="150" r="280" fill="#1E482B"/>
+  <path d="M0 540 190 420l150 68 190-130 170 88 190-145 390 195v224H0z" fill="#13251A"/>
+  <g transform="translate(800 175) scale(.72)"><path d="M83 307 191 102l65 91 64-91 109 205-123-71 19 130-69-54-69 54 20-130z" fill="#B7F56A"/><path d="m256 193 31 79-31 49-31-49z" fill="#0B1110"/></g>
+  <text x="86" y="180" fill="#B7F56A" font-family="DejaVu Sans, sans-serif" font-size="24" letter-spacing="5">01 / BEM-VINDO</text>
+  <text x="86" y="275" fill="#F1F8F2" font-family="DejaVu Sans, sans-serif" font-size="58" font-weight="700">Seu sistema.</text>
+  <text x="86" y="345" fill="#F1F8F2" font-family="DejaVu Sans, sans-serif" font-size="58" font-weight="700">Suas escolhas.</text>
+  <text x="90" y="430" fill="#C5D4C8" font-family="DejaVu Sans, sans-serif" font-size="25">Escolha idioma, teclado, disco e usuário.</text>
+  <text x="90" y="476" fill="#C5D4C8" font-family="DejaVu Sans, sans-serif" font-size="25">A instalação só começa depois da sua confirmação.</text>
+</svg>
