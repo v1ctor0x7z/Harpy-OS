@@ -2,7 +2,7 @@
 # Build the experimental HARPY Live ISO from a reviewed configuration.
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="$ROOT/build"
 LOG_DIR="$ROOT/logs"
 ISO=""
