@@ -3,7 +3,7 @@
 
 HARPY OS is a Debian-based platform under active development for defensive security operations, SOC workflows, privacy, digital forensics, security research, and authorized security testing.
 
-> **Current stage:** HARPY CORE and HARPY INSTALLER source foundations are in place; the first HARPY HDE source prototype is being integrated. A bootable ISO and completed disk installation have not yet been produced or runtime-validated.
+> **Current stage:** HARPY CORE and HARPY INSTALLER source foundations are in place; the first HARPY HDE prototype now compiles and passes an offscreen QML smoke test. The full ISO, Wayland session, and disk installation are not yet runtime-validated.
 
 ## Principles
 - Defensive and authorized use; test only systems and networks you own or are explicitly authorized to assess.
@@ -50,7 +50,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - XFCE is retained as a safe fallback while the new session is validated.
 
 ## Development status
-See [docs/STATUS.md](docs/STATUS.md), [docs/HARPY_CORE.md](docs/HARPY_CORE.md), [docs/HARPY_INSTALLER.md](docs/HARPY_INSTALLER.md), and [docs/HDE.md](docs/HDE.md).
+See [docs/STATUS.md](docs/STATUS.md), [docs/VALIDATION-REPORT.md](docs/VALIDATION-REPORT.md), [docs/HARPY_CORE.md](docs/HARPY_CORE.md), [docs/HARPY_INSTALLER.md](docs/HARPY_INSTALLER.md), and [docs/HDE.md](docs/HDE.md).
 
 ## Safety
 HARPY OS is not intended for unauthorized access, disruption, credential theft, or evasion. Security tools must be used only in owned environments or with explicit authorization. Disk operations are delegated to the interactive installer and require user review and confirmation.

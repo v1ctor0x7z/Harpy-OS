@@ -12,7 +12,7 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [x] Select Debian 13 Trixie as initial stable base
 - [x] CORE package manifest and chroot overlays
 - [x] Baseline firewall, AppArmor, audit, journald, sysctl, and diagnostics source
-- [x] CORE static validation and Debian package/nftables CI at earlier commits
+- [x] CORE static validation, Debian package/dependency checks, and nftables parser CI
 - [ ] Build the first complete Live ISO
 - [ ] Boot and validate UEFI/Secure Boot
 
@@ -21,7 +21,7 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [x] HARPY branding, slideshow, and graphical launcher source
 - [x] Guided/manual partition UI configuration and optional LUKS configuration source
 - [x] Live LightDM/XFCE host and PolicyKit agent configuration
-- [x] Combined CORE/INSTALLER package and YAML CI checks pass on commit 9d1b832
+- [x] Combined CORE/INSTALLER/HDE package, Calamares YAML, and nftables CI checks pass on commit c9551fd
 - [ ] Graphical installer launch in a Live VM
 - [ ] Install to a disposable UEFI VM disk and boot the target
 - [ ] Validate encrypted root install and recovery
@@ -32,9 +32,11 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [x] Labwc Wayland session and autostart source
 - [x] Read-only system telemetry bridge and allowlisted app launcher
 - [x] Original harpy mascot vector assets and approved dark/neon-green visual direction
-- [ ] Qt build/package CI passes on the HDE commit
-- [ ] Session, panel, launcher, notifications, and settings fully integrated
+- [x] Qt 6/C++ build, install, and offscreen QML smoke test pass in CI
+- [x] Initial session, launcher, panel, and local telemetry source integrated
+- [ ] Notifications and full settings system integrated
 - [ ] Accessibility and keyboard navigation
+- [x] Live-build configuration and HDE source/hook staging validation pass in Debian Trixie CI
 - [ ] Wayland VM login, scaling, multi-monitor, suspend, and recovery testing
 - [ ] Replace temporary XFCE default only after HDE runtime and fallback validation
 

@@ -18,7 +18,8 @@
 - [x] AppArmor and auditd package/service integration in the staged image.
 - [x] Read-only harpyctl commands for version, status, doctor, security, hardware, storage, network, updates, and logs.
 - [x] Periodic read-only systemd health report service and six-hour timer.
-- [x] Live-build configuration stages package lists, overlays, and executable chroot hooks.
+- [x] Live-build configuration stages package lists, overlays, executable chroot hooks, and the native HDE source tree.
+- [x] Debian Trixie CI validates package availability/dependency resolution and nftables syntax.
 
 ## HARPY INSTALLER source implemented
 - [x] Debian Calamares package manifest in a separate installer package list.
@@ -28,7 +29,8 @@
 - [x] Live package cleanup before initramfs generation.
 - [x] Branded launcher, LightDM/XFCE live host, PolicyKit agent, and desktop shortcut source.
 - [x] Installer documentation and disposable-VM test plan.
-- [x] Combined CORE/INSTALLER validation passed on commit 9d1b832c1450278d0f18799b396a44ca5e3c2929.
+- [x] Calamares YAML, branding SVGs, package availability, and dependency simulation pass in combined CI.
+- [x] Latest combined CORE/INSTALLER/HDE validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
 
 ## HARPY HDE initial source implemented
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
@@ -37,13 +39,12 @@
 - [x] Allowlisted application launch interface; no arbitrary shell-command execution from QML.
 - [x] Initial Brazilian harpy visual assets and dark graphite/neon-green UI.
 - [x] Live-build source staging and in-chroot compile hook.
-- [x] HDE source tests, Debian Qt build, installation, and offscreen QML smoke validation passed on commit `59fd11f4fdc26b73250df6f38c33b08efa4ae70a`.
-- [ ] Clean live-build configuration and HDE staging pass in Debian Trixie CI.
+- [x] HDE source tests, Debian Qt build, installation, and offscreen QML smoke validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
+- [x] Clean Debian Trixie live-build configuration and HDE source/hook staging pass with lb config --validate.
 - [ ] HDE session launches and renders correctly in a disposable Wayland VM.
 - [ ] Accessibility, scaling, keyboard navigation, multi-monitor, and fallback tested.
 
 ## Runtime validation still required
-- [ ] Clean Debian Trixie live-build configuration succeeds with HDE source staging.
 - [ ] Full ISO build succeeds.
 - [ ] Generated ISO SHA-256 is verified independently.
 - [ ] ISO boots in a UEFI virtual machine.
@@ -70,4 +71,7 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-GitHub upload or static CI is not evidence of a working ISO or desktop session. No ISO, successful disk install, reboot, Secure Boot validation, or HDE runtime session is claimed yet.
+Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. These do not prove a bootable ISO or a working graphical Wayland session. No full ISO build, successful disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
+
+Latest combined validation: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50554288262
+See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.
