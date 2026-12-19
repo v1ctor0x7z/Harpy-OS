@@ -1,49 +1,77 @@
 #!/usr/bin/env bash
-# Configure a Debian Live build in the current repository.
-# Usage: ./scripts/configure-live-build.sh <debian-codename>
-# Example: ./scripts/configure-live-build.sh trixie
+# Generate the Debian Live build workspace from version-controlled HARPY CORE.
+# Usage: bash scripts/configure-live-build.sh [trixie]
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-CODENAME="${1:-}"
-
-if [[ -z "$CODENAME" ]]; then
-  echo "Usage: $0 <debian-codename>" >&2
-  echo "Example: $0 trixie" >&2
-  exit 2
-fi
+ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
+CODENAME="\${1:-trixie}"
+BUILD_DIR="$ROOT/build"
+SOURCE_CONFIG="$ROOT/config"
+TARGET_CONFIG="$BUILD_DIR/config"
 
 if [[ ! "$CODENAME" =~ ^[a-z][a-z0-9-]*$ ]]; then
-  echo "Invalid Debian codename: $CODENAME" >&2
-  exit 2
+    echo "Invalid Debian codename: $CODENAME" >&2
+    exit 2
 fi
-
 if ! command -v lb >/dev/null 2>&1; then
-  echo "live-build (command: lb) is not installed." >&2
-  exit 1
+    echo "live-build (command: lb) is not installed." >&2
+    exit 1
+fi
+if [[ ! -s "$SOURCE_CONFIG/package-lists/harpy-core.list.chroot" ]]; then
+    echo "HARPY CORE package list is missing." >&2
+    exit 1
+fi
+if [[ ! -d "$SOURCE_CONFIG/includes.chroot" ]]; then
+    echo "HARPY CORE chroot overlay is missing." >&2
+    exit 1
 fi
 
-cd "$ROOT"
-mkdir -p build
-cd build
+mkdir -p "$BUILD_DIR"
+cd "$BUILD_DIR"
 
-echo "Configuring HARPY OS for Debian '$CODENAME' (amd64)."
-echo "This creates build configuration; it does not build or install an OS."
+# Remove only generated option files. Do not purge downloaded caches or chroot.
+rm -f config/binary config/bootstrap config/chroot config/common config/source
 
+echo "Configuring HARPY OS for Debian \${CODENAME} (amd64)."
+echo "Requested boot targets: BIOS + UEFI; signed UEFI chain requested."
 lb config \
-  --mode debian \
-  --distribution "$CODENAME" \
-  --architectures amd64 \
-  --binary-images iso-hybrid \
-  --bootloaders "grub-efi,grub-pc" \
-  --archive-areas "main contrib non-free-firmware" \
-  --debian-installer false \
-  --iso-application "HARPY OS" \
-  --iso-publisher "HARPY OS Project" \
-  --iso-volume "HARPY_OS"
+    --mode debian \
+    --distribution "$CODENAME" \
+    --architectures amd64 \
+    --binary-images iso-hybrid \
+    --bootloaders "grub-efi grub-pc" \
+    --uefi-secure-boot enable \
+    --archive-areas "main contrib non-free-firmware" \
+    --debian-installer false \
+    --system live \
+    --updates true \
+    --bootappend-live "boot=live components apparmor=1 security=apparmor" \
+    --iso-application "HARPY OS" \
+    --iso-publisher "HARPY OS Project" \
+    --iso-volume "HARPY_OS"
 
-# live-build reads package lists from build/config/package-lists.
-mkdir -p config/package-lists
-cp "$ROOT/config/package-lists/harpy-core.list.chroot" config/package-lists/
-echo "Configuration and project package lists generated in: $ROOT/build"
-echo "Review build/config before running the build script."
+# Merge the tracked project configuration into the generated live-build tree.
+mkdir -p "$TARGET_CONFIG/package-lists" "$TARGET_CONFIG/includes.chroot"
+cp -a "$SOURCE_CONFIG/package-lists/." "$TARGET_CONFIG/package-lists/"
+cp -a "$SOURCE_CONFIG/includes.chroot/." "$TARGET_CONFIG/includes.chroot/"
+
+# Set the CLI executable bit in build/. GitHub contents files are normally 0644.
+HARPYCTL="$TARGET_CONFIG/includes.chroot/usr/bin/harpyctl"
+if [[ -f "$HARPYCTL" ]]; then
+    chmod 0755 "$HARPYCTL"
+fi
+
+# Enable baseline services in the staged root filesystem. Their package unit
+# files will exist once live-build installs the packages, before first boot.
+WANTS="$TARGET_CONFIG/includes.chroot/etc/systemd/system/multi-user.target.wants"
+TIMERS="$TARGET_CONFIG/includes.chroot/etc/systemd/system/timers.target.wants"
+mkdir -p "$WANTS" "$TIMERS"
+for unit in nftables.service apparmor.service auditd.service; do
+    ln -sfn "/usr/lib/systemd/system/$unit" "$WANTS/$unit"
+done
+ln -sfn /usr/lib/systemd/system/harpy-core-health.timer "$TIMERS/harpy-core-health.timer"
+
+echo
+echo "HARPY CORE configuration staged at: $TARGET_CONFIG"
+echo "Review package availability and generated settings before building."
+echo "This step does not generate an ISO or modify host disks."
