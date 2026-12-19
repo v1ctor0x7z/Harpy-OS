@@ -321,7 +321,7 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.margins: 17
             spacing: 13
-            Text { text: "PAINEL DO SISTEMA"; color: "#eef5ef"; font.pixelSize: 13; font.bold: true; letterSpacing: 1 }
+            Text { text: "PAINEL DO SISTEMA"; color: "#eef5ef"; font.pixelSize: 13; font.bold: true; font.letterSpacing: 1 }
             RowLayout {
                 Layout.fillWidth: true
                 Repeater {
