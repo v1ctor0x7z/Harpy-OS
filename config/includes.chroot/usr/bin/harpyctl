@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# HARPY CORE command interface. All commands are read-only.
+set -Eeuo pipefail
+
+VERSION_FILE="/usr/share/harpy/version"
+VERSION="unknown"
+[[ -r "$VERSION_FILE" ]] && IFS= read -r VERSION < "$VERSION_FILE"
+
+usage() {
+    cat <<'USAGE'
+HARPY OS — harpyctl
+
+Usage:
+  harpyctl version    Show HARPY release and kernel
+  harpyctl status     Show basic operating-system status
+  harpyctl doctor     Inspect core services and system resources
+  harpyctl security   Inspect firewall, AppArmor, and audit status
+  harpyctl help       Show this help
+
+All commands are read-only. This tool does not install packages, change
+firewall rules, modify users, or alter disks.
+USAGE
+}
+
+need_cmd() { command -v "$1" >/dev/null 2>&1; }
+
+version() {
+    printf 'HARPY OS %s\n' "$VERSION"
+    printf 'Base: '
+    if [[ -r /etc/os-release ]]; then
+        . /etc/os-release
+        printf '%s\n' "${PRETTY_NAME:-unknown}"
+    else
+        printf 'unknown\n'
+    fi
+    printf 'Kernel: %s\n' "$(uname -r)"
+    printf 'Architecture: %s\n' "$(uname -m)"
+}
+
+status() {
+    version
+    printf 'Hostname: %s\n' "$(hostname 2>/dev/null || printf unknown)"
+    if need_cmd uptime; then
+        printf 'Uptime: %s\n' "$(uptime -p 2>/dev/null || uptime)"
+    fi
+    if need_cmd systemctl; then
+        printf 'System state: %s\n' "$(systemctl is-system-running 2>/dev/null || printf unknown)"
+    fi
+}
+
+doctor() {
+    local failed=0 unit state
+    printf 'HARPY CORE diagnostic\n'
+    printf '======================\n'
+    for unit in NetworkManager.service nftables.service apparmor.service auditd.service; do
+        state="$(systemctl is-active "$unit" 2>/dev/null || true)"
+        if [[ "$state" == active ]]; then
+            printf '[OK]      %s\n' "$unit"
+        else
+            printf '[WARN]    %s (%s)\n' "$unit" "${state:-unknown}"
+            failed=1
+        fi
+    done
+    for cmd in ip nft aa-status auditctl findmnt; do
+        if need_cmd "$cmd"; then
+            printf '[OK]      command: %s\n' "$cmd"
+        else
+            printf '[MISSING] command: %s\n' "$cmd"
+            failed=1
+        fi
+    done
+    if need_cmd df; then df -hP /; fi
+    if need_cmd free; then free -h; fi
+    return "$failed"
+}
+
+security() {
+    printf 'HARPY security status (read-only)\n'
+    printf '=================================\n'
+    if need_cmd nft; then
+        if nft list ruleset 2>/dev/null; then
+            :
+        else
+            printf '[WARN] Cannot read nftables ruleset (root privileges may be required).\n'
+        fi
+    else
+        printf '[WARN] nft command is not installed.\n'
+    fi
+    if need_cmd aa-status; then
+        aa-status 2>&1 || true
+    else
+        printf '[WARN] AppArmor tools are unavailable.\n'
+    fi
+    if need_cmd auditctl; then
+        auditctl -s 2>&1 || true
+    else
+        printf '[WARN] auditctl is unavailable.\n'
+    fi
+}
+
+case "${1:-help}" in
+    version) version ;;
+    status) status ;;
+    doctor) doctor ;;
+    security) security ;;
+    help|-h|--help) usage ;;
+    *) printf 'Unknown command: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
+esac
