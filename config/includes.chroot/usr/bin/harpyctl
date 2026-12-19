@@ -1,37 +1,53 @@
 #!/usr/bin/env bash
-# HARPY CORE command interface. All commands are read-only.
+# HARPY CORE command interface. Every subcommand is read-only.
 set -Eeuo pipefail
 
 VERSION_FILE="/usr/share/harpy/version"
 VERSION="unknown"
-[[ -r "$VERSION_FILE" ]] && IFS= read -r VERSION < "$VERSION_FILE"
+if [[ -r "$VERSION_FILE" ]]; then
+    IFS= read -r VERSION < "$VERSION_FILE"
+fi
 
 usage() {
     cat <<'USAGE'
 HARPY OS — harpyctl
 
 Usage:
-  harpyctl version    Show HARPY release and kernel
-  harpyctl status     Show basic operating-system status
-  harpyctl doctor     Inspect core services and system resources
-  harpyctl security   Inspect firewall, AppArmor, and audit status
-  harpyctl help       Show this help
+  harpyctl version       Show HARPY release, base OS, and kernel
+  harpyctl status        Show uptime, hostname, and system state
+  harpyctl doctor        Inspect core services and required commands
+  harpyctl security      Inspect firewall, AppArmor, and audit status
+  harpyctl hardware      Show CPU, memory, PCI, and USB inventory
+  harpyctl storage       Show filesystems, mount points, and block devices
+  harpyctl network       Show interfaces, routes, DNS, and NetworkManager state
+  harpyctl updates       List available package updates (does not install)
+  harpyctl logs          Show recent boot errors and warnings
+  harpyctl help          Show this help
 
-All commands are read-only. This tool does not install packages, change
-firewall rules, modify users, or alter disks.
+All commands are read-only. No command installs packages, changes firewall
+rules, modifies users, changes disks, or applies system configuration.
 USAGE
 }
 
 need_cmd() { command -v "$1" >/dev/null 2>&1; }
+heading() { printf '\n== %s ==\n' "$1"; }
+run_if_available() {
+    local cmd="$1"
+    shift
+    if need_cmd "$cmd"; then
+        "$cmd" "$@" || true
+    else
+        printf '[INFO] %s is not installed.\n' "$cmd"
+    fi
+}
 
 version() {
     printf 'HARPY OS %s\n' "$VERSION"
-    printf 'Base: '
     if [[ -r /etc/os-release ]]; then
         . /etc/os-release
-        printf '%s\n' "${PRETTY_NAME:-unknown}"
+        printf 'Base: %s\n' "${PRETTY_NAME:-unknown}"
     else
-        printf 'unknown\n'
+        printf 'Base: unknown\n'
     fi
     printf 'Kernel: %s\n' "$(uname -r)"
     printf 'Architecture: %s\n' "$(uname -m)"
@@ -40,21 +56,21 @@ version() {
 status() {
     version
     printf 'Hostname: %s\n' "$(hostname 2>/dev/null || printf unknown)"
-    if need_cmd uptime; then
-        printf 'Uptime: %s\n' "$(uptime -p 2>/dev/null || uptime)"
-    fi
+    run_if_available uptime -p
     if need_cmd systemctl; then
         local system_state
         system_state="$(systemctl is-system-running 2>/dev/null || true)"
         printf 'System state: %s\n' "${system_state:-unknown}"
     fi
+    if need_cmd timedatectl; then
+        timedatectl status 2>/dev/null || true
+    fi
 }
 
 doctor() {
-    local failed=0 unit state
-    printf 'HARPY CORE diagnostic\n'
-    printf '======================\n'
-    for unit in NetworkManager.service nftables.service apparmor.service auditd.service; do
+    local failed=0 unit state cmd
+    heading "HARPY CORE diagnostic"
+    for unit in NetworkManager.service nftables.service apparmor.service auditd.service systemd-timesyncd.service; do
         state="$(systemctl is-active "$unit" 2>/dev/null || true)"
         if [[ "$state" == active ]]; then
             printf '[OK]      %s\n' "$unit"
@@ -63,7 +79,7 @@ doctor() {
             failed=1
         fi
     done
-    for cmd in ip nft aa-status auditctl findmnt; do
+    for cmd in ip nft aa-status auditctl findmnt lsblk; do
         if need_cmd "$cmd"; then
             printf '[OK]      command: %s\n' "$cmd"
         else
@@ -77,26 +93,80 @@ doctor() {
 }
 
 security() {
-    printf 'HARPY security status (read-only)\n'
-    printf '=================================\n'
+    heading "Firewall"
     if need_cmd nft; then
-        if nft list ruleset 2>/dev/null; then
-            :
-        else
-            printf '[WARN] Cannot read nftables ruleset (root privileges may be required).\n'
-        fi
+        nft list ruleset 2>&1 || printf '[WARN] Could not read ruleset; root privileges may be required.\n'
     else
         printf '[WARN] nft command is not installed.\n'
     fi
-    if need_cmd aa-status; then
-        aa-status 2>&1 || true
+    heading "AppArmor"
+    if need_cmd aa-status; then aa-status 2>&1 || true; else printf '[WARN] aa-status unavailable.\n'; fi
+    heading "Linux Audit"
+    if need_cmd auditctl; then auditctl -s 2>&1 || true; else printf '[WARN] auditctl unavailable.\n'; fi
+}
+
+hardware() {
+    heading "CPU"
+    run_if_available lscpu
+    heading "Memory"
+    run_if_available free -h
+    heading "PCI devices"
+    run_if_available lspci -nn
+    heading "USB devices"
+    run_if_available lsusb
+    heading "Sensors"
+    run_if_available sensors
+}
+
+storage() {
+    heading "Block devices"
+    run_if_available lsblk -e 7 -o NAME,TYPE,SIZE,FSTYPE,FSVER,LABEL,UUID,MOUNTPOINTS,MODEL
+    heading "Mounted filesystems"
+    run_if_available findmnt --real
+    heading "Disk space"
+    run_if_available df -hT
+    heading "NVMe health"
+    if need_cmd nvme; then
+        nvme list 2>&1 || true
     else
-        printf '[WARN] AppArmor tools are unavailable.\n'
+        printf '[INFO] nvme-cli is not installed.\n'
     fi
-    if need_cmd auditctl; then
-        auditctl -s 2>&1 || true
+}
+
+network() {
+    heading "NetworkManager"
+    run_if_available nmcli general status
+    run_if_available nmcli device status
+    heading "Addresses"
+    run_if_available ip -brief address
+    heading "Routes"
+    run_if_available ip route show table all
+    heading "IPv6 routes"
+    run_if_available ip -6 route show
+    heading "DNS"
+    if need_cmd resolvectl; then
+        resolvectl status 2>&1 || true
+    elif [[ -r /etc/resolv.conf ]]; then
+        cat /etc/resolv.conf
+    fi
+}
+
+updates() {
+    heading "Available package updates"
+    if need_cmd apt; then
+        apt list --upgradable 2>/dev/null || true
+        printf '\nThis command only lists updates; it does not install them.\n'
     else
-        printf '[WARN] auditctl is unavailable.\n'
+        printf '[WARN] APT is not available.\n'
+    fi
+}
+
+logs() {
+    heading "Recent boot errors and warnings"
+    if need_cmd journalctl; then
+        journalctl -b -p warning..alert -n 80 --no-pager 2>&1 || true
+    else
+        printf '[WARN] journalctl is unavailable.\n'
     fi
 }
 
@@ -105,6 +175,11 @@ case "${1:-help}" in
     status) status ;;
     doctor) doctor ;;
     security) security ;;
+    hardware) hardware ;;
+    storage) storage ;;
+    network) network ;;
+    updates) updates ;;
+    logs) logs ;;
     help|-h|--help) usage ;;
     *) printf 'Unknown command: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
 esac
