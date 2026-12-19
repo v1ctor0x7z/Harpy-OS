@@ -1,42 +1,89 @@
-# HARPY CORE — Debian 13 Trixie amd64 baseline.
-# Keep this list limited to core OS functions. Security tools belong in Arsenal.
-# live-build provides the bootloader in the binary stage.
-apparmor
-apparmor-utils
-auditd
+# HARPY CORE — Debian 13 Trixie amd64 foundation.
+# Core hardware, storage, networking, security, and desktop infrastructure.
+# Security tools for SOC/OSINT/forensics belong in the separate Arsenal lists.
+# live-build provides the BIOS/UEFI bootloader in the binary stage.
+
+# Init, services, buses, and basic command environment
 bash-completion
-ca-certificates
-curl
 dbus
 dbus-user-session
-dnsutils
-ethtool
-file
-firmware-linux
-iproute2
-iputils-ping
-less
-linux-image-amd64
-live-boot
-live-config
-live-config-systemd
 locales
 logrotate
-lsof
 man-db
-nano
-network-manager
-nftables
-openssh-client
-pciutils
-procps
-psmisc
-rfkill
 sudo
 systemd
 systemd-sysv
 systemd-timesyncd
-usbutils
-vim-tiny
+udev
+
+# Networking and name resolution
+ca-certificates
+curl
+dnsutils
+ethtool
+iproute2
+iputils-ping
+network-manager
+openssh-client
+rfkill
 wget
 wpasupplicant
+
+# Wireless and general device firmware (non-free-firmware archive component)
+firmware-linux
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+
+# Kernel and live environment
+linux-image-amd64
+live-boot
+live-config
+live-config-systemd
+
+# Host security baseline
+apparmor
+apparmor-utils
+auditd
+nftables
+
+# Storage, partitioning, and optional full-disk encryption support
+btrfs-progs
+cryptsetup
+cryptsetup-initramfs
+dosfstools
+e2fsprogs
+efibootmgr
+gdisk
+lvm2
+nvme-cli
+parted
+smartmontools
+xfsprogs
+
+# Hardware discovery and maintenance
+acpi
+dmidecode
+file
+htop
+less
+lm-sensors
+lshw
+lsof
+pciutils
+procps
+psmisc
+strace
+usbutils
+vim-tiny
+
+# Desktop foundations for the future HDE
+alsa-utils
+bluez
+pipewire
+pipewire-audio
+pipewire-pulse
+polkitd
+upower
+wireplumber
