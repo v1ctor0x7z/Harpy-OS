@@ -178,4 +178,37 @@ class TelemetryTests(unittest.TestCase):
   self.assertFalse(stored[0]["execution_authorized"])
   self.assertFalse(result["execution_authorized"])
 
+
+ def test_optional_local_ioc_feed_is_correlated_and_persisted(self):
+  import json, tempfile
+  import horus.horus_incidents as incident_module
+  from pathlib import Path
+  with tempfile.TemporaryDirectory() as directory:
+   feed=Path(directory)/"feed.json"
+   feed.write_text(json.dumps({"feed_name":"local-test","source":"operator fixture","indicators":[
+    {"type":"ip","value":"203.0.113.77","confidence":85}
+   ]}),encoding="utf-8")
+   event={"source":"suricata","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,
+    "message":json.dumps({"event_type":"alert","src_ip":"203.0.113.77","alert":{"signature":"test"}})}
+   with patch.object(telemetry,"_journal",return_value=([],None)), patch.object(telemetry,"_auth",return_value=([],None)), patch.object(telemetry,"_suricata",return_value=([event],None)), patch.object(incident_module,"IncidentStore") as store_class:
+    store_class.return_value.ingest.return_value={"ingested":1,"execution_authorized":False}
+    result=telemetry.collect_local_telemetry(source="all",limit=20,threat_intel_feed=feed)
+   self.assertEqual(result["correlations"]["threat_intel"]["finding_count"],1)
+   self.assertEqual(result["correlations"]["threat_intel"]["findings"][0]["event_ref"],"E0001")
+   self.assertEqual(result["incidents"]["incident_count"],1)
+   self.assertIn("HORUS-IOC-001",result["incidents"]["incidents"][0]["rule_ids"])
+   self.assertTrue(result["incidents"]["incidents"][0]["human_review_required"])
+   self.assertFalse(result["execution_authorized"])
+
+ def test_invalid_optional_ioc_feed_warns_without_breaking_telemetry(self):
+  import tempfile
+  from pathlib import Path
+  with tempfile.TemporaryDirectory() as directory:
+   feed=Path(directory)/"invalid.json"
+   feed.write_text("{invalid",encoding="utf-8")
+   with patch.object(telemetry,"_journal",return_value=([],None)), patch.object(telemetry,"_auth",return_value=([],None)), patch.object(telemetry,"_suricata",return_value=([],None)):
+    result=telemetry.collect_local_telemetry(source="all",limit=20,threat_intel_feed=feed)
+   self.assertEqual(result["event_count"],0)
+   self.assertEqual(result["source_warnings"][0]["source"],"threat_intel")
+
 if __name__=="__main__": unittest.main()
