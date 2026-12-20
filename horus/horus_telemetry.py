@@ -14,7 +14,7 @@ def _redact(value):
 def _event(source,raw,timestamp=None):
     return {"source":source,"timestamp":timestamp or datetime.now(timezone.utc).isoformat(),"message":_redact(raw[:MAX_LINE_BYTES])}
 def _journal(limit):
-    executable=shutil.which("journalctl")
+    executable=shutil.which("journalctl", path="/usr/bin:/bin")
     if not executable: return [],"journalctl não instalado"
     args=[executable,"--no-pager","--output=json","--since=1 hour ago","-p","warning..alert","-n",str(limit)]
     try: result=subprocess.run(args,check=False,capture_output=True,text=True,timeout=8,env={"PATH":os.environ.get("PATH","/usr/bin:/bin"),"LC_ALL":"C"})
