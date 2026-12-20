@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# HARPY PQC ephemeral interoperability smoke test.
+# Uses only Debian's OpenSSL default provider; creates no persistent keys.
+set -Eeuo pipefail
+umask 077
+export LC_ALL=C
+export OPENSSL_CONF=/dev/null
+unset OPENSSL_MODULES OPENSSL_CONF_INCLUDE OPENSSL_ENGINES
+
+fail() {
+    printf '[FALHA] %s\n' "$1" >&2
+    exit 1
+}
+
+pass() {
+    printf '[OK] %s\n' "$1"
+}
+
+command -v openssl >/dev/null 2>&1 || fail "OpenSSL não está instalado."
+[ -d /dev/shm ] && [ -w /dev/shm ] || fail "/dev/shm não está disponível; nenhum teste será executado em disco."
+shm_type="$(stat -f -c '%T' /dev/shm 2>/dev/null || true)"
+[ "$shm_type" = "tmpfs" ] || fail "/dev/shm não é tmpfs; recusando gravar chaves temporárias em armazenamento persistente."
+
+openssl_version="$(openssl version 2>/dev/null | awk 'NR == 1 { print $2 }')"
+[ -n "$openssl_version" ] || fail "Não foi possível identificar a versão do OpenSSL."
+minimum_version="$(printf '%s\n' 3.5 "$openssl_version" | sort -V | head -n 1)"
+[ "$minimum_version" = "3.5" ] || fail "OpenSSL 3.5 ou superior é necessário; encontrado: $openssl_version."
+
+WORKDIR="$(mktemp -d /dev/shm/harpy-pqc-selftest.XXXXXX)" || fail "Não foi possível criar diretório temporário em tmpfs."
+chmod 0700 "$WORKDIR"
+trap 'rm -rf -- "$WORKDIR"' EXIT HUP INT TERM
+ulimit -c 0 2>/dev/null || true
+
+printf '%s\n' 'HARPY PQC — teste criptográfico efêmero'
+printf 'OpenSSL: %s\n' "$openssl_version"
+printf '%s\n' 'Provider: default (configuração externa desativada)'
+printf '%s\n' 'Chaves de teste: somente em tmpfs; nenhuma chave é exportada.'
+printf '\n'
+
+# All operations use OpenSSL's maintained implementation. No cryptographic
+# primitive, random generator, KDF, or protocol is implemented by HARPY.
+openssl genpkey -provider default -algorithm ML-KEM-768 -out "$WORKDIR/mlkem-private.pem" >/dev/null 2>&1 \
+    || fail "Geração de chave ML-KEM-768 falhou."
+openssl pkey -provider default -in "$WORKDIR/mlkem-private.pem" -pubout -out "$WORKDIR/mlkem-public.pem" >/dev/null 2>&1 \
+    || fail "Exportação da chave pública ML-KEM-768 falhou."
+openssl pkeyutl -provider default -encap -pubin -inkey "$WORKDIR/mlkem-public.pem" \
+    -out "$WORKDIR/mlkem-ciphertext.bin" -secret "$WORKDIR/mlkem-secret-a.bin" >/dev/null 2>&1 \
+    || fail "Encapsulamento ML-KEM-768 falhou."
+openssl pkeyutl -provider default -decap -inkey "$WORKDIR/mlkem-private.pem" \
+    -in "$WORKDIR/mlkem-ciphertext.bin" -secret "$WORKDIR/mlkem-secret-b.bin" >/dev/null 2>&1 \
+    || fail "Decapsulamento ML-KEM-768 falhou."
+cmp -s "$WORKDIR/mlkem-secret-a.bin" "$WORKDIR/mlkem-secret-b.bin" \
+    || fail "Segredos ML-KEM-768 divergentes."
+pass "ML-KEM-768: encapsulamento/decapsulamento e segredo compartilhado coincidem."
+
+printf '%s\n' 'HARPY PQC self-test payload v1' > "$WORKDIR/message.bin"
+printf '%s\n' 'HARPY PQC altered payload v1' > "$WORKDIR/message-altered.bin"
+
+test_signature() {
+    algorithm="$1"
+    label="$2"
+    private_key="$WORKDIR/${algorithm}-private.pem"
+    public_key="$WORKDIR/${algorithm}-public.pem"
+    signature="$WORKDIR/${algorithm}.sig"
+
+    openssl genpkey -provider default -algorithm "$algorithm" -out "$private_key" >/dev/null 2>&1 \
+        || fail "Geração de chave $label falhou."
+    openssl pkey -provider default -in "$private_key" -pubout -out "$public_key" >/dev/null 2>&1 \
+        || fail "Exportação da chave pública $label falhou."
+    openssl pkeyutl -provider default -sign -rawin -inkey "$private_key" \
+        -in "$WORKDIR/message.bin" -out "$signature" >/dev/null 2>&1 \
+        || fail "Assinatura $label falhou."
+    openssl pkeyutl -provider default -verify -rawin -pubin -inkey "$public_key" \
+        -in "$WORKDIR/message.bin" -sigfile "$signature" >/dev/null 2>&1 \
+        || fail "Verificação positiva $label falhou."
+    if openssl pkeyutl -provider default -verify -rawin -pubin -inkey "$public_key" \
+        -in "$WORKDIR/message-altered.bin" -sigfile "$signature" >/dev/null 2>&1; then
+        fail "A assinatura $label aceitou uma mensagem alterada."
+    fi
+    pass "$label: assinatura válida aceita e mensagem alterada rejeitada."
+}
+
+test_signature "ML-DSA-65" "ML-DSA-65 (FIPS 204)"
+test_signature "SLH-DSA-SHA2-128s" "SLH-DSA-SHA2-128s (FIPS 205)"
+
+printf '\n%s\n' 'RESULTADO: operações locais básicas concluídas.'
+printf '%s\n' 'Limites: não valida certificação FIPS 140, vetores oficiais completos,'
+printf '%s\n' 'TLS híbrido, armazenamento de chaves, boot seguro ou segurança do kernel.'

@@ -3,6 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DOCTOR="$ROOT/config/includes.chroot/usr/bin/harpy-pqc-doctor"
+SELFTEST="$ROOT/config/includes.chroot/usr/bin/harpy-pqc-self-test"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -25,4 +26,9 @@ grep -Fq '[DISPONÍVEL] ML-DSA-65 (NIST FIPS 204)' <<<"$OUTPUT"
 grep -Fq '[DISPONÍVEL] SLH-DSA (NIST FIPS 205)' <<<"$OUTPUT"
 grep -Fq 'TLS híbrido: não verificado' <<<"$OUTPUT"
 
-printf '%s\n' 'HARPY PQC diagnostic tests: PASS'
+bash -n "$SELFTEST"
+grep -Fq 'mktemp -d /dev/shm/harpy-pqc-selftest.' "$SELFTEST"
+grep -Fq 'SLH-DSA-SHA2-128s' "$SELFTEST"
+grep -Fq 'ML-KEM-768' "$SELFTEST"
+
+printf '%s\n' 'HARPY PQC static tests: PASS'

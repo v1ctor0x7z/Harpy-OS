@@ -15,17 +15,16 @@ fi
 install -d -o root -g root -m 0755 /etc/harpy
 install -d -o root -g root -m 0755 /var/lib/harpy
 
-# The locale source list is provided by the chroot overlay and generated here.
 if command -v locale-gen >/dev/null 2>&1; then
     locale-gen
 fi
 
 # Ensure shipped diagnostic tools are executable in the final image.
-if [ -f /usr/bin/harpyctl ]; then
-    chmod 0755 /usr/bin/harpyctl
-fi
-if [ -f /usr/lib/harpy/harpy-core-health.sh ]; then
-    chmod 0755 /usr/lib/harpy/harpy-core-health.sh
-fi
+for tool in /usr/bin/harpyctl /usr/lib/harpy/harpy-core-health.sh \
+            /usr/bin/harpy-pqc-doctor /usr/bin/harpy-pqc-self-test; do
+    if [ -f "$tool" ]; then
+        chmod 0755 "$tool"
+    fi
+done
 
 echo "HARPY CORE post-package configuration completed."

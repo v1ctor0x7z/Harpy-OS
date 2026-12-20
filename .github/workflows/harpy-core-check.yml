@@ -32,7 +32,10 @@ jobs:
       - name: Run HORÚS AI source tests
         run: bash tests/test-horus.sh
 
-      - name: Validate Debian Trixie packages, Calamares YAML, and nftables
+      - name: Run HARPY PQC static tests
+        run: bash tests/test-harpy-pqc.sh
+
+      - name: Validate Debian Trixie packages, Calamares YAML, PQC operations, and nftables
         run: |
           docker run --rm --cap-add=NET_ADMIN \
             -v "$GITHUB_WORKSPACE:/workspace:ro" \
@@ -42,7 +45,7 @@ jobs:
                 sed -i "s/^Components: main$/Components: main contrib non-free non-free-firmware/" /etc/apt/sources.list.d/debian.sources
               fi
               apt-get update
-              apt-get install -y --no-install-recommends python3-sympy nftables python3-yaml cmake ninja-build g++ qt6-base-dev qt6-declarative-dev qt6-qpa-plugins live-build qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript
+              apt-get install -y --no-install-recommends openssl python3-sympy nftables python3-yaml cmake ninja-build g++ qt6-base-dev qt6-declarative-dev qt6-qpa-plugins live-build qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript
               find /workspace/config/package-lists -type f -name "*.list.chroot" -print0 \
                 | xargs -0 -r cat \
                 | sed "s/#.*//" \
@@ -60,6 +63,7 @@ jobs:
                 | awk "NF {print \$1}" \
                 | sort -u \
                 | xargs -r env DEBIAN_FRONTEND=noninteractive apt-get install --simulate --no-install-recommends
+              bash /workspace/tests/test-harpy-pqc-runtime.sh
               nft --check --file /workspace/config/includes.chroot/etc/nftables.conf
               python3 /workspace/tests/test-horus.py
               python3 /workspace/tests/test-harpy-installer.py
@@ -81,6 +85,7 @@ jobs:
               test -s build/config/package-lists/harpy-installer.list.chroot
               test -s build/config/package-lists/harpy-hde.list.chroot
               test -s build/config/includes.chroot/usr/src/harpy-hde/CMakeLists.txt
+              test -x build/config/includes.chroot/usr/bin/harpy-pqc-self-test
               test -x build/config/hooks/live/0300-harpy-hde-build.hook.chroot
               test -L build/config/includes.chroot/etc/systemd/system/multi-user.target.wants/nftables.service
               echo "HARPY live-build configuration and HDE staging passed."

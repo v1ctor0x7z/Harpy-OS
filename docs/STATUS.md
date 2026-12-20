@@ -1,7 +1,7 @@
 # HARPY OS — Project Status
 
 **Last updated:** 2026-12-19  
-**Phase:** 3 — HARPY HDE initial source implementation
+**Phase:** 3 — HARPY HDE initial source implementation; HARPY PQC critical foundation in progress
 
 ## Repository foundation
 - [x] Project overview, master architecture, staged roadmap, and security principles.
@@ -17,7 +17,7 @@
 - [x] Editable audit watch rules for identities, privilege configuration, and SSH configuration.
 - [x] AppArmor and auditd package/service integration in the staged image.
 - [x] Read-only harpyctl commands for version, status, doctor, security, hardware, storage, network, updates, and logs.
-- [x] Periodic read-only systemd health report service and six-hour timer.
+- [x] Periodic read-only system health report service and six-hour timer.
 - [x] Live-build configuration stages package lists, overlays, executable chroot hooks, and the native HDE source tree.
 - [x] Debian Trixie CI validates package availability/dependency resolution and nftables syntax.
 
@@ -34,7 +34,7 @@
 
 ## HARPY SECURITY ARSENAL initial source implemented
 - [x] Curated Debian-native SOC/network visibility, DFIR/malware triage, host audit, and authorized AppSec package manifests.
-- [x] Preinstalled `harpy-arsenal` CLI and desktop application entry.
+- [x] Preinstalled harpy-arsenal CLI and desktop application entry.
 - [x] SOC workflows for Suricata rule updates/config validation, packet analysis, local ClamAV scanning, and Lynis audit.
 - [ ] Package availability/dependency closure validation for all Arsenal manifests in Debian Trixie CI.
 - [ ] Runtime validation of Suricata, PCAP capture permissions, ClamAV signatures, and DFIR workflow in disposable VM.
@@ -65,6 +65,19 @@
 - [ ] HDE session launches and renders correctly in a disposable Wayland VM.
 - [ ] Accessibility, scaling, keyboard navigation, multi-monitor, and fallback tested.
 
+## HARPY PQC — critical foundation
+- [x] Architecture baseline for NIST FIPS 203 ML-KEM-768, FIPS 204 ML-DSA-65, and FIPS 205 SLH-DSA.
+- [x] Read-only OpenSSL capability inventory.
+- [x] Ephemeral operation smoke-test source for ML-KEM KEM agreement and ML-DSA / SLH-DSA signature verification and tamper rejection.
+- [x] Threat model covering key custody, hybrid downgrade, boot-chain trust, kernel confidentiality/integrity, and release gates.
+- [ ] Execute PQC operation smoke tests in Debian Trixie CI and inspect results.
+- [ ] Independent implementation interoperability and official NIST vector coverage.
+- [ ] TLS 1.3 hybrid negotiation tests with negotiated-group and downgrade evidence.
+- [ ] Key-custody architecture, lifecycle, recovery, revocation, and hardware-backed storage review.
+- [ ] Signed package/update/artifact trust-chain design and rollback protection.
+- [ ] Secure Boot, bootloader, initramfs, kernel, and module-signature compatibility research.
+- [ ] Independent cryptographic and platform security review before production enablement.
+
 ## Runtime validation still required
 - [ ] Full ISO build succeeds.
 - [ ] Generated ISO SHA-256 is verified independently.
@@ -84,8 +97,9 @@
 - [ ] HORÚS AI runtime/model provisioning, retrieval connectors, and permission broker.
 - [ ] ANTSPY endpoint components.
 - [ ] WINBRIDGE integration.
-- [x] HARPY PQC architecture specification and read-only OpenSSL capability diagnostic source.
-- [ ] PQC interoperability, hybrid TLS negotiation, key lifecycle, artifact-signing integration, and independent cryptographic review.
+- [ ] Persistent PQC key vault or production key-management service.
+- [ ] PQC hybrid TLS policy enforcement and deployment.
+- [ ] PQC Secure Boot, kernel/module signing, or encrypted-kernel implementation.
 - [ ] Native kernel research prototype.
 
 ## Status vocabulary

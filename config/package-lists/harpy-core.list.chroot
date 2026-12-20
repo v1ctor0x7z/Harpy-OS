@@ -30,6 +30,9 @@ rfkill
 wget
 wpasupplicant
 
+# Maintained cryptographic toolkit and PQC-capable OpenSSL 3.5 series
+openssl
+
 # Wireless and general device firmware (non-free-firmware archive component)
 firmware-linux
 firmware-iwlwifi

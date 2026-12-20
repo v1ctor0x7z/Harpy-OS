@@ -22,7 +22,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
 - **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
 - **ANTSPY:** endpoint monitoring and privacy controls.
-- **HARPY PQC:** integration of standardized post-quantum cryptography.
+- **HARPY PQC:** standardized post-quantum cryptography foundation using the maintained Debian OpenSSL provider, with operation smoke tests and a separate boot/key-custody security track.
 - **NATIVE KERNEL RESEARCH:** parallel research track; not a release blocker.
 
 ## HARPY CORE source features
@@ -30,11 +30,15 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - Baseline nftables firewall, AppArmor and Linux Audit package configuration.
 - Conservative kernel/network sysctl defaults and bounded persistent journaling.
 - Brazilian Portuguese locale, keyboard, and São Paulo timezone defaults.
-- Hardware, storage, network, security, update, and log diagnostics through `harpyctl`.
+- Hardware, storage, network, security, update, and log diagnostics through harpyctl.
 - Periodic read-only system health report.
+- OpenSSL 3.5 series and HARPY PQC capability / ephemeral operation diagnostics.
+
+## HARPY PQC
+See [docs/HARPY-PQC.md](docs/HARPY-PQC.md) and [docs/HARPY-PQC-THREAT-MODEL.md](docs/HARPY-PQC-THREAT-MODEL.md). The current code performs ephemeral algorithm-operation smoke tests only. Persistent key custody, hybrid TLS deployment, signed updates, Secure Boot migration, and kernel integration are not yet enabled.
 
 ## HARPY INSTALLER source features
-- Calamares configuration maintained separately under `/etc/calamares`.
+- Calamares configuration maintained separately under /etc/calamares.
 - HARPY dark graphite/green branding, custom SVG artwork, and installation slideshow.
 - Language, keyboard, partition, user, summary, and finished pages.
 - Guided and manual partitioning, ext4/Btrfs/XFS, GPT, and optional LUKS1 flow.
@@ -58,7 +62,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - XFCE is retained as a safe fallback while the new session is validated.
 
 ## Development status
-See [docs/STATUS.md](docs/STATUS.md), [docs/VALIDATION-REPORT.md](docs/VALIDATION-REPORT.md), [docs/HARPY_CORE.md](docs/HARPY_CORE.md), [docs/HARPY_INSTALLER.md](docs/HARPY_INSTALLER.md), and [docs/HDE.md](docs/HDE.md).
+See docs/STATUS.md, docs/VALIDATION-REPORT.md, docs/HARPY_CORE.md, docs/HARPY_INSTALLER.md, and docs/HDE.md.
 
 ## Safety
 HARPY OS is not intended for unauthorized access, disruption, credential theft, or evasion. Security tools must be used only in owned environments or with explicit authorization. Disk operations are delegated to the interactive installer and require user review and confirmation.
