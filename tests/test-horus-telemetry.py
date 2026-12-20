@@ -25,6 +25,18 @@ class TelemetryTests(unittest.TestCase):
   self.assertTrue(events[0]["timestamp_observed"])
   self.assertEqual(events[0]["message"],"Failed password from 198.51.100.8")
   self.assertFalse(events[1]["timestamp_observed"])
+ def test_auth_context_extracts_user_process_host_without_guessing(self):
+  line="Dec 20 12:01:00 node-a sshd[4321]: Failed password for invalid user admin from 198.51.100.8 port 22"
+  with patch.object(telemetry,"_tail_lines",return_value=[line]):
+   events,error=telemetry._auth(10)
+  self.assertIsNone(error)
+  self.assertEqual(events[0]["context"],{"host":"node-a","user":"admin","process":"sshd","pid":"4321"})
+  self.assertFalse(events[0]["timestamp_observed"])
+
+ def test_context_rejects_untrusted_field_characters(self):
+  event=telemetry._event("journal","warning",context={"host":"node-a","user":"admin;rm -rf /","process":"sshd","pid":"12"})
+  self.assertEqual(event["context"],{"host":"node-a","process":"sshd","pid":"12"})
+
  def test_suricata_filters_unrecognized_event_types(self):
   lines=[json.dumps({"event_type":"alert","timestamp":"2026-12-20T12:00:00Z","src_ip":"192.0.2.1"}),json.dumps({"event_type":"weird","payload":"ignored"})]
   with patch.object(telemetry,"_tail_lines",return_value=lines): events,error=telemetry._suricata(10)

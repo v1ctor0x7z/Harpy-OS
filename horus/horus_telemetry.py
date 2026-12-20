@@ -11,8 +11,25 @@ SECRET_PATTERNS=((re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[A-Za-z0-9._~+
 def _redact(value):
     for pattern,replacement in SECRET_PATTERNS: value=pattern.sub(replacement,value)
     return value
-def _event(source,raw,timestamp=None):
-    return {"source":source,"timestamp":timestamp or datetime.now(timezone.utc).isoformat(),"timestamp_observed":bool(timestamp),"message":_redact(raw[:MAX_LINE_BYTES])}
+def _safe_context_value(value, *, max_length=128):
+    """Keep context fields bounded and free of control characters."""
+    if not isinstance(value, (str, int)):
+        return None
+    value = str(value).strip()
+    if not value or len(value) > max_length or not re.fullmatch(r"[A-Za-z0-9_.:@/-]+", value):
+        return None
+    return value
+
+
+def _event(source,raw,timestamp=None,context=None):
+    event = {"source":source,"timestamp":timestamp or datetime.now(timezone.utc).isoformat(),"timestamp_observed":bool(timestamp),"message":_redact(raw[:MAX_LINE_BYTES])}
+    if isinstance(context, dict):
+        safe = {key: value for key, raw_value in context.items()
+                if key in {"host", "user", "process", "pid", "uid"}
+                and (value := _safe_context_value(raw_value)) is not None}
+        if safe:
+            event["context"] = safe
+    return event
 def _journal(limit):
     executable=shutil.which("journalctl", path="/usr/bin:/bin")
     if not executable: return [],"journalctl não instalado"
@@ -29,7 +46,7 @@ def _journal(limit):
         if timestamp and str(timestamp).isdigit():
             from datetime import datetime
             timestamp=datetime.fromtimestamp(int(timestamp)/1_000_000,timezone.utc).isoformat()
-        events.append(_event("journal",str(item.get("MESSAGE","")),str(timestamp) if timestamp else None))
+        events.append(_event("journal",str(item.get("MESSAGE","")),str(timestamp) if timestamp else None,{"host":item.get("_HOSTNAME"),"user":item.get("_UID"),"process":item.get("_COMM"),"pid":item.get("_PID")}))
     return events,None
 def _tail_lines(path,limit):
     try:
@@ -46,7 +63,15 @@ def _auth(limit):
             events=[]
             for line in lines:
                 match=AUTH_LOG_ISO_PREFIX.match(line)
-                events.append(_event("auth",match.group(2),match.group(1)) if match else _event("auth",line))
+                message = match.group(2) if match else line
+                user_match = re.search(r"(?i)failed password for (?:invalid user )?([A-Za-z0-9_.@-]{1,64})", message)
+                process_match = re.search(r"\\b([A-Za-z0-9_.-]{1,48})\\[(\\d{1,10})\\]:", message)
+                host_match = re.match(r"^[A-Z][a-z]{2}\\s+\\d{1,2}\\s+\\d{2}:\\d{2}:\\d{2}\\s+([A-Za-z0-9_.-]{1,128})\\s+", line)
+                context = {"user": user_match.group(1) if user_match else None,
+                           "process": process_match.group(1) if process_match else None,
+                           "pid": process_match.group(2) if process_match else None,
+                           "host": host_match.group(1) if host_match else None}
+                events.append(_event("auth",message,match.group(1) if match else None,context))
             return events,None
     return [],"nenhum arquivo auth.log/secure legível; use journald quando disponível"
 def _suricata(limit):
