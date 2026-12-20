@@ -309,4 +309,32 @@ detection:
   self.assertFalse(incident["execution_authorized"])
   self.assertFalse(result["execution_authorized"])
 
+
+ def test_local_ioc_enriches_cross_source_hunt_only_for_same_src_ip(self):
+  import json, tempfile
+  from pathlib import Path
+  with tempfile.TemporaryDirectory() as directory:
+   feed=Path(directory)/"feed.json"
+   feed.write_text(json.dumps({"feed_name":"local-test","source":"operator fixture","indicators":[
+    {"type":"ip","value":"198.51.100.92","confidence":92,"reference":"case-92"}
+   ]}),encoding="utf-8")
+   auth=[
+    {"source":"auth","timestamp":f"2026-12-20T12:0{i}:00Z","timestamp_observed":True,
+     "message":"Failed password from 198.51.100.92 port 22"}
+    for i in range(3)
+   ]
+   auth.append({"source":"auth","timestamp":"2026-12-20T12:03:00Z","timestamp_observed":True,
+    "message":"Accepted publickey from 198.51.100.92 port 22"})
+   alert={"source":"suricata","timestamp":"2026-12-20T12:04:00Z","timestamp_observed":True,
+    "message":json.dumps({"event_type":"alert","src_ip":"198.51.100.92",
+     "alert":{"signature":"ET POLICY test"}})}
+   with patch.object(telemetry,"_journal",return_value=([],None)), patch.object(telemetry,"_auth",return_value=(auth,None)), patch.object(telemetry,"_suricata",return_value=([alert],None)):
+    result=telemetry.collect_local_telemetry(source="all",limit=20,threat_intel_feed=feed)
+   enriched=result["correlations"]["threat_hunt_ioc"]["findings"][0]
+   self.assertEqual(enriched["rule_id"],"HORUS-HUNT-XCORR-001")
+   self.assertEqual(enriched["ioc_match_count"],1)
+   self.assertEqual(enriched["ioc_evidence_refs"],["E0005"])
+   self.assertEqual(enriched["ioc_matches"][0]["reference"],"case-92")
+   self.assertFalse(result["execution_authorized"])
+
 if __name__=="__main__": unittest.main()
