@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ANTSPY Security Monitor
+Comment=Monitoramento local, privacidade e proteção de evidências
+Exec=x-terminal-emulator -e /usr/bin/antspy dashboard
+Icon=security-high
+Terminal=false
+Categories=System;Security;
+StartupNotify=true
