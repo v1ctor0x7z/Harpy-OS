@@ -77,6 +77,52 @@ class CouncilTests(unittest.TestCase):
         with self.assertRaises(CouncilError):
             AnalystCouncil(lambda *_: json.dumps(invalid)).synthesize(analyses)
 
+    def test_phase6_traceable_report_separates_claim_types_and_checks_references(self):
+        report = {
+            "observed_facts": [{"statement": "Failed login recorded.", "evidence_refs": ["E001"]}],
+            "hypotheses": [{"statement": "Credential stuffing is possible.", "analyst_refs": ["triage"], "confidence": "moderate"}],
+            "inferences": [{"statement": "Further attribution is needed.", "supporting_refs": ["E001", "evidence"]}],
+            "agreements": ["Repeated failures appear in the supplied record."],
+            "disagreements": [],
+            "evidence_gaps": ["Source attribution is missing."],
+            "confidence": "moderate",
+            "rationale": "The source line supports the event, not attribution.",
+            "human_review_required": True,
+        }
+        calls = []
+        council = AnalystCouncil(lambda system, user: calls.append(user) or
+                                 (json.dumps({"agreements": [], "disagreements": [],
+                                  "evidence_gaps": [], "confidence": "low",
+                                  "rationale": "base", "human_review_required": True})
+                                  if len(calls) == 1 else json.dumps(report)))
+        result = council.synthesize_traceable([
+            {"agent": "triage", "analysis": "Failed login recorded."},
+            {"agent": "evidence", "analysis": "Attribution is not established."},
+        ], "Failed login recorded.")
+        self.assertEqual(result["status"], "review_required")
+        self.assertEqual(result["evidence_catalog"], [{"id": "E001", "line": 1}])
+        self.assertEqual(result["report"]["observed_facts"][0]["evidence_refs"], ["E001"])
+        self.assertFalse(result["execution_authorized"])
+
+    def test_phase6_rejects_unknown_evidence_reference(self):
+        bad = {
+            "observed_facts": [{"statement": "Claim.", "evidence_refs": ["E999"]}],
+            "hypotheses": [], "inferences": [], "agreements": [], "disagreements": [],
+            "evidence_gaps": [], "confidence": "low", "rationale": "test",
+            "human_review_required": True,
+        }
+        def fake(system, user):
+            if "BASE REVIEW" not in user:
+                return json.dumps({"agreements": [], "disagreements": [],
+                    "evidence_gaps": [], "confidence": "low", "rationale": "base",
+                    "human_review_required": True})
+            return json.dumps(bad)
+        with self.assertRaises(CouncilError):
+            AnalystCouncil(fake).synthesize_traceable([
+                {"agent": "triage", "analysis": "A"},
+                {"agent": "evidence", "analysis": "B"},
+            ], "Known source line.")
+
     def test_unknown_individual_role_is_rejected(self):
         with self.assertRaises(ValueError):
             AnalystCouncil(lambda *_: "ok").analyze_role("event", "unknown")
