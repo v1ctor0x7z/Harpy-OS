@@ -259,5 +259,27 @@ class HorusTests(unittest.TestCase):
             status="investigating", limit=25)
         self.assertEqual(json.loads(output.call_args.args[0]), expected)
 
+    def test_incidents_show_cli_returns_read_only_timeline(self):
+        import horus_incidents as incident_module
+        expected = {"incident": {"incident_id": "HINC-TEST"},
+                    "timeline": [{"event_type": "status_transition"}],
+                    "execution_authorized": False}
+        with patch.object(incident_module, "IncidentStore") as store_class:
+            store_class.return_value.timeline.return_value = expected
+            with patch.object(sys, "argv", ["horus", "incidents", "show",
+                    "HINC-TEST", "--timeline-limit", "40"]):
+                with patch("builtins.print") as output:
+                    self.assertEqual(horus.main(), 0)
+        store_class.return_value.timeline.assert_called_once_with("HINC-TEST", limit=40)
+        self.assertEqual(json.loads(output.call_args.args[0]), expected)
+
+    def test_incidents_show_cli_handles_missing_incident(self):
+        import horus_incidents as incident_module
+        with patch.object(incident_module, "IncidentStore") as store_class:
+            store_class.return_value.timeline.side_effect = KeyError("missing")
+            with patch.object(sys, "argv", ["horus", "incidents", "show", "HINC-MISSING"]):
+                with patch("builtins.print"), patch("sys.stderr.write"):
+                    self.assertEqual(horus.main(), 2)
+
 if __name__ == "__main__":
     unittest.main()
