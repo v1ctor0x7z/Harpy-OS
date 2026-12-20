@@ -28,7 +28,7 @@
 | WINBRIDGE | Wine prefixes; QEMU/KVM for full Windows guests | Planned |
 | HORÚS AI | Local-first orchestrator; Ollama plus optional OpenAI/Anthropic/Gemini providers; SOC triage, deterministic math, explicit privacy and approval boundaries | Initial framework source; model weights/runtime and VM validation pending |
 | ANTSPY | Endpoint, privacy, telemetry, and evidence-protection components | Planned |
-| HARPY PQC | Standardized ML-KEM, ML-DSA, SLH-DSA integrations where appropriate | Planned |
+| HARPY PQC | NIST ML-KEM, ML-DSA, SLH-DSA; hybrid TLS evaluation; signed artifacts and key lifecycle | Initial specification and read-only OpenSSL capability probe; protocol integration pending |
 | Native kernel research | Separate research track; not required for first usable release | Research |
 | Release engineering | ISO pipeline, signatures, SBOM, checksums, test matrix | Planned |
 
@@ -58,7 +58,7 @@ WINBRIDGE is a compatibility layer, not a promise that every .exe works. Wine is
 - Benchmark intelligence through versioned SOC and math evaluations, not an invented IQ statistic.
 
 ## 6. Security and cryptography
-Use established implementations and standardized algorithms. Evaluate ML-KEM, ML-DSA, and SLH-DSA for suitable use cases; do not invent cryptographic primitives or claim the entire system is quantum-proof.
+Use established implementations and standardized algorithms. HARPY PQC targets NIST FIPS 203 ML-KEM, FIPS 204 ML-DSA, and FIPS 205 SLH-DSA. Evaluate X25519 + ML-KEM-768 hybrid TLS 1.3 where supported, and ML-DSA/SLH-DSA for carefully planned signing use cases. The initial capability probe is read-only; no cryptographic operation or protocol is enabled by it. Do not invent cryptographic primitives, store private keys in Git, or claim the entire system is quantum-proof. See docs/HARPY-PQC.md.
 
 ## 7. Release gates
 A component is not **tested** until there is a repeatable test, recorded environment, and observed result. A release candidate must pass:
