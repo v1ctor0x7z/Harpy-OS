@@ -341,7 +341,7 @@ class HivePlanner:
         selected = selected[:MAX_AGENTS_PER_PLAN]
         return {
             "protocol_version": "1.0",
-            "hive_version": "0.5.0-phase5",
+            "hive_version": "0.6.0-phase6",
             "request_class": "defensive_soc" if is_soc else "general_conversation",
             "selected_agents": [asdict(agent) for agent in selected],
             "planned_agents": [a.agent_id for a in self.registry.all()
@@ -473,7 +473,7 @@ class AgentRuntime:
                 consensus_error = f"{type(exc).__name__}: {str(exc)[:500]}"
         return {
             "protocol_version": request.protocol_version,
-            "hive_version": "0.5.0-phase5",
+            "hive_version": "0.6.0-phase6",
             "request_id": request.request_id,
             "schedule": "parallel_dependency_waves",
             "max_parallel_agents": self.max_workers,
