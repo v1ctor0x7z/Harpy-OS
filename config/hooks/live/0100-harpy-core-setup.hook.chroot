@@ -30,6 +30,9 @@ fi
 if [ -f /usr/bin/antspy ]; then
     chmod 0755 /usr/bin/antspy
 fi
+if [ -f /usr/bin/antspy-gui ]; then
+    chmod 0755 /usr/bin/antspy-gui
+fi
 if [ -f /usr/lib/harpy/antspy/antspy_core.py ]; then
     chmod 0755 /usr/lib/harpy/antspy/antspy_core.py
 fi
