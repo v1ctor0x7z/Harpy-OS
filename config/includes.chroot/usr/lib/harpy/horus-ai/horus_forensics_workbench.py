@@ -295,7 +295,7 @@ class CaseStore:
         if not self.db.execute("SELECT 1 FROM cases WHERE case_id=?", (case_id,)).fetchone():
             raise ForensicsError("Unknown case ID.")
         source = sha256_file(path)
-        evidence_id = "EV-" + source["sha256"][:16]
+        evidence_id = case_id + "-EV-" + source["sha256"][:16]
         with self.db:
             self.db.execute("INSERT OR IGNORE INTO evidence VALUES(?,?,?,?,?,?)",
                 (evidence_id, case_id, source["path"], source["size_bytes"],

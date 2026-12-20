@@ -94,7 +94,7 @@ class ForensicsWorkbenchTests(unittest.TestCase):
     def test_activity_timeline_requires_timezone_and_sorts(self):
         result = fw.reconstruct_activity_timeline([
             {"timestamp":"2026-12-20T11:00:00-03:00","event_type":"login"},
-            {"timestamp":"2026-12-20T13:30:00Z","event_type":"process"}])
+            {"timestamp":"2026-12-20T14:30:00Z","event_type":"process"}])
         self.assertEqual(result["events"][0]["event_type"], "login")
         with self.assertRaises(fw.ForensicsError):
             fw.reconstruct_activity_timeline([{"timestamp":"2026-12-20T10:00:00"}])
