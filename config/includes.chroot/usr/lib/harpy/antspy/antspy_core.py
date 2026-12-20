@@ -223,6 +223,10 @@ class EventStore:
             raise ValueError("Retenção deve ficar entre 1 e 3650 dias.")
         if not confirm:
             raise PermissionError("Limpeza exige confirmação explícita.")
+        events_integrity = self.verify(self.events_path)
+        audit_integrity = self.verify(self.audit_path)
+        if not events_integrity["valid"] or not audit_integrity["valid"]:
+            raise RuntimeError("Integridade inválida; limpeza bloqueada para preservar a cadeia de auditoria.")
         cutoff = time.time() - days * 86400
         kept, removed = [], 0
         if self.events_path.exists():
