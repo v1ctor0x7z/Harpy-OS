@@ -56,7 +56,30 @@ class TelemetryTests(unittest.TestCase):
   self.assertEqual(finding["severity"],"medium")
   self.assertEqual(finding["source_ip"],"198.51.100.23")
   self.assertEqual(finding["evidence_refs"],["E0001","E0002","E0003","E0004","E0005"])
+  self.assertEqual(finding["observed_context"],[])
+  self.assertIn("não comprova identidade",finding["context_interpretation"])
   self.assertFalse(finding["execution_authorized"])
+ def test_auth_correlation_carries_bounded_observed_context_without_claiming_identity(self):
+  events=[{
+   "source":"auth","timestamp":f"2026-12-20T12:0{i}:00Z","timestamp_observed":True,
+   "message":"Failed password for invalid user admin from 198.51.100.23 port 22",
+   "context":{"host":"node-a","user":"admin","process":"sshd","pid":"4321","uid":"1001"}
+  } for i in range(5)]
+  result=telemetry.correlate_auth_failures(events)
+  context=result["findings"][0]["observed_context"]
+  self.assertEqual(context,[{"host":"node-a","user":"admin","process":"sshd","pid":"4321","uid":"1001"}])
+  self.assertIn("não comprova identidade",result["findings"][0]["context_interpretation"])
+  self.assertFalse(result["execution_authorized"])
+
+ def test_auth_correlation_rejects_unsafe_context_values(self):
+  events=[{
+   "source":"auth","timestamp":f"2026-12-20T12:0{i}:00Z","timestamp_observed":True,
+   "message":"Failed password from 198.51.100.23",
+   "context":{"host":"node-a","user":"admin;sudo","process":"sshd","pid":"42"}
+  } for i in range(5)]
+  context=telemetry.correlate_auth_failures(events)["findings"][0]["observed_context"]
+  self.assertEqual(context,[{"host":"node-a","process":"sshd","pid":"42"}])
+
  def test_correlator_ignores_untrusted_or_undated_events(self):
   events=[{"source":"auth","timestamp":"2026-12-20T12:00:00","timestamp_observed":True,"message":"Failed password from 198.51.100.23"} for _ in range(8)]
   self.assertEqual(telemetry.correlate_auth_failures(events)["finding_count"],0)
