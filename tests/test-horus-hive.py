@@ -52,7 +52,7 @@ class HivePhaseTwoTests(unittest.TestCase):
             {a["agent_id"] for a in result["selected_agents"]},
             {"soc_triage", "soc_evidence", "soc_response"},
         )
-        self.assertEqual(result["schedule"], "sequential")
+        self.assertEqual(result["schedule"], "sequential_collaborative")
         self.assertFalse(result["execution_started"])
 
     def test_optional_local_collectors_are_opt_in(self):
