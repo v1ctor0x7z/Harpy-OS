@@ -134,3 +134,16 @@ integration still require validation in a disposable environment.
 ## Local SOC telemetry collector
 
 `horus telemetry` performs a bounded, read-only snapshot of local journald, authentication logs, and Suricata EVE when available. It uses fixed commands/paths, never a shell or user-supplied command, applies time and size bounds, redacts common secrets best-effort, and reports missing sources/permissions. This is not continuous monitoring or a SIEM. See `docs/HORUS-TELEMETRY.md` for scope and limitations.
+
+
+## HORÚS HIVE — phase 1
+
+The first HIVE milestone adds a deterministic agent registry and routing
+planner behind the HORÚS CLI. Use `horus hive plan --text "investigue este alerta de segurança"` to inspect
+which currently implemented read-only specialists would be relevant.
+
+Only the existing SOC triage, evidence-review, and defensive-response
+perspectives are marked available. Future modules are visible in the catalog
+as planned but cannot be selected or executed. The planner does not call
+models, run agents, use tools, or change the system. See
+`docs/HORUS-HIVE.md` for the phase boundary and safety model.
