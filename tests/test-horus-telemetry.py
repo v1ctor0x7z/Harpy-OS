@@ -214,6 +214,7 @@ class TelemetryTests(unittest.TestCase):
 
  def test_optional_local_sigma_rules_match_telemetry(self):
   import tempfile
+  import horus.horus_incidents as incident_module
   from pathlib import Path
   with tempfile.TemporaryDirectory() as directory:
    rules=Path(directory)/"rules.yml"
@@ -228,13 +229,19 @@ detection:
 """,encoding="utf-8")
    event={"source":"auth","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,
     "message":"Failed password for invalid user admin from 198.51.100.77 port 22"}
-   with patch.object(telemetry,"_journal",return_value=([],None)), patch.object(telemetry,"_auth",return_value=([event],None)), patch.object(telemetry,"_suricata",return_value=([],None)):
+   with patch.object(telemetry,"_journal",return_value=([],None)), patch.object(telemetry,"_auth",return_value=([event],None)), patch.object(telemetry,"_suricata",return_value=([],None)), patch.object(incident_module,"IncidentStore") as store_class:
+    store_class.return_value.ingest.return_value={"ingested":1,"execution_authorized":False}
     result=telemetry.collect_local_telemetry(source="all",limit=20,sigma_rules_file=rules)
    self.assertEqual(result["correlations"]["sigma"]["finding_count"],1)
    finding=result["correlations"]["sigma"]["findings"][0]
    self.assertEqual(finding["rule_id"],"local-ssh-failure")
    self.assertTrue(finding["human_review_required"])
    self.assertFalse(finding["execution_authorized"])
+   self.assertEqual(result["incidents"]["incident_count"],1)
+   incident=result["incidents"]["incidents"][0]
+   self.assertIn("local-ssh-failure",incident["rule_ids"])
+   self.assertEqual(incident["findings"][0]["attack_mapping"]["mapping_status"],"unmapped")
+   self.assertFalse(incident["execution_authorized"])
    self.assertFalse(result["execution_authorized"])
 
  def test_invalid_optional_sigma_rules_warn_without_breaking_collection(self):
