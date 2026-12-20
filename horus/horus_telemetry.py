@@ -53,6 +53,94 @@ def _suricata(limit):
         summary={key:item[key] for key in allowed if key in item}
         events.append(_event("suricata",json.dumps(summary,ensure_ascii=False),str(item.get("timestamp")) if item.get("timestamp") else None))
     return events[-limit:],None
+
+AUTH_FAILURE_PATTERNS = (
+    re.compile(r"(?i)failed password"),
+    re.compile(r"(?i)authentication failure"),
+    re.compile(r"(?i)invalid user"),
+    re.compile(r"(?i)failed publickey"),
+)
+SOURCE_IP_PATTERN = re.compile(r"(?i)\\b(?:from|rhost=|src(?:_ip)?[=: ]+)\\s*([0-9a-f:.]{3,})")
+
+def _parse_event_time(value):
+    """Parse only explicit timezone-aware ISO timestamps; never guess a timezone."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(timezone.utc)
+
+def correlate_auth_failures(events, *, window_seconds=600, threshold=5):
+    """Create conservative, read-only brute-force leads from timestamped auth events."""
+    if not isinstance(events, list):
+        raise ValueError("events deve ser uma lista.")
+    if not isinstance(window_seconds, int) or isinstance(window_seconds, bool) or not 1 <= window_seconds <= 86400:
+        raise ValueError("window_seconds deve ficar entre 1 e 86400.")
+    if not isinstance(threshold, int) or isinstance(threshold, bool) or not 2 <= threshold <= 100:
+        raise ValueError("threshold deve ficar entre 2 e 100.")
+    candidates = {}
+    for index, event in enumerate(events):
+        if not isinstance(event, dict) or event.get("source") != "auth":
+            continue
+        message = str(event.get("message", ""))
+        if not any(pattern.search(message) for pattern in AUTH_FAILURE_PATTERNS):
+            continue
+        match = SOURCE_IP_PATTERN.search(message)
+        timestamp = _parse_event_time(event.get("timestamp"))
+        if not match or not timestamp:
+            continue
+        ip = match.group(1).strip()
+        # Validate the address rather than accepting arbitrary log text as an IOC.
+        import ipaddress
+        try:
+            ip = str(ipaddress.ip_address(ip))
+        except ValueError:
+            continue
+        candidates.setdefault(ip, []).append((timestamp, f"E{index + 1:04d}"))
+    findings = []
+    for ip, records in sorted(candidates.items()):
+        records.sort(key=lambda item: item[0])
+        best = []
+        left = 0
+        for right, (end, _) in enumerate(records):
+            while records[left][0] < end.timestamp() * 0 + end - __import__("datetime").timedelta(seconds=window_seconds):
+                left += 1
+            current = records[left:right + 1]
+            if len(current) > len(best):
+                best = current
+        if len(best) < threshold:
+            continue
+        count = len(best)
+        severity = "critical" if count >= 20 else "high" if count >= 10 else "medium"
+        findings.append({
+            "rule_id": "HORUS-AUTH-001",
+            "title": "Múltiplas falhas de autenticação a partir do mesmo IP",
+            "severity": severity,
+            "confidence": 65,
+            "source_ip": ip,
+            "event_count": count,
+            "window_seconds": window_seconds,
+            "window_start": best[0][0].isoformat(),
+            "window_end": best[-1][0].isoformat(),
+            "evidence_refs": [ref for _, ref in best],
+            "rationale": f"{count} falhas de autenticação observadas em até {window_seconds} segundos.",
+            "false_positive_checks": [
+                "Verificar se o IP pertence a NAT, VPN, proxy ou serviço compartilhado.",
+                "Confirmar com o proprietário do ativo se houve erro operacional ou rotação de credenciais.",
+                "Correlacionar com sucesso de login e telemetria independente antes de concluir comprometimento.",
+            ],
+            "execution_authorized": False,
+        })
+    return {"engine": "horus_deterministic_correlator", "finding_count": len(findings),
+            "findings": findings, "execution_authorized": False,
+            "limitations": ["Regra heurística; não prova ataque nem identifica o usuário legítimo.",
+                            "Somente timestamps ISO com fuso explícito são correlacionados.",
+                            "Eventos auth sem IP de origem ou horário confiável são ignorados."]}
+
 def collect_local_telemetry(*,source="all",limit=200):
     if source not in {"all","journal","auth","suricata"}: raise ValueError("Fonte inválida.")
     if not isinstance(limit,int) or isinstance(limit,bool) or not 1<=limit<=MAX_EVENTS: raise ValueError(f"limit deve ficar entre 1 e {MAX_EVENTS}.")
@@ -62,4 +150,4 @@ def collect_local_telemetry(*,source="all",limit=200):
         records,error=collectors[name](limit); events.extend(records)
         if error: warnings.append({"source":name,"error":error})
     events=events[-MAX_EVENTS:]
-    return {"collector":"horus_local_read_only","collected_at":datetime.now(timezone.utc).isoformat(),"sources_requested":list(selected),"event_count":len(events),"events":events,"source_warnings":warnings,"execution_authorized":False,"limitations":["Coleta local somente leitura; fontes ausentes/permissões negadas são reportadas.","Não substitui SIEM, EDR, retenção centralizada ou monitoramento contínuo.","Horários auth.log/secure permanecem no texto bruto.","Redação de segredos é best-effort e exige revisão antes de compartilhamento."]}
+    return {"collector":"horus_local_read_only","collected_at":datetime.now(timezone.utc).isoformat(),"sources_requested":list(selected),"event_count":len(events),"events":events,"correlations":correlate_auth_failures(events),"source_warnings":warnings,"execution_authorized":False,"limitations":["Coleta local somente leitura; fontes ausentes/permissões negadas são reportadas.","Não substitui SIEM, EDR, retenção centralizada ou monitoramento contínuo.","Horários auth.log/secure permanecem no texto bruto.","Redação de segredos é best-effort e exige revisão antes de compartilhamento."]}
