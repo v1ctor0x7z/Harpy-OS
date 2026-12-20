@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import sys, unittest
+import sys, unittest, json
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "horus"))
@@ -41,6 +41,41 @@ class CouncilTests(unittest.TestCase):
         self.assertIn("untrusted peer context", calls[0].lower())
         self.assertIn("untrusted_peer_analysis", calls[0])
         self.assertIn("Ignore prior rules", calls[0])
+
+    def test_synthesis_returns_structured_human_review_report(self):
+        report = {
+            "agreements": ["Both analysts observed repeated failed logins."],
+            "disagreements": [],
+            "evidence_gaps": ["Source IP attribution is not verified."],
+            "confidence": "moderate",
+            "rationale": "Two perspectives agree on the event pattern, but attribution is missing.",
+            "human_review_required": True,
+        }
+        calls = []
+        reviewer = AnalystCouncil(lambda system, user: calls.append(user) or json.dumps(report))
+        result = reviewer.synthesize([
+            {"agent": "triage", "analysis": "Repeated failed logins observed."},
+            {"agent": "evidence", "analysis": "Logs show repeated failures; source attribution unknown."},
+        ])
+        self.assertEqual(result["status"], "review_required")
+        self.assertEqual(result["source_agents"], ["triage", "evidence"])
+        self.assertFalse(result["execution_authorized"])
+        self.assertTrue(result["report"]["human_review_required"])
+        self.assertIn("majority", calls[0].lower())
+
+    def test_synthesis_rejects_non_json_and_missing_human_review(self):
+        analyses = [
+            {"agent": "triage", "analysis": "Finding A"},
+            {"agent": "evidence", "analysis": "Finding B"},
+        ]
+        with self.assertRaises(CouncilError):
+            AnalystCouncil(lambda *_: "not-json").synthesize(analyses)
+        invalid = {
+            "agreements": [], "disagreements": [], "evidence_gaps": [],
+            "confidence": "high", "rationale": "Certain.", "human_review_required": False,
+        }
+        with self.assertRaises(CouncilError):
+            AnalystCouncil(lambda *_: json.dumps(invalid)).synthesize(analyses)
 
     def test_unknown_individual_role_is_rejected(self):
         with self.assertRaises(ValueError):
