@@ -32,8 +32,8 @@ class CouncilTests(unittest.TestCase):
         council = AnalystCouncil(lambda *_: "ok")
         with self.assertRaises(ValueError): council.analyze(" ")
         with self.assertRaises(ValueError): council.analyze("x" * (MAX_EVIDENCE_CHARS + 1))
-    def test_empty_response_counts_as_failure(self):
-        result = AnalystCouncil(lambda *_: "").analyze("event")
-        self.assertEqual(len(result["failed_agents"]), 3)
+    def test_empty_responses_fail_closed(self):
+        with self.assertRaises(CouncilError):
+            AnalystCouncil(lambda *_: "").analyze("event")
 
 if __name__ == "__main__": unittest.main()
