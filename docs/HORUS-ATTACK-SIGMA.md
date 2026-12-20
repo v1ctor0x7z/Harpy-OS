@@ -33,3 +33,15 @@ empacotado são sincronizados com os fontes em `horus/`.
 
 A anotação é metadado explicativo. Ela não altera os eventos originais, não
 cria evidências adicionais e não deve ser tratada como confirmação de técnica.
+
+## Ingestão opcional na coleta local
+
+A função `collect_local_telemetry(..., sigma_rules_file=...)` pode receber
+um arquivo YAML local fornecido pelo operador. O arquivo é limitado a 256 KiB
+e passa pelo parser restrito antes de qualquer correspondência. Os eventos
+são normalizados para uma allowlist de campos; dados Suricata são extraídos
+somente de JSON estruturado e mensagens auth são convertidas em estados
+simples observados (falha/sucesso). Regras inválidas geram aviso de origem
+`sigma` sem interromper a coleta. Os findings permanecem informativos,
+exigem revisão humana e nunca autorizam execução. Não há download remoto,
+ativação automática de feeds ou execução de conteúdo YAML.
