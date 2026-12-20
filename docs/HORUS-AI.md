@@ -40,6 +40,7 @@ horus analyze captura.json
 horus council captura.json
 horus soc
 horus incidents recurrence --window-seconds 86400 --min-occurrences 2 --limit 100
+horus incidents list --status investigating --limit 100
 horus math simplify "(x**2 - 1)/(x - 1)"
 horus math diff "x^3 + sin(x)" --variable x
 horus math integrate "x^2" --variable x
