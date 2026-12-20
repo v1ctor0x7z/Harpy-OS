@@ -364,3 +364,49 @@ Every role inherits the global cloud-consent ceiling. Setting
 `allow_cloud = true` inside an individual role cannot override a global
 `allow_cloud = false`. If no role tables are present, the original single-model
 configuration is used.
+
+
+# Phase 9 — Digital Forensics Workbench
+
+The separate `horus-forensics` workbench extends the text-only HIVE analyst
+without granting arbitrary tools to HIVE agents. All evidence-source operations
+are read-only and explicitly operator-invoked:
+
+- Disk-image triage hashes a regular image file and calls Sleuth Kit
+  `img_stat` and `mmls` for metadata and partition layout. It does not mount
+  or alter the image.
+- Filesystem artifact listing uses Sleuth Kit `fls` to enumerate metadata.
+  This first implementation does not extract file contents.
+- Memory analysis uses Volatility 3 only when installed and only for a strict
+  allowlist of process, network, command-line, module and file-listing plugins.
+- Browser history supports read-only Chrome, Edge and Firefox history
+  databases. It does not access passwords, cookies, or authentication tokens.
+- Activity reconstruction normalizes operator-supplied ISO-8601 event records
+  into a UTC timeline. It does not invent missing events.
+- Case management stores case metadata, evidence paths and SHA-256 digests in
+  a separate SQLite database. Its append-only triggers and hash chain are
+  tamper-evident controls, not immutable/WORM storage or a formal legal
+  chain-of-custody certification.
+
+Autopsy remains an optional GUI workflow: the tool inventory detects whether
+it is installed, but does not automate case creation or alter Autopsy databases.
+Sleuth Kit is included in the existing DFIR package list. Volatility 3 and
+Autopsy must be installed and validated separately when required.
+
+Examples:
+
+```bash
+horus-forensics tools
+horus-forensics image /evidence/disk.E01
+horus-forensics filesystem /evidence/disk.raw --offset 2048
+horus-forensics memory /evidence/memory.raw --plugin windows.pslist --plugin windows.netscan
+horus-forensics browser-history /evidence/History --browser chrome --limit 500
+horus-forensics case-create /var/lib/horus/cases.sqlite CASE-001 "Incident review"
+horus-forensics case-add-evidence /var/lib/horus/cases.sqlite CASE-001 /evidence/disk.raw
+horus-forensics case-verify /var/lib/horus/cases.sqlite
+```
+
+The workbench never mounts evidence, runs user-provided commands, performs
+remediation, or treats analysis output as authorization. Run it only against
+evidence the operator is authorized to examine. Hashing a source after receipt
+does not prove how it was acquired or that it was unchanged before hashing.

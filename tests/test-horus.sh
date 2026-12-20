@@ -9,6 +9,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-hive.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-telemetry.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-hardware.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-forensics.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-forensics-workbench.py"
 for file in \
   "$ROOT/config/package-lists/harpy-horus.list.chroot" \
   "$ROOT/config/includes.chroot/etc/harpy/horus.toml" \
@@ -22,6 +23,9 @@ for file in \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_telemetry.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_hardware.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_forensics.py" \
+  "$ROOT/horus/horus_forensics_workbench.py" \
+  "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_forensics_workbench.py" \
+  "$ROOT/config/includes.chroot/usr/bin/horus-forensics" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/SOC_PLAYBOOKS.md" \
   "$ROOT/horus/SOC_PLAYBOOKS.md" \
   "$ROOT/horus/horus_policy.py" \
