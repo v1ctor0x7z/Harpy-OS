@@ -414,12 +414,23 @@ class AgentRuntime:
                 raise ValueError(f"Dependency cycle or unresolved dependency: {unresolved}")
             ready.sort(key=lambda agent_id: (specs[agent_id][2], original_order[agent_id]))
             wave = ready[:self.max_workers]
-            with ThreadPoolExecutor(max_workers=len(wave),
+            blocked = [agent_id for agent_id in wave
+                       if any(results[dep].status != "completed" for dep in specs[agent_id][1])]
+            runnable = [agent_id for agent_id in wave if agent_id not in blocked]
+            for agent_id in blocked:
+                failed_dependencies = [dep for dep in specs[agent_id][1]
+                                       if results[dep].status != "completed"]
+                results[agent_id] = AgentResult(
+                    agent_id, request.request_id, "skipped", {},
+                    error="Dependency did not complete: " + ", ".join(failed_dependencies),
+                )
+                pending.remove(agent_id)
+            with ThreadPoolExecutor(max_workers=len(runnable),
                                     thread_name_prefix="horus-hive") as pool:
-                futures = {pool.submit(invoke, agent_id): agent_id for agent_id in wave}
+                futures = {pool.submit(invoke, agent_id): agent_id for agent_id in runnable}
                 wave_results = {futures[future]: future.result()
                                 for future in as_completed(futures)}
-            for agent_id in wave:
+            for agent_id in runnable:
                 results[agent_id] = wave_results[agent_id]
                 pending.remove(agent_id)
             remaining = [agent_id for agent_id in selected_ids if agent_id in pending]
@@ -455,6 +466,7 @@ class AgentRuntime:
             "execution_authorized": False,
             "completed_agents": [r.agent_id for r in ordered_results if r.status == "completed"],
             "failed_agents": [r.agent_id for r in ordered_results if r.status == "failed"],
+            "skipped_agents": [r.agent_id for r in ordered_results if r.status == "skipped"],
             "message_count": len(messages),
             "messages": messages,
             "communication_errors": communication_errors,
