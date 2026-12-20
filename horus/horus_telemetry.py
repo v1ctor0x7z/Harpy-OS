@@ -451,6 +451,14 @@ def collect_local_telemetry(*,source="all",limit=200,threat_intel_feed=None,sigm
             correlations["threat_intel"] = match_events(events, intelligence)
         except (OSError, ValueError) as exc:
             warnings.append({"source":"threat_intel","error":str(exc)[:240]})
+    if "threat_intel" in correlations and "threat_hunt_cross_source" in correlations:
+        try:
+            from horus_threat_intel import correlate_ioc_with_auth_hunt
+        except ModuleNotFoundError:
+            from horus.horus_threat_intel import correlate_ioc_with_auth_hunt
+        correlations["threat_hunt_ioc"] = correlate_ioc_with_auth_hunt(
+            correlations["threat_hunt_cross_source"], correlations["threat_intel"]
+        )
     try:
         from horus_attack_sigma import annotate_correlations
     except ModuleNotFoundError:
