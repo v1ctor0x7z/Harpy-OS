@@ -115,6 +115,7 @@ def correlate_auth_failures(events, *, window_seconds=600, threshold=5):
     if not isinstance(threshold, int) or isinstance(threshold, bool) or not 2 <= threshold <= 100:
         raise ValueError("threshold deve ficar entre 2 e 100.")
     candidates = {}
+    observed_context = {}
     for index, event in enumerate(events):
         if not isinstance(event, dict) or event.get("source") != "auth":
             continue
@@ -133,6 +134,14 @@ def correlate_auth_failures(events, *, window_seconds=600, threshold=5):
         except ValueError:
             continue
         candidates.setdefault(ip, []).append((timestamp, f"E{index + 1:04d}"))
+        raw_context = event.get("context")
+        if isinstance(raw_context, dict):
+            safe_context = {key: value for key, raw_value in raw_context.items()
+                            if key in {"host", "user", "process", "pid", "uid"}
+                            and (value := _safe_context_value(raw_value)) is not None}
+            if safe_context:
+                signature = tuple(sorted(safe_context.items()))
+                observed_context.setdefault(ip, {})[signature] = safe_context
     findings = []
     for ip, records in sorted(candidates.items()):
         records.sort(key=lambda item: item[0])
@@ -159,6 +168,14 @@ def correlate_auth_failures(events, *, window_seconds=600, threshold=5):
             "window_start": best[0][0].isoformat(),
             "window_end": best[-1][0].isoformat(),
             "evidence_refs": [ref for _, ref in best],
+            "observed_context": sorted(
+                observed_context.get(ip, {}).values(),
+                key=lambda item: tuple(sorted(item.items()))
+            )[:10],
+            "context_interpretation": (
+                "Contexto extraído dos mesmos eventos auth; não comprova identidade, "
+                "propriedade do processo nem autoria do tráfego."
+            ),
             "rationale": f"{count} falhas de autenticação observadas em até {window_seconds} segundos.",
             "false_positive_checks": [
                 "Verificar se o IP pertence a NAT, VPN, proxy ou serviço compartilhado.",
