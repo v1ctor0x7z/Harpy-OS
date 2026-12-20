@@ -1,12 +1,25 @@
 # HARPY OS — Project Status
 
-**Last updated:** 2026-12-19  
+**Last updated:** 2026-12-20  
 **Phase:** 3 — HARPY HDE initial source implementation
 
 ## Repository foundation
 - [x] Project overview, master architecture, staged roadmap, and security principles.
 - [x] GitHub Actions shell syntax workflow.
 - [x] HARPY CORE and INSTALLER static validation workflow.
+
+## HARPY NATIVE KERNEL architecture foundation
+- [x] Dual-track architecture: Debian kernel remains stable fallback; HARPY maintains a separately versioned upstream-LTS-derived kernel line.
+- [x] PQC role separation: ML-DSA/SLH-DSA signatures, ML-KEM key establishment, symmetric disk encryption, and boot-chain verification are not conflated.
+- [x] Read-only `harpy-kernel-doctor` inventory for Secure Boot visibility, lockdown, module-signature enforcement, selected config flags, and TPM device presence.
+- [x] Fixture-based tests for diagnostic output and conservative PQC status reporting.
+- [ ] Pin an upstream LTS baseline after Debian ABI, driver, toolchain, and maintenance review.
+- [ ] Reproducible kernel build, configuration diff, SBOM, and provenance pipeline.
+- [ ] Kernel hardening config, patch queue, KUnit/selftests, CVE backport ledger, and amd64 VM boot tests.
+- [ ] ML-DSA module-signature validation on the exact target kernel and enforcement tests.
+- [ ] PQC-signed package/manifest verifier and key lifecycle / recovery design.
+- [ ] End-to-end Secure Boot, initramfs, TPM measured boot, rollback, revocation, and recovery validation.
+- [ ] Independent kernel and cryptographic security review.
 
 ## HARPY CORE source implemented
 - [x] Debian 13 Trixie amd64 package manifest covering init, network, firmware, storage, hardware tools, audio/Bluetooth foundation, and security baseline.
@@ -85,7 +98,7 @@
 - [ ] ANTSPY endpoint components.
 - [ ] WINBRIDGE integration.
 - [ ] Post-quantum cryptography integration.
-- [ ] Native kernel research prototype.
+- [ ] Native kernel reproducible build and runtime prototype.
 
 ## Status vocabulary
 - **Planned:** design or selection only.

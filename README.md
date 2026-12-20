@@ -22,8 +22,14 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
 - **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
 - **ANTSPY:** endpoint monitoring and privacy controls.
-- **HARPY PQC:** integration of standardized post-quantum cryptography.
-- **NATIVE KERNEL RESEARCH:** parallel research track; not a release blocker.
+- **HARPY PQC:** standardized post-quantum cryptography for key establishment and signatures.
+- **HARPY NATIVE KERNEL:** dual-track Debian compatibility + HARPY-maintained Linux LTS derivative, with PQC-first artifact trust; experimental until all boot and recovery gates pass.
+
+## HARPY NATIVE KERNEL initial foundation
+- Dual-kernel architecture specification with Debian fallback and independent HARPY LTS derivative.
+- PQC trust model distinguishes ML-KEM key establishment from ML-DSA/SLH-DSA signatures.
+- Read-only `harpy-kernel-doctor` inventory and fixture tests; no kernel build or boot-chain integration is claimed yet.
+- See [docs/HARPY-NATIVE-KERNEL.md](docs/HARPY-NATIVE-KERNEL.md).
 
 ## HARPY CORE source features
 - Debian 13 Trixie amd64 Live build configuration.

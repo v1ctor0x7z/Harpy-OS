@@ -1,0 +1,70 @@
+#!/bin/sh
+# HARPY kernel security inventory. Read-only; reports observations, not certification.
+set -eu
+
+ROOT=${HARPY_KERNEL_ROOT:-}
+RELEASE=${HARPY_KERNEL_RELEASE:-$(uname -r)}
+if [ -z "$ROOT" ]; then ROOT=""; else ROOT=${ROOT%/}; fi
+
+path() {
+    printf '%s%s' "$ROOT" "$1"
+}
+
+read_value() {
+    file=$1
+    if [ -r "$file" ]; then
+        cat "$file"
+    else
+        printf '%s' "unknown"
+    fi
+}
+
+printf '%s\n' "HARPY KERNEL DOCTOR — read-only inventory"
+printf 'Kernel release: %s\n' "$RELEASE"
+
+# EFI variables include four attribute bytes before the one-byte value.
+secureboot="unknown (EFI variable unavailable)"
+efidir=$(path /sys/firmware/efi/efivars)
+if [ -d "$efidir" ]; then
+    for var in "$efidir"/SecureBoot-*; do
+        [ -f "$var" ] || continue
+        value=$(od -An -t u1 -j 4 -N 1 "$var" 2>/dev/null | tr -d ' ')
+        case "$value" in
+            1) secureboot="enabled" ;;
+            0) secureboot="disabled" ;;
+            *) secureboot="unknown (EFI variable unreadable)" ;;
+        esac
+        break
+    done
+fi
+printf 'UEFI Secure Boot: %s\n' "$secureboot"
+
+lockdown=$(read_value "$(path /sys/kernel/security/lockdown)")
+printf 'Kernel lockdown: %s\n' "$lockdown"
+
+sig_enforce=$(read_value "$(path /sys/module/module/parameters/sig_enforce)")
+printf 'Module signature enforcement: %s\n' "$sig_enforce"
+
+modules_disabled=$(read_value "$(path /proc/sys/kernel/modules_disabled)")
+printf 'Module loading disabled: %s\n' "$modules_disabled"
+
+config="$(path /boot/config-$RELEASE)"
+if [ -r "$config" ]; then
+    for key in CONFIG_MODULE_SIG CONFIG_MODULE_SIG_FORCE CONFIG_SECURITY_LOCKDOWN_LSM CONFIG_IMA CONFIG_IMA_APPRAISE CONFIG_BPF_UNPRIV_DEFAULT_OFF CONFIG_STACKPROTECTOR_STRONG CONFIG_FORTIFY_SOURCE; do
+        value=$(sed -n "s/^$key=//p" "$config" | head -n 1)
+        [ -n "$value" ] || value="not-set-or-unavailable"
+        printf '%s: %s\n' "$key" "$value"
+    done
+else
+    printf '%s\n' "Kernel config: unavailable at $config"
+fi
+
+tpm="not detected"
+if [ -e "$(path /dev/tpmrm0)" ] || [ -e "$(path /dev/tpm0)" ]; then
+    tpm="device node present (capability and ownership not validated)"
+fi
+printf 'TPM: %s\n' "$tpm"
+
+printf '%s\n' "PQC boot-chain verification: NOT VERIFIED"
+printf '%s\n' "PQC module-signature support: NOT VERIFIED for this running kernel"
+printf '%s\n' "Note: this report is observational; it does not verify signatures or change system state."

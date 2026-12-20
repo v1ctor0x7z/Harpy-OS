@@ -29,7 +29,7 @@
 | HORÚS AI | Local-first orchestrator; Ollama plus optional OpenAI/Anthropic/Gemini providers; SOC triage, deterministic math, explicit privacy and approval boundaries | Initial framework source; model weights/runtime and VM validation pending |
 | ANTSPY | Endpoint, privacy, telemetry, and evidence-protection components | Planned |
 | HARPY PQC | Standardized ML-KEM, ML-DSA, SLH-DSA integrations where appropriate | Planned |
-| Native kernel research | Separate research track; not required for first usable release | Research |
+| HARPY NATIVE KERNEL | Dual-track Debian kernel + HARPY-maintained upstream LTS derivative; PQC-first artifact trust and boot-chain research | Architecture baseline and read-only diagnostic prototype; build and boot gates pending |
 | Release engineering | ISO pipeline, signatures, SBOM, checksums, test matrix | Planned |
 
 ## 3. Desktop and compatibility

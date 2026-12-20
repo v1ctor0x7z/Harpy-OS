@@ -17,6 +17,9 @@ jobs:
       - name: Validate shell syntax
         run: bash tests/test-shell-scripts.sh
 
+      - name: Run HARPY NATIVE KERNEL diagnostic tests
+        run: bash tests/test-harpy-kernel.sh
+
       - name: Run HARPY CORE static tests
         run: bash tests/test-harpy-core.sh
 
