@@ -44,7 +44,7 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
           apt-get install -y --no-install-recommends \
-            ca-certificates curl gnupg xz-utils \
+            ca-certificates curl gnupg xz-utils git \
             gcc-14 g++-14 binutils make bc bison flex \
             libelf-dev libssl-dev dwarves perl python3 rsync \
             cpio zstd kmod fakeroot dpkg-dev
@@ -53,6 +53,9 @@ jobs:
           dpkg-query -W -f='${binary:Package}=${Version}\n' | sort | tee toolchain-packages.txt
           test "$(gcc-14 -dumpfullversion)" = "14.2.0"
           test "$(dpkg-query -W -f='${Version}' binutils)" = "2.44-3"
+
+      - name: Check out the isolated HARPY branch
+        uses: actions/checkout@v4
 
       - name: Retrieve and extract the exact Debian fallback configuration
         shell: bash
