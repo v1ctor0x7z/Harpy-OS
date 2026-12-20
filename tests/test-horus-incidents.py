@@ -12,10 +12,10 @@ spec.loader.exec_module(incidents)
 
 class IncidentAggregationTests(unittest.TestCase):
     def test_priority_is_explainable_and_does_not_inflate_severity_by_rule_count(self):
-        base = {"findings": [{"rule_id": "A", "severity": "medium", "confidence": 70,
+        base = {"auth": {"findings": [{"rule_id": "A", "severity": "medium", "confidence": 70,
             "source_ip": "198.51.100.44", "evidence_refs": ["E1", "E2"],
-            "window_start": "2026-12-20T12:00:00Z"}]}
-        duplicate_rules = {"findings": [dict(base["findings"][0], rule_id=f"RULE-{i}") for i in range(10)]}
+            "window_start": "2026-12-20T12:00:00Z"}]}}
+        duplicate_rules = {"auth": {"findings": [dict(base["auth"]["findings"][0], rule_id=f"RULE-{i}") for i in range(10)]}}
         first = incidents.build_incidents(base)["incidents"][0]
         repeated = incidents.build_incidents(duplicate_rules)["incidents"][0]
         self.assertEqual(first["severity"], "medium")
@@ -28,8 +28,8 @@ class IncidentAggregationTests(unittest.TestCase):
         self.assertIn("não representa probabilidade", first["priority"]["interpretation"])
 
     def test_priority_is_bounded_and_missing_time_does_not_receive_time_points(self):
-        item = {"findings": [{"rule_id": "A", "severity": "critical", "confidence": 100,
-            "evidence_refs": [f"E{i}" for i in range(100)]}]}
+        item = {"auth": {"findings": [{"rule_id": "A", "severity": "critical", "confidence": 100,
+            "evidence_refs": [f"E{i}" for i in range(100)]}]}}
         incident = incidents.build_incidents(item)["incidents"][0]
         self.assertEqual(incident["priority"]["score"], 90)
         self.assertEqual(incident["priority"]["band"], "urgent")
@@ -65,31 +65,31 @@ class IncidentAggregationTests(unittest.TestCase):
         self.assertEqual(incidents.build_incidents({"x": {"findings": findings}})["incident_count"], 3)
 
     def test_incident_id_is_stable_and_order_independent(self):
-        a = {"findings": [{"rule_id": "A", "severity": "high", "source_ip": "203.0.113.1",
-                           "evidence_refs": ["E2", "E1"]}]}
-        b = {"findings": [{"rule_id": "A", "severity": "high", "source_ip": "203.0.113.1",
-                           "evidence_refs": ["E1", "E2"]}]}
+        a = {"auth": {"findings": [{"rule_id": "A", "severity": "high", "source_ip": "203.0.113.1",
+                           "evidence_refs": ["E2", "E1"]}]}}
+        b = {"auth": {"findings": [{"rule_id": "A", "severity": "high", "source_ip": "203.0.113.1",
+                           "evidence_refs": ["E1", "E2"]}]}}
         self.assertEqual(incidents.build_incidents(a)["incidents"][0]["incident_id"],
                          incidents.build_incidents(b)["incidents"][0]["incident_id"])
 
     def test_timestamped_incident_id_survives_new_evidence_indices(self):
-        first = {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
+        first = {"auth": {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
             "source_ip": "203.0.113.55", "window_start": "2026-12-20T12:01:00Z",
-            "evidence_refs": ["E0001", "E0002"]}]}
-        next_collection = {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
+            "evidence_refs": ["E0001", "E0002"]}]}}
+        next_collection = {"auth": {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
             "source_ip": "203.0.113.55", "window_start": "2026-12-20T12:08:00+00:00",
-            "evidence_refs": ["E0017", "E0022"]}]}
+            "evidence_refs": ["E0017", "E0022"]}]}}
         first_id = incidents.build_incidents(first)["incidents"][0]["incident_id"]
         next_id = incidents.build_incidents(next_collection)["incidents"][0]["incident_id"]
         self.assertEqual(first_id, next_id)
 
     def test_timestamped_incidents_in_different_time_buckets_do_not_share_id(self):
-        findings = {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
+        findings = {"auth": {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
             "source_ip": "203.0.113.55", "window_start": "2026-12-20T12:01:00Z",
-            "evidence_refs": ["E1"]}]}
-        later = {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
+            "evidence_refs": ["E1"]}]}}
+        later = {"auth": {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
             "source_ip": "203.0.113.55", "window_start": "2026-12-20T12:16:00Z",
-            "evidence_refs": ["E1"]}]}
+            "evidence_refs": ["E1"]}]}}
         self.assertNotEqual(incidents.build_incidents(findings)["incidents"][0]["incident_id"],
                             incidents.build_incidents(later)["incidents"][0]["incident_id"])
 
