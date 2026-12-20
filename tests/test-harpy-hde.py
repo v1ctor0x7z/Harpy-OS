@@ -48,15 +48,17 @@ assert "Como posso ajudar?" in chat_qml
 assert "ShiftModifier" in chat_qml
 assert "is-active" in backend and "/proc/meminfo" in backend and "/proc/stat" in backend
 assert "QProcess::execute" in backend
-assert "import QtQuick.Controls" in qml and "import QtQuick.Layouts" in qml
+assert "import QtQuick.Controls" in qml and "import QtQuick.Window" in qml
 assert all("letterSpacing:" not in line or "font.letterSpacing:" in line for line in qml.splitlines()), "Use font.letterSpacing, never a bare Text.letterSpacing property"
-assert "harpy-wallpaper.svg" in qml and "harpy-mark.svg" in qml
-assert 'model: ["CPU", "RAM", "RAIZ"]' in qml
-assert "SERVIÇOS DE SEGURANÇA" in qml and "SERVIÇO ATIVO" in qml
+assert "harpy-wallpaper.svg" in qml and "referenceWallpaper" in qml
+assert "property real sx: width / 1672" in qml and "property real sy: height / 941" in qml
+assert "SERVIÇOS DE SEGURANÇA" not in qml and "SERVIÇO ATIVO" not in qml
 assert "WIFI" not in qml
 assert "Harpia harpyja" in (HDE / "assets/harpy-wallpaper.svg").read_text(encoding="utf-8")
 assert ".section(" not in backend
 assert "HARPY_HDE_SMOKE_TEST" in main_cpp
+assert "function showStatus(message)" in qml and "statusTimer.restart()" in qml
+assert "repeat: false" in qml and 'visible: root.statusMessage.length > 0' in qml
 assert "QTimer::singleShot" in main_cpp
 assert "if (!QFileInfo::exists(systemctl))" in backend
 for svg in (HDE / "assets").glob("*.svg"):
