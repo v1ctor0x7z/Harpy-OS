@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=HORÚS AI
-GenericName=SOC Assistant
-Comment=Local-first SOC analyst and mathematical assistant
-Exec=x-terminal-emulator -e /usr/bin/horus chat
+GenericName=Conversational AI and SOC Assistant
+Comment=Converse with HORÚS, analyze evidence, and review defensive proposals
+Exec=/usr/bin/harpy-horus-chat
 Icon=utilities-terminal
 Terminal=false
-Categories=System;Security;Utility;
-StartupNotify=false
+Categories=System;Security;Utility;Chat;
+StartupNotify=true
