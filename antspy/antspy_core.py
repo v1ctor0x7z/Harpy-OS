@@ -227,6 +227,8 @@ class EventStore:
         audit_integrity = self.verify(self.audit_path)
         if not events_integrity["valid"] or not audit_integrity["valid"]:
             raise RuntimeError("Integridade inválida; limpeza bloqueada para preservar a cadeia de auditoria.")
+        if self.audit_path.exists() and self.audit_path.stat().st_size > MAX_LOG_BYTES - 4096:
+            raise RuntimeError("Ledger de auditoria próximo do limite; limpeza bloqueada para não perder o registro da operação.")
         cutoff = time.time() - days * 86400
         kept, removed = [], 0
         if self.events_path.exists():
