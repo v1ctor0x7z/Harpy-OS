@@ -473,7 +473,7 @@ class AgentRuntime:
                 consensus_error = f"{type(exc).__name__}: {str(exc)[:500]}"
         return {
             "protocol_version": request.protocol_version,
-            "hive_version": "0.4.0-phase4",
+            "hive_version": "0.5.0-phase5",
             "request_id": request.request_id,
             "schedule": "parallel_dependency_waves",
             "max_parallel_agents": self.max_workers,
