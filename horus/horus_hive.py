@@ -341,7 +341,7 @@ class HivePlanner:
         selected = selected[:MAX_AGENTS_PER_PLAN]
         return {
             "protocol_version": "1.0",
-            "hive_version": "0.4.0-phase4",
+            "hive_version": "0.5.0-phase5",
             "request_class": "defensive_soc" if is_soc else "general_conversation",
             "selected_agents": [asdict(agent) for agent in selected],
             "planned_agents": [a.agent_id for a in self.registry.all()
@@ -366,7 +366,7 @@ class AgentRuntime:
         self.registry = registry
         self.max_workers = max_workers
 
-    def execute(self, request: AgentRequest, plan: dict) -> dict:
+    def execute(self, request: AgentRequest, plan: dict, *, consensus_handler: Callable[[list[dict]], dict] | None = None) -> dict:
         if not isinstance(request, AgentRequest):
             raise TypeError("request must be an AgentRequest")
         if plan.get("protocol_version") != request.protocol_version:
@@ -457,6 +457,20 @@ class AgentRuntime:
 
         ordered_results = [results[agent_id] for agent_id in selected_ids]
         messages = [asdict(item) for item in bus.all_messages()]
+        consensus = None
+        consensus_error = None
+        soc_analyses = [
+            result.output for result in ordered_results
+            if result.status == "completed"
+            and result.agent_id in {"soc_triage", "soc_evidence", "soc_response"}
+        ]
+        if consensus_handler is not None and len(soc_analyses) >= 2:
+            try:
+                consensus = consensus_handler(soc_analyses)
+                if not isinstance(consensus, dict) or consensus.get("execution_authorized") is not False:
+                    raise ValueError("Consensus handler returned an invalid or privileged result")
+            except Exception as exc:
+                consensus_error = f"{type(exc).__name__}: {str(exc)[:500]}"
         return {
             "protocol_version": request.protocol_version,
             "hive_version": "0.4.0-phase4",
