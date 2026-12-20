@@ -14,7 +14,12 @@ ApplicationWindow {
     // Install the user's original HARPY desktop image at this path.
     property url referenceWallpaper: "file:///usr/share/harpy/hde/harpy-desktop-reference.webp"
     property bool referenceReady: referenceImage.status === Image.Ready
-    property string statusMessage: "HARPY HDE"
+    property string statusMessage: ""
+
+    function showStatus(message) {
+        statusMessage = message
+        statusTimer.restart()
+    }
 
     Image {
         id: referenceImage
@@ -53,13 +58,13 @@ ApplicationWindow {
 
         function launch(id) {
             if (id === "menu") {
-                statusMessage = "Menu HARPY"
+                root.showStatus("Menu HARPY")
                 return
             }
             if (!systemInfo.launchApplication(id))
-                statusMessage = "Não foi possível abrir: " + id
+                root.showStatus("Não foi possível abrir: " + id)
             else
-                statusMessage = "Abrindo " + id
+                root.showStatus("Abrindo " + id)
         }
 
         // Left rail — positions match the supplied reference image.
@@ -194,7 +199,7 @@ ApplicationWindow {
         anchors.bottomMargin: 10
         radius: 5
         color: "#d9000906"
-        visible: root.statusMessage !== "HARPY HDE"
+        visible: root.statusMessage.length > 0
         width: statusText.implicitWidth + 18
         height: 25
         Text {
@@ -204,6 +209,11 @@ ApplicationWindow {
             color: "#a8ff48"
             font.pixelSize: 10
         }
-        Timer { interval: 2200; running: true; repeat: true; onTriggered: root.statusMessage = "HARPY HDE" }
+        Timer {
+            id: statusTimer
+            interval: 2200
+            repeat: false
+            onTriggered: root.statusMessage = ""
+        }
     }
 }
