@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import importlib.util
+import json
 import os
 import tempfile
 import unittest
@@ -149,14 +150,14 @@ class HorusTests(unittest.TestCase):
         config = {"provider": "ollama", "model": "test-model"}
         with patch.object(horus, "load_config", return_value=config):
             with patch.object(horus, "query_model", side_effect=[
-                "Triage analysis", "Evidence analysis", "Response analysis"
+                "Triage analysis", "Evidence analysis", "Response analysis", json.dumps({"agreements": [], "disagreements": [], "evidence_gaps": [], "confidence": "low", "rationale": "test", "human_review_required": True})
             ]) as query:
                 with patch("builtins.print") as output:
                     self.assertEqual(
                         horus.ask_command("Investigue este incidente de segurança"),
                         0,
                     )
-        self.assertEqual(query.call_count, 3)
+        self.assertEqual(query.call_count, 4)
         rendered = output.call_args.args[0]
         self.assertIn("HORÚS — análise coletiva HIVE", rendered)
         self.assertIn("Triage analysis", rendered)
