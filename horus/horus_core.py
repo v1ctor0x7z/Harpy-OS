@@ -687,6 +687,20 @@ def incidents_list_command(*, status: str | None = None, limit: int = 100) -> in
         print(f"Erro ao listar incidentes HORÚS: {exc}", file=sys.stderr)
         return 2
 
+def incidents_show_command(incident_id: str, *, timeline_limit: int = 200) -> int:
+    """Show one incident and its bounded lifecycle timeline, read-only."""
+    try:
+        from horus_incidents import IncidentStore
+        result = IncidentStore().timeline(incident_id, limit=timeline_limit)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    except KeyError:
+        print("Incidente HORÚS não encontrado.", file=sys.stderr)
+        return 2
+    except (RuntimeError, ValueError, OSError, sqlite3.Error, ImportError) as exc:
+        print(f"Erro ao consultar incidente HORÚS: {exc}", file=sys.stderr)
+        return 2
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="horus",
@@ -736,6 +750,9 @@ def main() -> int:
     incidents_list = incidents_sub.add_parser("list", help="listar incidentes locais")
     incidents_list.add_argument("--status", choices=["new", "acknowledged", "investigating", "resolved", "closed"])
     incidents_list.add_argument("--limit", type=int, default=100)
+    incidents_show = incidents_sub.add_parser("show", help="mostrar incidente e linha do tempo")
+    incidents_show.add_argument("incident_id")
+    incidents_show.add_argument("--timeline-limit", type=int, default=200)
     sub.add_parser("soc", help="mostrar o fluxo de trabalho SOC e limites de segurança")
     sub.add_parser("chat", help="abrir uma sessão interativa com HORÚS")
     hardware = sub.add_parser("hardware", help="detectar hardware e recomendar perfil de modelo local")
@@ -789,6 +806,8 @@ def main() -> int:
             min_occurrences=args.min_occurrences, limit=args.limit)
     if args.command == "incidents" and args.incidents_action == "list":
         return incidents_list_command(status=args.status, limit=args.limit)
+    if args.command == "incidents" and args.incidents_action == "show":
+        return incidents_show_command(args.incident_id, timeline_limit=args.timeline_limit)
     if args.command == "soc":
         print("Fluxo HORÚS SOC: coletar evidência -> preservar original/hash -> analisar -> validar hipótese -> propor resposta -> aprovação humana.")
         print("HORÚS não executa comandos, não altera firewall, não isola hosts e não apaga/quarentena arquivos.")
