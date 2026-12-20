@@ -238,4 +238,17 @@ def collect_local_telemetry(*,source="all",limit=200):
         records,error=collectors[name](limit); events.extend(records)
         if error: warnings.append({"source":name,"error":error})
     events=events[-MAX_EVENTS:]
-    correlations={"authentication":correlate_auth_failures(events),"cross_source":correlate_auth_suricata(events)}\n    try:\n        from horus_incidents import build_incidents, IncidentStore\n    except ModuleNotFoundError:\n        from horus.horus_incidents import build_incidents, IncidentStore\n    incidents=build_incidents(correlations)\n    persistence={"enabled":False,"reason":"persistent store not initialized"}\n    try:\n        store=IncidentStore()\n        persistence=store.ingest(incidents["incidents"])\n        persistence["enabled"]=True\n    except (OSError, sqlite3.Error) as exc:\n        persistence={"enabled":False,"reason":str(exc)[:240]}\n    return {"collector":"horus_local_read_only","collected_at":datetime.now(timezone.utc).isoformat(),"sources_requested":list(selected),"event_count":len(events),"events":events,"correlations":correlations,"incidents":incidents,"incident_persistence":persistence,"source_warnings":warnings,"execution_authorized":False,"limitations":["Coleta local somente leitura; fontes ausentes/permissões negadas são reportadas.","Não substitui SIEM, EDR, retenção centralizada ou monitoramento contínuo.","Horários auth.log/secure permanecem no texto bruto.","Redação de segredos é best-effort e exige revisão antes de compartilhamento."]}
+    correlations={"authentication":correlate_auth_failures(events),"cross_source":correlate_auth_suricata(events)}
+    try:
+        from horus_incidents import build_incidents, IncidentStore
+    except ModuleNotFoundError:
+        from horus.horus_incidents import build_incidents, IncidentStore
+    incidents=build_incidents(correlations)
+    persistence={"enabled":False,"reason":"persistent store not initialized"}
+    try:
+        store=IncidentStore()
+        persistence=store.ingest(incidents["incidents"])
+        persistence["enabled"]=True
+    except (OSError, sqlite3.Error) as exc:
+        persistence={"enabled":False,"reason":str(exc)[:240]}
+    return {"collector":"horus_local_read_only","collected_at":datetime.now(timezone.utc).isoformat(),"sources_requested":list(selected),"event_count":len(events),"events":events,"correlations":correlations,"incidents":incidents,"incident_persistence":persistence,"source_warnings":warnings,"execution_authorized":False,"limitations":["Coleta local somente leitura; fontes ausentes/permissões negadas são reportadas.","Não substitui SIEM, EDR, retenção centralizada ou monitoramento contínuo.","Horários auth.log/secure permanecem no texto bruto.","Redação de segredos é best-effort e exige revisão antes de compartilhamento."]}
