@@ -14,7 +14,7 @@ FAILURE_PATTERNS = (
     re.compile(r"(?i)failed publickey"),
 )
 SUCCESS_PATTERN = re.compile(r"(?i)accepted (?:password|publickey)")
-SOURCE_IP_PATTERN = re.compile(r"(?i)\\b(?:from|rhost=|src(?:_ip)?[=: ]+)\\s*([0-9a-f:.]{3,})")
+SOURCE_IP_PATTERN = re.compile(r"(?i)\b(?:from|rhost=|src(?:_ip)?[=: ]+)\s*([0-9a-f:.]{3,})")
 
 
 def _timestamp(value):
