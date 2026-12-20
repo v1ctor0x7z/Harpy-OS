@@ -135,5 +135,18 @@ class HorusTests(unittest.TestCase):
                 )
         self.assertEqual(request.call_args.args[1]["instructions"], "ROLE-SPECIFIC BOUNDARY")
 
+    def test_ask_command_uses_configured_model_and_prints_reply(self):
+        with patch.object(horus, "load_config", return_value={"provider": "ollama"}):
+            with patch.object(horus, "query_model", return_value="Olá, sou HORÚS.") as query:
+                with patch("builtins.print") as output:
+                    self.assertEqual(horus.ask_command("Olá"), 0)
+        query.assert_called_once_with({"provider": "ollama"}, "Olá")
+        output.assert_called_once_with("Olá, sou HORÚS.")
+
+    def test_ask_command_rejects_empty_and_oversized_messages(self):
+        with patch("builtins.print"):
+            self.assertEqual(horus.ask_command(" "), 2)
+            self.assertEqual(horus.ask_command("x" * 20001), 2)
+
 if __name__ == "__main__":
     unittest.main()
