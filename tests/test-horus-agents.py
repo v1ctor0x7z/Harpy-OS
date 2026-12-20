@@ -16,6 +16,18 @@ class CouncilTests(unittest.TestCase):
         self.assertEqual(result["completed_agents"], [r.name for r in ROLES])
         self.assertFalse(result["execution_authorized"])
         self.assertIn("untrusted", calls[0][1])
+    def test_individual_role_adapter_returns_only_requested_perspective(self):
+        calls = []
+        def fake(system, user):
+            calls.append((system, user))
+            return "Evidence review result."
+        result = AnalystCouncil(fake).analyze_role("untrusted event", "evidence")
+        self.assertEqual(result["agent"], "evidence")
+        self.assertEqual(len(calls), 1)
+        self.assertIn("evidence quality", calls[0][0].lower())
+    def test_unknown_individual_role_is_rejected(self):
+        with self.assertRaises(ValueError):
+            AnalystCouncil(lambda *_: "ok").analyze_role("event", "unknown")
     def test_partial_failure_is_visible(self):
         count = {"n": 0}
         def fake(system, user):
