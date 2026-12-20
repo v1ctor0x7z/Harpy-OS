@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           digest="$(awk -F= '/^KERNEL_ARCHIVE_SHA256=/{print $2}' source-verification.txt)"
           [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
-          printf '%s  linux-6.18.69.tar.xz\\n' "$digest" > kernel/baseline/linux-6.18.69.tar.xz.sha256
+          printf '%s  linux-6.18.69.tar.xz\n' "$digest" > kernel/baseline/linux-6.18.69.tar.xz.sha256
           encoded="$(base64 -w0 kernel/baseline/linux-6.18.69.tar.xz.sha256)"
           api="https://api.github.com/repos/$GH_REPOSITORY/contents/kernel/baseline/linux-6.18.69.tar.xz.sha256"
           existing="$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$api?ref=$GH_REF_NAME" || true)"
