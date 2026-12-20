@@ -390,6 +390,11 @@ def collect_local_telemetry(*,source="all",limit=200,threat_intel_feed=None):
         except (OSError, ValueError) as exc:
             warnings.append({"source":"threat_intel","error":str(exc)[:240]})
     try:
+        from horus_attack_sigma import annotate_correlations
+    except ModuleNotFoundError:
+        from horus.horus_attack_sigma import annotate_correlations
+    correlations = annotate_correlations(correlations)
+    try:
         from horus_incidents import build_incidents, IncidentStore
     except ModuleNotFoundError:
         from horus.horus_incidents import build_incidents, IncidentStore
