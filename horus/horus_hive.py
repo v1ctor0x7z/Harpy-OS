@@ -425,11 +425,13 @@ class AgentRuntime:
                     error="Dependency did not complete: " + ", ".join(failed_dependencies),
                 )
                 pending.remove(agent_id)
-            with ThreadPoolExecutor(max_workers=len(runnable),
-                                    thread_name_prefix="horus-hive") as pool:
-                futures = {pool.submit(invoke, agent_id): agent_id for agent_id in runnable}
-                wave_results = {futures[future]: future.result()
-                                for future in as_completed(futures)}
+            wave_results = {}
+            if runnable:
+                with ThreadPoolExecutor(max_workers=len(runnable),
+                                        thread_name_prefix="horus-hive") as pool:
+                    futures = {pool.submit(invoke, agent_id): agent_id for agent_id in runnable}
+                    wave_results = {futures[future]: future.result()
+                                    for future in as_completed(futures)}
             for agent_id in runnable:
                 results[agent_id] = wave_results[agent_id]
                 pending.remove(agent_id)
