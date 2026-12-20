@@ -509,7 +509,9 @@ class AgentRuntime:
         messages = [asdict(item) for item in bus.all_messages()]
         audit_payload = {
             "schema_version": "1.0",
+            "created_at": datetime.now(timezone.utc).isoformat(),
             "request_id": request.request_id,
+            "objective_sha256": hashlib.sha256(request.objective.encode("utf-8")).hexdigest(),
             "evidence_sha256": hashlib.sha256(request.evidence.encode("utf-8")).hexdigest(),
             "selected_agents": selected_ids,
             "results": [{
@@ -517,7 +519,7 @@ class AgentRuntime:
                 "output_sha256": hashlib.sha256(json.dumps(
                     result.output, ensure_ascii=False, sort_keys=True, allow_nan=False
                 ).encode("utf-8")).hexdigest(),
-                "error": result.error,
+                "error_sha256": hashlib.sha256((result.error or "").encode("utf-8")).hexdigest(),
             } for result in ordered_results],
             "message_count": len(messages),
         }

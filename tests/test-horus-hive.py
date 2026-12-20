@@ -379,6 +379,21 @@ class HivePhaseTwoTests(unittest.TestCase):
         self.assertNotIn("secret evidence", json.dumps(audit))
         self.assertEqual(audit["results"][0]["agent_id"], "audit_agent")
 
+    def test_audit_record_does_not_copy_exception_text(self):
+        registry = AgentRegistry()
+        registry.register(
+            AgentSpec("error_agent", "Error", "test", (), (),
+                      status="implemented", enabled=True),
+            lambda request: (_ for _ in ()).throw(RuntimeError("Bearer secret-token-value")),
+        )
+        result = AgentRuntime(registry).execute(
+            AgentRequest("test"),
+            {"protocol_version": "1.0", "selected_agents": [{"agent_id": "error_agent"}]},
+        )
+        audit_text = json.dumps(result["audit_record"])
+        self.assertNotIn("secret-token-value", audit_text)
+        self.assertIn("error_sha256", result["audit_record"]["results"][0])
+
     def test_runtime_rejects_disabled_agents(self):
         registry = AgentRegistry([
             AgentSpec("planned_agent", "Planned", "test", (), (),
