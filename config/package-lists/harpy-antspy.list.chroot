@@ -1,2 +1,1 @@
-# ANTSPY is implemented with Python standard library and iproute2 (ss).
-# iproute2 and procps are already part of harpy-core.list.chroot.
+# ANTSPY graphical control panel dependency.\nzenity\n
