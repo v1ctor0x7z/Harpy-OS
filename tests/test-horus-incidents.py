@@ -131,6 +131,12 @@ class IncidentStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.timeline("HINC-ABC123", limit=True)
 
+    def test_timeline_exact_limit_is_not_marked_truncated(self):
+        self.store.ingest([self.item])
+        result = self.store.timeline("HINC-ABC123", limit=1)
+        self.assertEqual(result["timeline_count"], 1)
+        self.assertFalse(result["truncated"])
+
     def test_timeline_limit_is_bounded_and_reports_truncation(self):
         self.store.ingest([self.item])
         self.store.transition("HINC-ABC123", "acknowledged", actor="analyst")
