@@ -112,6 +112,23 @@ class TelemetryTests(unittest.TestCase):
   self.assertEqual(len(finding["evidence_refs"]),4)
   self.assertTrue(finding["human_review_required"])
   self.assertFalse(finding["execution_authorized"])
+ def test_cross_source_correlation_preserves_only_bounded_auth_context(self):
+  events=[
+   {"source":"auth","timestamp":f"2026-12-20T12:0{i}:00Z","timestamp_observed":True,
+    "message":"Failed password from 198.51.100.44",
+    "context":{"host":"node-a","user":"admin","process":"sshd","pid":"4321","uid":"1001"}}
+   for i in range(3)
+  ]
+  events.append({"source":"suricata","timestamp":"2026-12-20T12:03:00Z","timestamp_observed":True,
+   "message":json.dumps({"event_type":"alert","src_ip":"198.51.100.44","alert":{"signature":"ET SCAN test"}})})
+  finding=telemetry.correlate_auth_suricata(events)["findings"][0]
+  self.assertEqual(finding["observed_auth_context"],[
+   {"host":"node-a","user":"admin","process":"sshd","pid":"4321","uid":"1001"}
+  ])
+  self.assertIn("não comprova identidade",finding["context_interpretation"])
+  self.assertEqual(finding["evidence_refs"],["E0001","E0002","E0003","E0004"])
+  self.assertFalse(finding["execution_authorized"])
+
  def test_cross_source_correlation_rejects_different_ip_and_stale_alert(self):
   events=[
    {"source":"auth","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,"message":"Failed password from 198.51.100.44"},
