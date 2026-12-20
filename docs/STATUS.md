@@ -57,13 +57,15 @@
 - [x] Non-executing local approval broker foundation: digest-bound proposals, explicit operator confirmation, expiry, duplicate-decision rejection, owner-only ledger, and tests.
 - [ ] Approval UI, authenticated operator identity, privileged executor (separate design/review), signed audit events, independent multi-model council, streaming chat, persistent conversation management, and SOC benchmark suite.
 
-## HORÚS HIVE phase 1 source implemented
-- [x] Typed specialist-agent contract and duplicate-safe in-memory registry.
-- [x] Explicit implemented/planned/disabled states; future modules cannot be enabled before implementation.
-- [x] Bounded deterministic routing planner and read-only CLI inspection command.
-- [x] Initial catalog includes planned HORÚS specializations; only the existing three SOC perspectives are available.
-- [ ] Agent execution, one-chat orchestration, parallel scheduling, inter-agent messaging, shared memory, and consensus remain future phases.
-- [ ] Phase 1 automated CI validation pending.
+## HORÚS HIVE phase 1 and phase 2 source implemented
+- [x] Phase 1: typed agent contract, duplicate-safe registry, planned/implemented states, and bounded routing planner.
+- [x] Phase 2: versioned AgentRequest/AgentResult protocol with bounded objective/evidence fields.
+- [x] Phase 2: existing SOC triage, evidence-review, and defensive-response roles connected as individual registered handlers.
+- [x] Phase 2: existing local telemetry and hardware-profile collectors connected as opt-in read-only specialists.
+- [x] Phase 2: sequential dispatcher, per-agent failure isolation, request correlation, and execution-authority invariant.
+- [x] Phase 2: CLI plan/run commands and image-overlay synchronization.
+- [ ] Phase 2 CI validation for the latest commit pending.
+- [ ] Parallel scheduling, agent-to-agent messaging, shared memory, consensus, dynamic teams, and one-chat desktop routing remain future phases.
 
 ## HARPY HDE initial source implemented
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
