@@ -22,6 +22,11 @@ backend = (HDE / "src/SystemInfo.cpp").read_text(encoding="utf-8")
 qml = (HDE / "qml/Main.qml").read_text(encoding="utf-8")
 chat_qml = (HDE / "qml/HorusChat.qml").read_text(encoding="utf-8")
 chat_backend = (HDE / "src/HorusChat.cpp").read_text(encoding="utf-8")
+
+for source in (HDE / "src").iterdir():
+    if source.suffix in {".cpp", ".h"}:
+        source_text = source.read_text(encoding="utf-8")
+        assert r"\n    " not in source_text, f"Literal escaped newline found in {source.relative_to(ROOT)}"
 session = (HDE / "data/harpy-hde.desktop").read_text(encoding="utf-8")
 session_script = (HDE / "data/harpy-hde-session").read_text(encoding="utf-8")
 autostart = (HDE / "data/labwc/autostart").read_text(encoding="utf-8")

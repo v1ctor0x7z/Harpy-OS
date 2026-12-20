@@ -1,0 +1,86 @@
+# HARPY OS — Phase 1 Engineering Audit
+
+**Audit date:** 2026-12-20  
+**Audited branch:** `feature/horus-hive-phase6`  
+**Audited baseline:** `933c4399c67f4751b7c266d255fbe290a3eb068a`  
+**Scope:** repository integrity, architecture, build and CI paths, source/test coverage, security boundaries, documentation consistency, and release blockers.
+
+## Executive result
+
+The repository has a substantial source foundation, but it is **not yet a complete or runtime-validated operating system**. This phase establishes a verified baseline and fixes an HDE source-integrity defect. It does not certify a bootable ISO, a successful disk installation, Secure Boot, or a physical-hardware experience.
+
+## Repository inventory
+
+- 139 tracked files at the audited baseline.
+- Main work areas: `.github`, `config`, `docs`, `hde`, `horus`, `scripts`, and `tests`.
+- The repository contains source/configuration for Debian Live, Calamares, the Qt 6/Labwc HDE prototype, Security Arsenal manifests, and HORÚS/HIVE specialists.
+- HPM, WINBRIDGE, ANTSPY, and the HARPY PQC integration remain roadmap work, not finished deliverables.
+
+## Git and change safety
+
+- Development work is confined to `feature/horus-hive-phase6`.
+- A recovery branch, `backup/phase1-pre-audit-fixes-2026-12-20`, was created at the pre-audit-fix commit `933c4399c67f4751b7c266d255fbe290a3eb068a`.
+- `main` was inspected and was not changed by this audit.
+- GitHub reports that `main` currently has branch protection disabled. The connected GitHub operations available in this workflow do not expose an authorized branch-protection update, so this audit cannot enable it. Until the owner enables protection in repository settings, changes must continue to use explicit branch/expected-SHA checks.
+
+## Findings and corrections
+
+### HDE C++ source integrity — corrected
+
+The previous correction removed several literal escaped-newline sequences from `HorusChat.cpp` and `HorusChat.h`, but one malformed sequence remained between two `connect()` statements in `hde/src/HorusChat.cpp`. The source therefore still contained the characters `\\n` where a real line break was required.
+
+Correction:
+- Replaced the remaining literal escape with a real source line break.
+- Extended `tests/test-harpy-hde.py` to reject literal escaped-newline indentation patterns in HDE C++ headers and sources.
+
+The CI HDE source test and the full Debian Qt compile are the acceptance checks for this correction.
+
+### Documentation consistency — corrected
+
+`docs/STATUS.md` contained a HORÚS HIVE phase-4 heading and checklist collapsed into one line with literal `\\n` text. The section was restored to normal Markdown lines.
+
+## Build and validation architecture
+
+The repository has two distinct validation paths:
+
+1. **Source/configuration CI** — shell syntax, CORE, INSTALLER, HDE, Security Arsenal and HORÚS tests; Debian Trixie package/dependency checks; nftables parser; Qt/CMake build and offscreen QML smoke test; and `lb config --validate` plus staging checks.
+2. **Experimental ISO build workflow** — a separate privileged Debian Trixie container workflow. It is configured for pushes to `main` affecting build inputs or manual dispatch. Feature-branch pushes do not automatically run this ISO build workflow.
+
+The source/configuration pipeline does **not** run the full `lb build` and does not prove that the ISO boots or installs. The ISO workflow must be run separately after the source checks are green.
+
+## Security and operational boundaries
+
+- HORÚS is designed as read-only analysis in the current source foundation; critical actions remain proposals, not autonomous execution.
+- The HDE launcher uses an explicit application allowlist rather than exposing arbitrary shell commands.
+- The firewall, AppArmor, auditd, sysctl, and journald configurations exist as source, but runtime enforcement still needs VM validation.
+- Installer storage operations are not considered safe until exercised against disposable virtual disks.
+- Secrets and signing private keys must not be committed; provider credentials remain environment-managed in the current HORÚS design.
+- Security Arsenal manifests still need package closure, licensing/redistribution, and runtime review.
+
+## Verified versus unverified
+
+| Area | Audit result |
+|---|---|
+| Repository inventory and branch baseline | Inspected |
+| Shell syntax workflow on baseline | Passed |
+| CORE/INSTALLER/HDE/HORÚS source test steps on baseline | Passed in CI before Debian container integration step completed |
+| Debian package/dependency, nftables, Qt build, live-build config validation | Pending at audit snapshot |
+| HDE escaped-newline defect | Corrected; regression check added |
+| Full ISO generation | Not verified |
+| UEFI/BIOS boot and Secure Boot | Not verified |
+| Calamares install, first boot, LUKS recovery | Not verified |
+| HDE Wayland session in VM | Not verified |
+| Physical hardware compatibility | Not verified |
+
+## Exit criteria for Phase 1
+
+- [x] Inventory and architecture baseline recorded.
+- [x] Development and backup branches identified.
+- [x] Main branch left untouched.
+- [x] Remaining malformed HDE source line break corrected.
+- [x] Regression test added for malformed escaped-newline source.
+- [x] Malformed Markdown line in project status corrected.
+- [ ] Exact post-fix CI run completes successfully.
+- [ ] Owner enables branch protection for `main`.
+
+Phase 1 is complete only when the post-fix CI result is recorded. Branch protection is an owner-side repository setting and remains an explicit follow-up.

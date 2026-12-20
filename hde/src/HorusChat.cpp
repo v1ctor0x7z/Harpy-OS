@@ -6,7 +6,8 @@ HorusChat::HorusChat(QObject *parent) : QObject(parent)
     connect(&m_process, &QProcess::started, this, [this]() {
         m_process.write(m_pendingMessage);
         m_process.closeWriteChannel();
-    });\n    connect(&m_process, &QProcess::finished, this,
+    });
+    connect(&m_process, &QProcess::finished, this,
             [this](int exitCode, QProcess::ExitStatus exitStatus) {
         const QString output = QString::fromUtf8(m_process.readAllStandardOutput()).trimmed();
         const QString error = QString::fromUtf8(m_process.readAllStandardError()).trimmed();

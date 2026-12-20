@@ -1,6 +1,6 @@
 # HARPY OS — Project Status
 
-**Last updated:** 2026-12-19  
+**Last updated:** 2026-12-20  
 **Phase:** 3 — HARPY HDE initial source implementation
 
 ## Repository foundation
@@ -82,7 +82,14 @@
 - [x] Phase 5: strict JSON schema validation; synthesis failure is isolated from specialist results; human review remains mandatory.
 - [ ] Hard per-agent execution deadlines, process-level CPU/memory isolation, persistent memory, dynamic teams, and agent tool access remain future phases.
 
-## HORÚS HIVE phase 4 source implemented\n- [x] Independent specialists run concurrently in bounded waves (maximum three workers).\n- [x] Explicit priority and prerequisite metadata; SOC triage precedes evidence and response specialists, which may then run concurrently.\n- [x] Failed prerequisites skip dependent work; unrelated specialists remain isolated.\n- [x] Runtime synchronized into the live image overlay.\n- [ ] Exact phase 4 commit CI validation pending.\n\n## HARPY HDE initial source implemented
+## HORÚS HIVE phase 4 source implemented
+- [x] Independent specialists run concurrently in bounded waves (maximum three workers).
+- [x] Explicit priority and prerequisite metadata; SOC triage precedes evidence and response specialists, which may then run concurrently.
+- [x] Failed prerequisites skip dependent work; unrelated specialists remain isolated.
+- [x] Runtime synchronized into the live image overlay.
+- [ ] Exact phase 4 commit CI validation pending.
+
+## HARPY HDE initial source implemented
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
 - [x] Labwc Wayland session definition and desktop-shell autostart.
 - [x] Local read-only CPU, memory, root storage, uptime, nftables, and AppArmor status bridge.
