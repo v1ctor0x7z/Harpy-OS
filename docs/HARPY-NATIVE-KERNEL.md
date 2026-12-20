@@ -167,6 +167,6 @@ The native kernel remains experimental until all applicable gates pass. No produ
 
 ## 9. Baseline evaluation and configuration tooling
 
-The first comparison keeps Debian Trixie's Linux 6.12 line as the compatibility fallback and evaluates upstream Linux 6.18.y as the native candidate. This is a provisional evaluation choice, not a frozen source pin. The exact stable tag, commit, signed source provenance, checksum, toolchain, config, and patch series must be recorded only after compatibility review. See [the baseline decision record](../kernel/baseline/BASELINE-DECISION.md).
+The comparison keeps Debian Trixie's amd64 `linux-image-amd64 6.12.122-1` as the compatibility fallback and identifies upstream Linux 6.18.69 (stable commit `359caa91964a05083003897172d71d822cf93e98`) as the native evaluation candidate. This is not a production source lock: archive SHA-256, detached OpenPGP verification, signer trust, source-tree identity, toolchain, config, and patch series remain pending. See [the baseline decision record](../kernel/baseline/BASELINE-DECISION.md) and [source verification record](../kernel/baseline/SOURCE-VERIFICATION.md).
 
 `scripts/harpy-kernel-config-diff.sh` compares captured Debian and HARPY Kconfig files without sourcing either file. It reports added, removed, and changed symbols. It is an inspection aid only: a configuration difference is not automatically a hardening improvement and must be reviewed against the selected architecture and runtime requirements.
