@@ -11,3 +11,10 @@ Componentes (máximo 100):
 Faixas: urgent (80–100), high (60–79), normal (35–59), low (0–34).
 
 A pontuação não altera a severidade, não soma pontos pelo número de regras coincidentes, não estima probabilidade de comprometimento e não autoriza resposta automática. O volume de evidências não equivale à independência das fontes. O componente temporal verifica apenas a presença de timestamp explícito com fuso; não mede recência. Toda decisão permanece sujeita à revisão humana.
+
+
+## Contexto explícito dos ativos — Fase 16
+
+Cada incidente também pode expor `affected_assets`, com nomes de host/ativo encontrados diretamente em `host`, `hostname`, `host_name`, `asset` ou na lista `affected_hosts`. Para cada ativo são apresentados o número de achados que o mencionam e, quando fornecidos, usuários e processos observados. A saída é limitada a 50 ativos, 20 usuários e 20 processos por ativo; a indicação de truncamento é explícita.
+
+O HORÚS não deduz o ativo a partir do IP de origem, não converte observações repetidas em recorrência temporal e não afirma comprometimento ou causalidade. Esta etapa resume contexto presente nos próprios achados; análise de recorrência entre coletas históricas permanece trabalho separado.
