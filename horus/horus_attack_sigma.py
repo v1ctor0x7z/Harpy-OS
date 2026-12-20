@@ -5,6 +5,9 @@ from __future__ import annotations
 MAX_RULES = 500
 MAX_EVENTS = 500
 MAX_SELECTION_FIELDS = 32
+MAX_YAML_BYTES = 256 * 1024
+MAX_YAML_TOKENS = 20000
+MAX_YAML_DEPTH = 32
 ALLOWED_LOGSOURCES = {"auth", "suricata", "journal"}
 ALLOWED_FIELDS = {
     "source", "event_type", "src_ip", "dest_ip", "username",
@@ -48,19 +51,84 @@ def annotate_finding(finding):
     return result
 
 
+
+def _yaml_loader():
+    try:
+        import yaml
+    except ImportError as exc:
+        raise ValueError("PyYAML não está instalado; instale python3-yaml.") from exc
+    class UniqueKeySafeLoader(yaml.SafeLoader):
+        pass
+    def construct_unique_mapping(loader, node, deep=False):
+        mapping = {}
+        for key_node, value_node in node.value:
+            key = loader.construct_object(key_node, deep=deep)
+            try:
+                duplicate = key in mapping
+            except TypeError as exc:
+                raise ValueError("Chave YAML não-hashable.") from exc
+            if duplicate:
+                raise ValueError(f"Chave YAML duplicada: {key}")
+            mapping[key] = loader.construct_object(value_node, deep=deep)
+        return mapping
+    UniqueKeySafeLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, construct_unique_mapping)
+    return yaml, UniqueKeySafeLoader
+
+
+def parse_sigma_yaml(raw_yaml):
+    """Parse bounded YAML using SafeLoader; reject aliases, anchors and duplicate keys."""
+    if not isinstance(raw_yaml, str) or not raw_yaml.strip():
+        raise ValueError("YAML deve ser texto não vazio.")
+    try:
+        encoded = raw_yaml.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError("YAML contém texto Unicode inválido.") from exc
+    if len(encoded) > MAX_YAML_BYTES:
+        raise ValueError("YAML excede o limite de 256 KiB.")
+    yaml, loader = _yaml_loader()
+    depth = token_count = 0
+    try:
+        for token in yaml.scan(raw_yaml, Loader=loader):
+            token_count += 1
+            if token_count > MAX_YAML_TOKENS:
+                raise ValueError("YAML excede o limite de tokens.")
+            if isinstance(token, (yaml.tokens.AnchorToken, yaml.tokens.AliasToken)):
+                raise ValueError("Âncoras e aliases YAML não são suportados.")
+            if isinstance(token, (yaml.tokens.BlockMappingStartToken, yaml.tokens.BlockSequenceStartToken,
+                                  yaml.tokens.FlowMappingStartToken, yaml.tokens.FlowSequenceStartToken)):
+                depth += 1
+                if depth > MAX_YAML_DEPTH:
+                    raise ValueError("YAML excede a profundidade máxima.")
+            elif isinstance(token, (yaml.tokens.BlockEndToken, yaml.tokens.FlowMappingEndToken,
+                                    yaml.tokens.FlowSequenceEndToken)):
+                depth = max(0, depth - 1)
+        parsed = yaml.load(raw_yaml, Loader=loader)
+    except ValueError:
+        raise
+    except yaml.YAMLError as exc:
+        raise ValueError(f"YAML inválido: {exc}") from exc
+    rules = parsed if isinstance(parsed, list) else [parsed]
+    if not 1 <= len(rules) <= MAX_RULES:
+        raise ValueError("YAML deve conter entre 1 e 500 regras.")
+    return [validate_sigma_rule(rule) for rule in rules]
+
+
 def validate_sigma_rule(rule):
     """Validate a pre-parsed, deliberately restricted Sigma-like rule object.
 
-    This does not parse YAML or implement the full Sigma specification. Accepted
+    This validates a restricted subset, not the full Sigma specification. Accepted
     selection syntax is equality or a non-empty list of equality alternatives.
     """
     if not isinstance(rule, dict):
         raise ValueError("Regra deve ser objeto pré-processado.")
+    if set(rule) - {"title", "id", "logsource", "detection"}:
+        raise ValueError("A regra contém campos de topo não suportados.")
     if not isinstance(rule.get("title"), str) or not 1 <= len(rule["title"]) <= 160:
         raise ValueError("title inválido.")
     logsource = rule.get("logsource")
-    if not isinstance(logsource, dict) or logsource.get("product") not in ALLOWED_LOGSOURCES:
-        raise ValueError("logsource.product não suportado.")
+    if (not isinstance(logsource, dict) or set(logsource) != {"product"}
+            or logsource.get("product") not in ALLOWED_LOGSOURCES):
+        raise ValueError("logsource deve conter somente um product suportado.")
     detection = rule.get("detection")
     if not isinstance(detection, dict) or set(detection) != {"selection", "condition"}:
         raise ValueError("detection deve conter somente selection e condition.")
@@ -128,7 +196,7 @@ def match_sigma_events(events, rules):
         "full_sigma_compatibility": False,
         "execution_authorized": False,
         "limitations": [
-            "Recebe objetos já pré-processados; não interpreta YAML.",
+            "YAML aceita somente um subconjunto restrito; não há compatibilidade Sigma completa.",
             "Não suporta modificadores, wildcards, regex, pipes, aggregations ou condições compostas.",
             "Correspondência exata não prova atividade maliciosa.",
         ],
