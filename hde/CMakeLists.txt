@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
 project(harpy-hde VERSION 0.1.0 LANGUAGES CXX)
 
+include(CTest)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
@@ -21,6 +23,14 @@ qt_add_qml_module(harpy-hde
 )
 
 target_link_libraries(harpy-hde PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
+
+if(BUILD_TESTING)
+    add_test(NAME hde-qml-smoke COMMAND harpy-hde)
+    set_tests_properties(hde-qml-smoke PROPERTIES
+        ENVIRONMENT "HARPY_HDE_SMOKE_TEST=1;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software"
+        TIMEOUT 10
+    )
+endif()
 
 install(TARGETS harpy-hde RUNTIME DESTINATION bin)
 install(FILES assets/harpy-wallpaper.svg assets/harpy-mark.svg DESTINATION share/harpy/hde)
