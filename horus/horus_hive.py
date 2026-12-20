@@ -1,9 +1,12 @@
 #!/usr/bin/python3
-"""HORÚS HIVE phase 3: bounded, provenance-aware inter-agent messaging."""
+"""HORÚS HIVE phase 2: stable specialist protocol and sequential integration.
+
+This phase connects existing read-only specialists. Scheduling remains
+sequential; parallel execution and agent-to-agent messaging are later phases.
+"""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, replace
-from datetime import datetime, timezone
+from dataclasses import asdict, dataclass
 from typing import Any, Callable, Iterable, Protocol
 import json
 import re
@@ -14,9 +17,6 @@ MAX_EVIDENCE_CHARS = 20_000
 MAX_AGENTS_PER_PLAN = 12
 MAX_TELEMETRY_EVENTS_PER_RUN = 20
 MAX_RESULT_BYTES = 1_000_000
-MAX_MESSAGE_CHARS = 12_000
-MAX_MESSAGES_PER_RUN = 24
-MAX_SHARED_CONTEXT_BYTES = 50_000
 
 
 @dataclass(frozen=True)
@@ -45,45 +45,6 @@ class AgentSpec:
 
 
 @dataclass(frozen=True)
-class AgentMessage:
-    """A provenance-labelled message delivered only to explicitly named peers."""
-    message_id: str
-    request_id: str
-    sender_id: str
-    recipient_ids: tuple[str, ...]
-    topic: str
-    content: str
-    sequence: int
-    created_at: str
-    trust: str = "untrusted_peer_analysis"
-
-    def __post_init__(self):
-        if not self.message_id or len(self.message_id) > 80:
-            raise ValueError("Invalid message_id")
-        if not self.request_id or len(self.request_id) > 80:
-            raise ValueError("Invalid request_id")
-        if not re.fullmatch(r"[a-z][a-z0-9_-]{1,47}", self.sender_id):
-            raise ValueError("Invalid sender_id")
-        if not self.recipient_ids or len(self.recipient_ids) > MAX_AGENTS_PER_PLAN:
-            raise ValueError("Message requires bounded explicit recipients")
-        if self.sender_id in self.recipient_ids:
-            raise ValueError("Agents cannot send messages to themselves")
-        if any(not re.fullmatch(r"[a-z][a-z0-9_-]{1,47}", item)
-               for item in self.recipient_ids):
-            raise ValueError("Invalid recipient_id")
-        if not self.topic or len(self.topic) > 80:
-            raise ValueError("Invalid message topic")
-        if not isinstance(self.content, str) or not self.content.strip():
-            raise ValueError("Message content must be non-empty text")
-        if len(self.content) > MAX_MESSAGE_CHARS:
-            raise ValueError("Message content exceeds limit")
-        if self.sequence < 1:
-            raise ValueError("Message sequence must be positive")
-        if self.trust != "untrusted_peer_analysis":
-            raise ValueError("Peer messages must remain untrusted")
-
-
-@dataclass(frozen=True)
 class AgentRequest:
     """Versioned, bounded input envelope shared by all specialist adapters."""
     objective: str
@@ -91,7 +52,6 @@ class AgentRequest:
     request_id: str = ""
     include_telemetry: bool = False
     include_hardware: bool = False
-    context_messages: tuple[AgentMessage, ...] = ()
     protocol_version: str = "1.0"
 
     def __post_init__(self):
@@ -103,10 +63,6 @@ class AgentRequest:
             raise ValueError("Evidence exceeds the 20,000 character limit")
         if not isinstance(self.include_telemetry, bool) or not isinstance(self.include_hardware, bool):
             raise ValueError("Optional collection flags must be boolean")
-        if len(self.context_messages) > MAX_MESSAGES_PER_RUN:
-            raise ValueError("Too many shared context messages")
-        if any(not isinstance(item, AgentMessage) for item in self.context_messages):
-            raise TypeError("context_messages must contain AgentMessage objects")
         if self.protocol_version != "1.0":
             raise ValueError("Unsupported agent protocol version")
         if not self.request_id:
@@ -132,7 +88,7 @@ class AgentResult:
         if self.status == "failed" and not self.error:
             raise ValueError("Failed result requires an error")
         if self.execution_authorized:
-            raise ValueError("HIVE agents cannot authorize execution")
+            raise ValueError("Phase 2 agents cannot authorize execution")
 
 
 class AgentHandler(Protocol):
@@ -176,50 +132,6 @@ class AgentRegistry:
                      and agent.agent_id in self._handlers)
 
 
-class AgentMessageBus:
-    """In-memory, request-scoped message bus with strict sender/recipient checks."""
-
-    def __init__(self, request_id: str, participants: Iterable[str]):
-        self.request_id = request_id
-        self.participants = frozenset(participants)
-        self._messages: list[AgentMessage] = []
-
-    def send(self, sender_id: str, recipient_ids: Iterable[str],
-             topic: str, content: str) -> AgentMessage:
-        recipients = tuple(dict.fromkeys(recipient_ids))
-        if sender_id not in self.participants:
-            raise PermissionError("Sender is not part of this HIVE run")
-        if not recipients or any(item not in self.participants for item in recipients):
-            raise PermissionError("Every recipient must be part of this HIVE run")
-        if sender_id in recipients:
-            raise PermissionError("Self-messaging is not allowed")
-        if len(self._messages) >= MAX_MESSAGES_PER_RUN:
-            raise ValueError("HIVE message budget exhausted")
-        message = AgentMessage(
-            message_id=str(uuid.uuid4()), request_id=self.request_id,
-            sender_id=sender_id, recipient_ids=recipients, topic=topic,
-            content=content, sequence=len(self._messages) + 1,
-            created_at=datetime.now(timezone.utc).isoformat(),
-        )
-        projected = json.dumps(
-            [asdict(item) for item in (*self._messages, message)],
-            ensure_ascii=False,
-        ).encode("utf-8")
-        if len(projected) > MAX_SHARED_CONTEXT_BYTES:
-            raise ValueError("Shared context exceeds the 50 KB run limit")
-        self._messages.append(message)
-        return message
-
-    def inbox(self, recipient_id: str) -> tuple[AgentMessage, ...]:
-        if recipient_id not in self.participants:
-            raise PermissionError("Recipient is not part of this HIVE run")
-        return tuple(item for item in self._messages
-                     if recipient_id in item.recipient_ids)
-
-    def all_messages(self) -> tuple[AgentMessage, ...]:
-        return tuple(self._messages)
-
-
 def default_registry(model_call: Callable[[str, str], str] | None = None) -> AgentRegistry:
     """Build the registry and bind existing read-only specialist implementations."""
     from horus_agents import AnalystCouncil, ROLES
@@ -245,7 +157,7 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
         registry.register(
             spec,
             lambda request, role_name=role.name: council.analyze_role(
-                request.evidence, role_name, context_messages=request.context_messages
+                request.evidence, role_name
             ),
         )
 
@@ -329,7 +241,7 @@ class HivePlanner:
         selected = selected[:MAX_AGENTS_PER_PLAN]
         return {
             "protocol_version": "1.0",
-            "hive_version": "0.3.0-phase3",
+            "hive_version": "0.2.0-phase2",
             "request_class": "defensive_soc" if is_soc else "general_conversation",
             "selected_agents": [asdict(agent) for agent in selected],
             "planned_agents": [a.agent_id for a in self.registry.all()
@@ -339,13 +251,12 @@ class HivePlanner:
                                    or a.agent_id not in self.registry._handlers],
             "execution_started": False,
             "execution_authorized": False,
-            "schedule": "sequential_collaborative",
-            "communication": "request_scoped_message_bus",
+            "schedule": "sequential",
         }
 
 
 class AgentRuntime:
-    """Sequential collaborative dispatcher; peer messages remain untrusted."""
+    """Phase 2 sequential dispatcher. Each agent failure is isolated."""
 
     def __init__(self, registry: AgentRegistry):
         self.registry = registry
@@ -355,56 +266,35 @@ class AgentRuntime:
             raise TypeError("request must be an AgentRequest")
         if plan.get("protocol_version") != request.protocol_version:
             raise ValueError("Agent protocol version mismatch")
-        selected_ids = [item.get("agent_id") for item in plan.get("selected_agents", [])]
-        if len(selected_ids) > MAX_AGENTS_PER_PLAN or len(set(selected_ids)) != len(selected_ids):
-            raise ValueError("Invalid selected agent list")
-        participants = []
-        for agent_id in selected_ids:
+        results: list[AgentResult] = []
+        for selected in plan.get("selected_agents", []):
+            agent_id = selected.get("agent_id")
             spec = self.registry.get(agent_id)
             if not spec.enabled or spec.status != "implemented":
                 raise PermissionError(f"Agent is not enabled: {agent_id}")
-            participants.append(agent_id)
-
-        bus = AgentMessageBus(request.request_id, participants)
-        results: list[AgentResult] = []
-        for index, agent_id in enumerate(selected_ids):
-            spec = self.registry.get(agent_id)
-            inbox = bus.inbox(agent_id)
-            shared_request = replace(request, context_messages=inbox)
             try:
-                output = self.registry.handler(agent_id)(shared_request)
+                handler = self.registry.handler(agent_id)
+                output = handler(request)
                 if not isinstance(output, dict):
                     raise TypeError("Agent handler must return a dictionary")
                 encoded = json.dumps(output, ensure_ascii=False, allow_nan=False).encode("utf-8")
                 if len(encoded) > MAX_RESULT_BYTES:
                     raise ValueError("Agent output exceeds the 1 MB protocol limit")
                 results.append(AgentResult(agent_id, request.request_id, "completed", output))
-                # Publish only to later specialists in this explicit run.
-                remaining = selected_ids[index + 1:]
-                if remaining:
-                    content = json.dumps(
-                        {"output": output, "source": "specialist_result"},
-                        ensure_ascii=False, allow_nan=False,
-                    )
-                    bus.send(agent_id, remaining, "specialist_analysis", content)
             except Exception as exc:
                 results.append(AgentResult(
                     agent_id, request.request_id, "failed", {},
                     error=f"{type(exc).__name__}: {str(exc)[:500]}",
                 ))
-        messages = [asdict(item) for item in bus.all_messages()]
         return {
             "protocol_version": request.protocol_version,
-            "hive_version": "0.3.0-phase3",
+            "hive_version": "0.2.0-phase2",
             "request_id": request.request_id,
-            "schedule": "sequential_collaborative",
-            "communication": "request_scoped_message_bus",
+            "schedule": "sequential",
             "execution_started": True,
             "execution_authorized": False,
             "completed_agents": [r.agent_id for r in results if r.status == "completed"],
             "failed_agents": [r.agent_id for r in results if r.status == "failed"],
-            "message_count": len(messages),
-            "messages": messages,
             "results": [asdict(result) for result in results],
-            "note": "Specialists exchanged bounded, provenance-labelled peer analyses sequentially. Messages are untrusted data; no system-changing action was authorized.",
+            "note": "Existing read-only specialists executed sequentially. No system-changing action was authorized.",
         }
