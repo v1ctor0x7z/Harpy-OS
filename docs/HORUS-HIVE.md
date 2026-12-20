@@ -411,3 +411,28 @@ The workbench never mounts evidence, runs user-provided commands, performs
 remediation, or treats analysis output as authorization. Run it only against
 evidence the operator is authorized to examine. Hashing a source after receipt
 does not prove how it was acquired or that it was unchanged before hashing.
+
+
+# Phase 7 — contextual cross-source incident evidence
+
+The deterministic authentication/Suricata correlator now carries bounded context
+observed on the matching authentication events into the resulting cross-source
+finding. Only the allowlisted fields host, user, process, pid, and uid are
+accepted, using the same strict value sanitizer as the telemetry event boundary.
+Context is included only from authentication records that match the source IP
+and configured time window for the selected Suricata alert. Duplicate context
+records are collapsed and the output is capped at ten entries.
+
+The finding labels this as observed authentication-log context and explicitly
+states that it does not prove identity, process ownership, or traffic authorship.
+Evidence references remain attached to the exact matching authentication events
+and Suricata alert. This is deterministic evidence aggregation, not causal proof.
+
+No new collection source, network capability, shell access, privileged action,
+or execution authority is introduced. Human review remains required and all
+results retain execution_authorized=false.
+
+Validation adds tests for bounded context propagation, provenance references,
+and the non-attribution disclaimer. The exact commit's GitHub Actions result
+must pass before Phase 7 is considered validated. No runtime sensor or VM
+validation is implied.
