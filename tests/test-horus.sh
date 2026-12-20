@@ -13,6 +13,8 @@ for file in \
   "$ROOT/config/includes.chroot/usr/share/applications/horus-ai.desktop" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_core.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_memory.py" \
+  "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_policy.py" \
+  "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_agents.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_hardware.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/SOC_PLAYBOOKS.md" \
   "$ROOT/horus/SOC_PLAYBOOKS.md" \
