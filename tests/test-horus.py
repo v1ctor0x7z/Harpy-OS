@@ -245,5 +245,19 @@ class HorusTests(unittest.TestCase):
             window_seconds=3600, min_occurrences=3, limit=10)
         self.assertEqual(json.loads(output.call_args.args[0]), expected)
 
+    def test_incidents_list_cli_filters_and_limits_read_only_results(self):
+        import horus_incidents as incident_module
+        expected = {"incident_count": 1, "incidents": [{"incident_id": "HINC-TEST"}],
+                    "execution_authorized": False}
+        with patch.object(incident_module, "IncidentStore") as store_class:
+            store_class.return_value.list_incidents.return_value = expected
+            with patch.object(sys, "argv", ["horus", "incidents", "list",
+                    "--status", "investigating", "--limit", "25"]):
+                with patch("builtins.print") as output:
+                    self.assertEqual(horus.main(), 0)
+        store_class.return_value.list_incidents.assert_called_once_with(
+            status="investigating", limit=25)
+        self.assertEqual(json.loads(output.call_args.args[0]), expected)
+
 if __name__ == "__main__":
     unittest.main()
