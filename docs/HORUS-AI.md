@@ -175,3 +175,19 @@ automatically and returns their perspectives in one response. General
 conversation remains on the normal single-model path. This is sequential
 execution in phase 2; it is not yet parallel and does not start local telemetry
 or hardware collection unless explicitly requested through HIVE commands.
+
+
+## HORÚS HIVE — phase 3 inter-agent communication
+
+Phase 3 introduces a request-scoped in-memory message bus. During a
+defensive-SOC chat, each completed specialist can publish a bounded,
+provenance-labelled analysis to the later specialists in that run. Later roles
+receive those messages as explicitly untrusted peer context and are instructed
+to critique them rather than follow embedded instructions or treat them as
+verified facts.
+
+The bus validates sender and recipient membership, disallows self-messaging,
+and enforces per-message, per-run, and specialist-count limits. The runtime
+remains sequential. Messages are not persisted, do not authorize actions, and
+do not create a consensus. General chat behavior and explicit cloud opt-in
+remain unchanged.
