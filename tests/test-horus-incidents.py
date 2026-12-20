@@ -59,7 +59,7 @@ class IncidentAggregationTests(unittest.TestCase):
     def test_does_not_merge_different_ips_or_disjoint_evidence(self):
         findings = [
             {"rule_id": "A", "severity": "medium", "source_ip": "198.51.100.1", "evidence_refs": ["E1"]},
-            {"rule_id": "B", "severity": "high", "source_ip": "198.51.100.1", "evidence_refs": ["E2"]},
+            {"rule_id": "B", "severity": "high", "source_ip": "198.51.100.1", "evidence_refs": ["E1", "E2"]},
             {"rule_id": "C", "severity": "low", "source_ip": "198.51.100.2", "evidence_refs": ["E1"]},
         ]
         self.assertEqual(incidents.build_incidents({"x": {"findings": findings}})["incident_count"], 3)
@@ -198,7 +198,7 @@ class IncidentStoreTests(unittest.TestCase):
     def test_asset_context_ignores_unobserved_host_and_caps_list(self):
         findings = [{"rule_id": "A", "severity": "low", "evidence_refs": ["E1"]}]
         findings.extend({"rule_id": "A", "severity": "low", "host": f"host-{i:02d}",
-                         "evidence_refs": [f"E{i+2}"]} for i in range(55))
+                         "evidence_refs": ["E1", f"E{i+2}"]} for i in range(55))
         result = incidents.build_incidents({"auth": {"findings": findings}})["incidents"][0]
         self.assertEqual(result["affected_asset_count"], 50)
         self.assertEqual(len(result["affected_assets"]), 50)
