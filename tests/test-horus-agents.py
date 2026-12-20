@@ -52,7 +52,7 @@ class CouncilTests(unittest.TestCase):
             "human_review_required": True,
         }
         calls = []
-        reviewer = AnalystCouncil(lambda system, user: calls.append(user) or json.dumps(report))
+        reviewer = AnalystCouncil(lambda system, user: calls.append((system, user)) or json.dumps(report))
         result = reviewer.synthesize([
             {"agent": "triage", "analysis": "Repeated failed logins observed."},
             {"agent": "evidence", "analysis": "Logs show repeated failures; source attribution unknown."},
@@ -61,7 +61,7 @@ class CouncilTests(unittest.TestCase):
         self.assertEqual(result["source_agents"], ["triage", "evidence"])
         self.assertFalse(result["execution_authorized"])
         self.assertTrue(result["report"]["human_review_required"])
-        self.assertIn("majority", calls[0].lower())
+        self.assertIn("majority", calls[0][0].lower())
 
     def test_synthesis_rejects_non_json_and_missing_human_review(self):
         analyses = [
