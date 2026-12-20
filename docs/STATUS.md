@@ -57,6 +57,14 @@
 - [x] Non-executing local approval broker foundation: digest-bound proposals, explicit operator confirmation, expiry, duplicate-decision rejection, owner-only ledger, and tests.
 - [ ] Approval UI, authenticated operator identity, privileged executor (separate design/review), signed audit events, independent multi-model council, streaming chat, persistent conversation management, and SOC benchmark suite.
 
+## HORÚS HIVE phase 1 source implemented
+- [x] Typed specialist-agent contract and duplicate-safe in-memory registry.
+- [x] Explicit implemented/planned/disabled states; future modules cannot be enabled before implementation.
+- [x] Bounded deterministic routing planner and read-only CLI inspection command.
+- [x] Initial catalog includes planned HORÚS specializations; only the existing three SOC perspectives are available.
+- [ ] Agent execution, one-chat orchestration, parallel scheduling, inter-agent messaging, shared memory, and consensus remain future phases.
+- [ ] Phase 1 automated CI validation pending.
+
 ## HARPY HDE initial source implemented
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
 - [x] Labwc Wayland session definition and desktop-shell autostart.
