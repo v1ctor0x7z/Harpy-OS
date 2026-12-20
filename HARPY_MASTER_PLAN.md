@@ -26,7 +26,7 @@
 | HPM | Frontend for APT/DPKG and signed HARPY repository | Planned |
 | Security Arsenal | Curated defensive tools, each with licensing and compatibility review | Planned |
 | WINBRIDGE | Wine prefixes; QEMU/KVM for full Windows guests | Planned |
-| HORÚS AI | Local inference first; optional online adapters with user consent | Planned |
+| HORÚS AI | Local-first orchestrator; Ollama plus optional OpenAI/Anthropic/Gemini providers; SOC triage, deterministic math, explicit privacy and approval boundaries | Initial framework source; model weights/runtime and VM validation pending |
 | ANTSPY | Endpoint, privacy, telemetry, and evidence-protection components | Planned |
 | HARPY PQC | Standardized ML-KEM, ML-DSA, SLH-DSA integrations where appropriate | Planned |
 | Native kernel research | Separate research track; not required for first usable release | Research |
@@ -47,10 +47,20 @@ WINBRIDGE is a compatibility layer, not a promise that every .exe works. Wine is
 - Content from files, webpages, logs, and tool output is untrusted data, not authority.
 - Keep an auditable record of authorized actions while protecting sensitive evidence.
 
-## 5. Security and cryptography
+## 5. HORÚS AI intelligence and safety
+- HORÚS is an orchestration platform, not a newly trained frontier foundation model. Never claim frontier-model parity or numeric IQ.
+- Local inference is the default design; online providers require explicit opt-in and environment-managed credentials.
+- Model IDs are operator-configured and are not hard-coded to volatile vendor catalogs.
+- SOC answers must separate evidence from inference, calibrate severity/confidence, map ATT&CK only when supported, and include false-positive checks and data gaps.
+- Local playbooks and future ATT&CK/Sigma retrieval must preserve source/version provenance.
+- Mathematical expressions must use a deterministic, sandboxed symbolic engine rather than arbitrary code evaluation.
+- The model never receives unrestricted shell, root, network, or evidence-modification capability. Any future action must be mediated, approved, audited, and reversible where possible.
+- Benchmark intelligence through versioned SOC and math evaluations, not an invented IQ statistic.
+
+## 6. Security and cryptography
 Use established implementations and standardized algorithms. Evaluate ML-KEM, ML-DSA, and SLH-DSA for suitable use cases; do not invent cryptographic primitives or claim the entire system is quantum-proof.
 
-## 6. Release gates
+## 7. Release gates
 A component is not **tested** until there is a repeatable test, recorded environment, and observed result. A release candidate must pass:
 - clean build from documented inputs;
 - package and repository signature verification;

@@ -89,6 +89,22 @@ for hook in "$TARGET_HOOKS"/*.hook.chroot; do
     [[ -f "$hook" && ! -L "$hook" ]] && chmod 0755 "$hook"
 done
 
+
+# Stage the HORÚS orchestrator and SOC knowledge pack into the target image.
+if [[ ! -s "$ROOT/horus/horus_core.py" || ! -s "$ROOT/horus/SOC_PLAYBOOKS.md" ]]; then
+    echo "HORÚS AI source or SOC knowledge pack is missing." >&2
+    exit 1
+fi
+HORUS_TARGET="$TARGET_CONFIG/includes.chroot/usr/lib/harpy/horus-ai"
+mkdir -p "$HORUS_TARGET"
+install -m 0644 "$ROOT/horus/horus_core.py" "$HORUS_TARGET/horus_core.py"
+install -m 0644 "$ROOT/horus/SOC_PLAYBOOKS.md" "$HORUS_TARGET/SOC_PLAYBOOKS.md"
+HORUS_LAUNCHER="$TARGET_CONFIG/includes.chroot/usr/bin/horus"
+if [[ -f "$HORUS_LAUNCHER" ]]; then chmod 0755 "$HORUS_LAUNCHER"; else
+    echo "HORÚS launcher is missing from chroot overlay." >&2
+    exit 1
+fi
+
 # Enable baseline services in the staged root filesystem. Their package unit
 # files will exist once live-build installs the packages, before first boot.
 WANTS="$TARGET_CONFIG/includes.chroot/etc/systemd/system/multi-user.target.wants"

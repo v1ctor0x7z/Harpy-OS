@@ -1,0 +1,8 @@
+# HORÚS AI defaults. Copy to ~/.config/harpy/horus.toml to customize.
+# No API keys are stored here. Cloud providers remain disabled until explicit opt-in.
+[model]
+provider = "none"
+model = ""
+base_url = ""
+allow_cloud = false
+timeout_seconds = 90

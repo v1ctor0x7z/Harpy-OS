@@ -40,6 +40,19 @@
 - [ ] Runtime validation of Suricata, PCAP capture permissions, ClamAV signatures, and DFIR workflow in disposable VM.
 - [ ] Centralized SIEM/EDR enrollment integration and resource/retention testing.
 
+## HORÚS AI initial framework implemented
+- [x] Local-first orchestrator source with Ollama, OpenAI Responses, Anthropic Messages, and Gemini API adapters.
+- [x] Online backends require explicit opt-in; provider API keys are environment-only and are not stored in config.
+- [x] Defensive SOC triage prompt and local SOC knowledge pack for IDS, Windows/Linux events, cloud identity, severity, and evidence handling.
+- [x] Evidence size cap and best-effort redaction for common secret patterns.
+- [x] SymPy deterministic math interface behind a restricted AST parser; arbitrary Python execution is not permitted.
+- [x] Read-only analysis interface: no shell execution or autonomous response actions.
+- [ ] Debian Trixie package/dependency validation, build staging, and unit CI pass.
+- [ ] Runtime integration with a local model runtime and verified model weights.
+- [ ] Cloud provider credentials/configuration and privacy review.
+- [ ] MITRE ATT&CK/Sigma retrieval index and SIEM event-source connectors.
+- [ ] Multi-model council, policy broker, approval UI, audit trail, and SOC benchmark suite.
+
 ## HARPY HDE initial source implemented
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
 - [x] Labwc Wayland session definition and desktop-shell autostart.
@@ -67,7 +80,8 @@
 ## Not yet implemented
 - [ ] HARPY Package Manager (HPM) and signed repository.
 - [ ] Security Arsenal integration.
-- [ ] HORÚS AI runtime and permission broker.
+- [x] HORÚS AI initial orchestration and read-only SOC triage source.
+- [ ] HORÚS AI runtime/model provisioning, retrieval connectors, and permission broker.
 - [ ] ANTSPY endpoint components.
 - [ ] WINBRIDGE integration.
 - [ ] Post-quantum cryptography integration.

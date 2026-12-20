@@ -20,7 +20,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **HPM:** package and repository management.
 - **SECURITY ARSENAL:** curated defensive security and research tools.
 - **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
-- **HORÚS AI:** local-first assistant with optional, explicitly enabled online providers.
+- **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
 - **ANTSPY:** endpoint monitoring and privacy controls.
 - **HARPY PQC:** integration of standardized post-quantum cryptography.
 - **NATIVE KERNEL RESEARCH:** parallel research track; not a release blocker.
@@ -40,6 +40,14 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - Guided and manual partitioning, ext4/Btrfs/XFS, GPT, and optional LUKS1 flow.
 - Branded launcher, LightDM live session, PolicyKit agent, and temporary XFCE graphical host.
 - Final installation confirmation; no custom background disk wipe or automatic physical-disk selection.
+
+## HORÚS AI initial source features
+- SOC-focused evidence triage with severity/confidence rationale, event timelines, false-positive checks, and conservative ATT&CK mapping.
+- Local-first model adapter architecture for Ollama and optional OpenAI, Anthropic, and Gemini APIs.
+- Cloud analysis is opt-in; API credentials come from environment variables and are never stored in the repository/config.
+- SymPy symbolic math through a restricted expression parser; no arbitrary Python execution.
+- No command execution or autonomous containment in the initial release.
+- See [docs/HORUS-AI.md](docs/HORUS-AI.md) for configuration and current limitations.
 
 ## HARPY HDE initial source features
 - Custom Qt 6/QML desktop shell with a Portuguese launcher, dock, and system panel.

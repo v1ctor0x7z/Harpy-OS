@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+import importlib.util
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+MODULE = Path(__file__).resolve().parents[1] / "horus" / "horus_core.py"
+spec = importlib.util.spec_from_file_location("horus_core", MODULE)
+horus = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(horus)
+
+class HorusTests(unittest.TestCase):
+    def test_redacts_bearer_token(self):
+        sample = "Authorization: Bearer abcdef123456"
+        self.assertIn("[REDACTED]", horus.redact_secrets(sample))
+        self.assertNotIn("abcdef123456", horus.redact_secrets(sample))
+
+    def test_redacts_password_assignment(self):
+        sample = "password=SuperSecret123"
+        self.assertNotIn("SuperSecret123", horus.redact_secrets(sample))
+
+    def test_redacts_private_key_block(self):
+        sample = "-----BEGIN RSA PRIVATE KEY-----\nprivate-material\n-----END RSA PRIVATE KEY-----"
+        self.assertIn("[REDACTED PRIVATE KEY]", horus.redact_secrets(sample))
+        self.assertNotIn("private-material", horus.redact_secrets(sample))
+
+    def test_default_config_is_cloud_off(self):
+        old = os.environ.get("HORUS_CONFIG_PATH")
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                os.environ["HORUS_CONFIG_PATH"] = str(Path(tmp) / "not-created.toml")
+                config = horus.load_config()
+                self.assertEqual(config["provider"], "none")
+                self.assertFalse(config["allow_cloud"])
+        finally:
+            if old is None:
+                os.environ.pop("HORUS_CONFIG_PATH", None)
+            else:
+                os.environ["HORUS_CONFIG_PATH"] = old
+
+    def test_rejects_remote_http_endpoint(self):
+        config = {"provider": "openai", "base_url": "http://example.com", "allow_cloud": True}
+        with self.assertRaises(RuntimeError):
+            horus.provider_endpoint(config)
+
+    @unittest.skipUnless(importlib.util.find_spec("sympy"), "SymPy is installed in Debian CI")
+    def test_safe_math_simplify(self):
+        import sympy
+        expr = horus.parse_math("(x**2 - 1)/(x - 1)")
+        self.assertEqual(str(sympy.simplify(expr)), "x + 1")
+
+    def test_rejects_imports_and_attribute_access(self):
+        for expression in ["__import__('os').system('id')", "x.__class__", "open('x')"]:
+            with self.subTest(expression=expression):
+                with self.assertRaises((ValueError, SyntaxError)):
+                    horus.parse_math(expression)
+
+    @unittest.skipUnless(importlib.util.find_spec("sympy"), "SymPy is installed in Debian CI")
+    def test_math_differentiation(self):
+        self.assertEqual(horus.math_operation("diff", "x**3 + 2*x", "x"), "3*x**2 + 2")
+
+if __name__ == "__main__":
+    unittest.main()

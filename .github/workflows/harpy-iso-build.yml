@@ -7,6 +7,7 @@ on:
       - ".github/workflows/harpy-iso-build.yml"
       - "config/**"
       - "hde/**"
+      - "horus/**"
       - "scripts/**"
       - "tests/**"
       - "docs/BUILD.md"
@@ -80,7 +81,7 @@ jobs:
                 xorriso squashfs-tools \
                 grub-pc-bin grub-efi-amd64-bin \
                 grub-efi-amd64-signed shim-signed \
-                dosfstools mtools gdisk parted cryptsetup
+                dosfstools mtools gdisk parted cryptsetup python3 python3-sympy
 
               # Match the mounted checkout owner so Actions can clean up .git
               # after Docker exits. The builder gets the runner's UID/GID.
@@ -101,6 +102,7 @@ jobs:
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-shell-scripts.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-core.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-arsenal.sh
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-horus.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-build.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/configure-live-build.sh trixie
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/build-iso.sh
