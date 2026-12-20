@@ -37,6 +37,19 @@ class TelemetryTests(unittest.TestCase):
  def test_correlator_ignores_untrusted_or_undated_events(self):
   events=[{"source":"auth","timestamp":"2026-12-20T12:00:00","timestamp_observed":True,"message":"Failed password from 198.51.100.23"} for _ in range(8)]
   self.assertEqual(telemetry.correlate_auth_failures(events)["finding_count"],0)
+
+ def test_correlator_severity_thresholds(self):
+  for count,severity in ((10,"high"),(20,"critical")):
+   events=[{"source":"auth","timestamp":f"2026-12-20T12:00:{i:02d}Z","timestamp_observed":True,"message":"Failed password from 203.0.113.9"} for i in range(count)]
+   with self.subTest(count=count):
+    result=telemetry.correlate_auth_failures(events)
+    self.assertEqual(result["findings"][0]["severity"],severity)
+ def test_correlator_does_not_join_events_outside_window(self):
+  events=[{"source":"auth","timestamp":f"2026-12-20T12:{i*3:02d}:00Z","timestamp_observed":True,"message":"Failed password from 203.0.113.10"} for i in range(5)]
+  self.assertEqual(telemetry.correlate_auth_failures(events)["finding_count"],0)
+ def test_collector_fallback_time_is_not_marked_observed(self):
+  event=telemetry._event("auth","Failed password from 198.51.100.1")
+  self.assertFalse(event["timestamp_observed"])
  def test_correlator_rejects_invalid_parameters_and_ip(self):
   with self.assertRaises(ValueError): telemetry.correlate_auth_failures([],threshold=1)
   events=[{"source":"auth","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,"message":"Failed password from not-an-ip"} for _ in range(8)]
