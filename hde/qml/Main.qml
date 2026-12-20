@@ -124,7 +124,7 @@ ApplicationWindow {
                     {glyph: "⌂", label: "Arquivos", action: "files"},
                     {glyph: ">_", label: "Terminal", action: "terminal"},
                     {glyph: "◎", label: "Rede", action: "network"},
-                    {glyph: "⬡", label: "Segurança", action: "security"},
+                    {glyph: "⬡", label: "Segurança", action: "security"},\n                    {glyph: "𓅃", label: "HORÚS AI", action: "horus"},
                     {glyph: "▦", label: "Monitor", action: "monitor"}
                 ]
                 delegate: Rectangle {
