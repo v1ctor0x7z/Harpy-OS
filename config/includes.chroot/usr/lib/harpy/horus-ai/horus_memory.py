@@ -130,5 +130,9 @@ class MemoryStore:
         counts = {}
         for level in LEVELS:
             path = self._path(level)
-            counts[level] = sum(1 for _ in path.open("r", encoding="utf-8")) if path.exists() else 0
+            if path.exists():
+                with path.open("r", encoding="utf-8") as handle:
+                    counts[level] = sum(1 for _ in handle)
+            else:
+                counts[level] = 0
         return {"enabled": self.enabled, "root": str(self.root), "records": counts}
