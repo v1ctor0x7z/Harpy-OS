@@ -53,6 +53,19 @@
 - [ ] MITRE ATT&CK/Sigma retrieval index and SIEM event-source connectors.
 - [ ] Multi-model council, policy broker, approval UI, audit trail, and SOC benchmark suite.
 
+## WINBRIDGE Windows compatibility foundation implemented
+- [x] Wine-first runtime discovery and CLI foundation.
+- [x] Read-only PE candidate inspection with SHA-256; no malware verdicts.
+- [x] Per-application Wine prefix creation with user-only directory permissions.
+- [x] Explicit confirmation required before launching a Windows executable.
+- [x] Debian package manifest for Wine/Wine64/Winetricks and image-staged CLI.
+- [x] Unit and image integration tests added to CI.
+- [ ] Debian Trixie package/dependency closure and CI validation pass.
+- [ ] HDE file-manager association, right-click actions, install wizard, and application launchers.
+- [ ] Reviewed Winetricks recipes and dependency workflow.
+- [ ] Optional QEMU/KVM VM profiles and Windows guest provisioning.
+- [ ] Runtime tests in disposable VM and physical hardware.
+
 ## ANTSPY endpoint visibility foundation implemented
 - [x] Local read-only process inventory without command-line argument collection.
 - [x] Read-only socket metadata through iproute2/ss; no remote probes or connection attempts.
@@ -94,7 +107,7 @@
 - [x] HORÚS AI initial orchestration and read-only SOC triage source.
 - [ ] HORÚS AI runtime/model provisioning, retrieval connectors, and permission broker.
 - [x] ANTSPY endpoint visibility/privacy foundation (0.1.0); response automation and deeper telemetry analysis remain planned.
-- [ ] WINBRIDGE integration.
+- [x] WINBRIDGE Wine-first compatibility foundation; HDE and QEMU/KVM integration remain planned.
 - [ ] Post-quantum cryptography integration.
 - [ ] Native kernel research prototype.
 
