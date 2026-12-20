@@ -121,5 +121,19 @@ class HorusTests(unittest.TestCase):
     def test_math_differentiation(self):
         self.assertEqual(horus.math_operation("diff", "x**3 + 2*x", "x"), "3*x**2 + 2")
 
+    def test_custom_system_prompt_is_used_for_council_roles(self):
+        config = {
+            "provider": "openai", "model": "example-model",
+            "base_url": "https://api.openai.com", "allow_cloud": True,
+            "timeout_seconds": 30,
+        }
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}):
+            with patch.object(horus, "http_json", return_value={"output_text": "ok"}) as request:
+                self.assertEqual(
+                    horus.query_model(config, "evidence", system_prompt="ROLE-SPECIFIC BOUNDARY"),
+                    "ok",
+                )
+        self.assertEqual(request.call_args.args[1]["instructions"], "ROLE-SPECIFIC BOUNDARY")
+
 if __name__ == "__main__":
     unittest.main()
