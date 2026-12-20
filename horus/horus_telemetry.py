@@ -37,7 +37,7 @@ def _tail_lines(path,limit):
             handle.seek(0,os.SEEK_END); handle.seek(max(0,handle.tell()-MAX_FILE_BYTES)); raw=handle.read(MAX_FILE_BYTES)
     except OSError: return []
     return [line.decode("utf-8",errors="replace")[:MAX_LINE_BYTES] for line in raw.splitlines()[-limit:]]
-AUTH_LOG_ISO_PREFIX = re.compile(r"^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:?\\d{2}))\\s+(.*)$")
+AUTH_LOG_ISO_PREFIX = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2}))\s+(.*)$")
 
 def _auth(limit):
     for path in (Path("/var/log/auth.log"),Path("/var/log/secure")):
