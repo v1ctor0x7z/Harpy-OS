@@ -110,6 +110,34 @@ class IncidentStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.list_incidents(status="deleted")
 
+    def test_timeline_returns_chronological_creation_and_status_history(self):
+        self.store.ingest([self.item])
+        self.store.transition("HINC-ABC123", "acknowledged", actor="analyst", note="Reviewed")
+        self.store.transition("HINC-ABC123", "investigating", actor="analyst", note="Evidence review")
+        result = self.store.timeline("HINC-ABC123")
+        self.assertEqual(result["timeline_count"], 3)
+        self.assertEqual([event["status"] for event in result["timeline"]],
+                         ["new", "acknowledged", "investigating"])
+        timestamps = [event["timestamp"] for event in result["timeline"]]
+        self.assertEqual(timestamps, sorted(timestamps))
+        self.assertFalse(result["execution_authorized"])
+        self.assertIn("no missing events are inferred", result["chronology"])
+
+    def test_timeline_rejects_unknown_ids_and_invalid_limits(self):
+        with self.assertRaises(KeyError):
+            self.store.timeline("HINC-MISSING")
+        with self.assertRaises(ValueError):
+            self.store.timeline("not-an-incident")
+        with self.assertRaises(ValueError):
+            self.store.timeline("HINC-ABC123", limit=True)
+
+    def test_timeline_limit_is_bounded_and_reports_truncation(self):
+        self.store.ingest([self.item])
+        self.store.transition("HINC-ABC123", "acknowledged", actor="analyst")
+        result = self.store.timeline("HINC-ABC123", limit=1)
+        self.assertEqual(result["timeline_count"], 1)
+        self.assertTrue(result["truncated"])
+
     def test_ingest_does_not_overwrite_operator_status(self):
         self.store.ingest([self.item])
         self.store.transition("HINC-ABC123", "acknowledged", actor="analyst")
