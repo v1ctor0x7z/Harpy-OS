@@ -26,6 +26,23 @@ def _now():
 SEVERITY_RANK = {"informational": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
 
 
+def _stable_time_bucket(findings):
+    """Return a UTC 15-minute bucket when a finding has a trusted timezone-aware start."""
+    starts = []
+    for finding in findings:
+        raw = finding.get("window_start")
+        if not isinstance(raw, str):
+            continue
+        try:
+            value = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if value.tzinfo is None or value.utcoffset() is None:
+            continue
+        starts.append(int(value.astimezone(timezone.utc).timestamp()) // 900)
+    return min(starts) if starts else None
+
+
 def build_incidents(correlation_results):
     """Aggregate correlated findings into deterministic, review-only incidents."""
     if not isinstance(correlation_results, dict):
@@ -77,8 +94,15 @@ def build_incidents(correlation_results):
         confidence_values = [item.get("confidence") for item in items
                              if isinstance(item.get("confidence"), int)
                              and not isinstance(item.get("confidence"), bool)]
-        identity = json.dumps({"source_ip": group["source_ip"], "rule_ids": rules,
-                               "evidence_refs": refs}, sort_keys=True, separators=(",", ":"))
+        time_bucket = _stable_time_bucket(items)
+        identity_data = {"source_ip": group["source_ip"], "rule_ids": rules}
+        if time_bucket is not None:
+            # Stable across separate collections whose evidence indices are regenerated.
+            identity_data["time_bucket_15m_utc"] = time_bucket
+        else:
+            # Undated/untrusted findings retain evidence-based identity; never guess time.
+            identity_data["evidence_refs"] = refs
+        identity = json.dumps(identity_data, sort_keys=True, separators=(",", ":"))
         incident_id = "HINC-" + __import__("hashlib").sha256(identity.encode("utf-8")).hexdigest()[:24].upper()
         incidents.append({
             "incident_id": incident_id,

@@ -46,6 +46,27 @@ class IncidentAggregationTests(unittest.TestCase):
         self.assertEqual(incidents.build_incidents(a)["incidents"][0]["incident_id"],
                          incidents.build_incidents(b)["incidents"][0]["incident_id"])
 
+    def test_timestamped_incident_id_survives_new_evidence_indices(self):
+        first = {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
+            "source_ip": "203.0.113.55", "window_start": "2026-12-20T12:01:00Z",
+            "evidence_refs": ["E0001", "E0002"]}]}
+        next_collection = {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
+            "source_ip": "203.0.113.55", "window_start": "2026-12-20T12:08:00+00:00",
+            "evidence_refs": ["E0017", "E0022"]}]}
+        first_id = incidents.build_incidents(first)["incidents"][0]["incident_id"]
+        next_id = incidents.build_incidents(next_collection)["incidents"][0]["incident_id"]
+        self.assertEqual(first_id, next_id)
+
+    def test_timestamped_incidents_in_different_time_buckets_do_not_share_id(self):
+        findings = {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
+            "source_ip": "203.0.113.55", "window_start": "2026-12-20T12:01:00Z",
+            "evidence_refs": ["E1"]}]}
+        later = {"findings": [{"rule_id": "HORUS-AUTH-001", "severity": "high",
+            "source_ip": "203.0.113.55", "window_start": "2026-12-20T12:16:00Z",
+            "evidence_refs": ["E1"]}]}
+        self.assertNotEqual(incidents.build_incidents(findings)["incidents"][0]["incident_id"],
+                            incidents.build_incidents(later)["incidents"][0]["incident_id"])
+
     def test_rejects_non_object_input_and_never_authorizes_execution(self):
         with self.assertRaises(ValueError):
             incidents.build_incidents([])
