@@ -72,6 +72,9 @@
 - [x] Phase 3 source implementation complete; latest phase 3 CI failure was traced to and fixed in the HDE QML model syntax.
 - [ ] Phase 4 general CI has a non-HIVE Debian package validation failure; HORÚS AI tests passed. Investigate environment-level failure separately.
 - [ ] Phase 5 exact-commit CI validation pending.
+
+- [x] HORÚS HIVE Phase 6: structured observed facts, hypotheses, and inferences with bounded source-line and analyst reference validation; human review and no-execution invariants retained.
+- [ ] Phase 6 exact-commit CI validation pending; source-reference checks are structural and do not independently verify semantic support.
 - [ ] Phase 2 CI validation for the latest commit pending.
 - [x] Phase 4: bounded parallel dependency-wave scheduler with priority ordering and a maximum of three concurrent specialists.
 - [x] Phase 4: failed-prerequisite skipping, unrelated-agent failure isolation, and deterministic result ordering.
