@@ -50,6 +50,31 @@ class ForensicsWorkbenchTests(unittest.TestCase):
         self.assertEqual(run.call_args.args[1], ["-r", "-p", "-o", "2048", str(self.image.resolve())])
         self.assertFalse(result["content_extracted"])
 
+
+    def test_extract_writes_only_new_destination_and_hashes_output(self):
+        output = self.root / "extracted.bin"
+        class FakeProcess:
+            def __init__(self, *args, **kwargs):
+                import io
+                self.stdout = io.BytesIO(b"extracted-content")
+                self._code = 0
+            def wait(self, timeout=None): return self._code
+            def poll(self): return self._code
+            def kill(self): self._code = -9
+        with patch.object(fw.shutil, "which", return_value="/usr/bin/icat"):
+            with patch.object(fw.subprocess, "Popen", FakeProcess):
+                result = fw.extract_file_artifact(self.image, "42", output, 2048)
+        self.assertEqual(output.read_bytes(), b"extracted-content")
+        self.assertEqual(result["inode"], "42")
+        self.assertFalse(result["source_modified"])
+        with self.assertRaises(fw.ForensicsError):
+            with patch.object(fw.shutil, "which", return_value="/usr/bin/icat"):
+                fw.extract_file_artifact(self.image, "42", output, 2048)
+
+    def test_extract_rejects_non_numeric_inode(self):
+        with self.assertRaises(fw.ForensicsError):
+            fw.extract_file_artifact(self.image, "42;rm", self.root / "out")
+
     def test_memory_plugins_are_allowlisted(self):
         with self.assertRaises(fw.ForensicsError):
             fw.analyze_memory_dump(self.image, ["windows.malfind;rm -rf /"])

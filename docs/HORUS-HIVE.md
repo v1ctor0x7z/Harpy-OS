@@ -376,7 +376,7 @@ are read-only and explicitly operator-invoked:
   `img_stat` and `mmls` for metadata and partition layout. It does not mount
   or alter the image.
 - Filesystem artifact listing uses Sleuth Kit `fls` to enumerate metadata.
-  This first implementation does not extract file contents.
+  The `extract` command can export a selected inode to a new, non-existing output path; it never overwrites an existing output or writes to the source image.
 - Memory analysis uses Volatility 3 only when installed and only for a strict
   allowlist of process, network, command-line, module and file-listing plugins.
 - Browser history supports read-only Chrome, Edge and Firefox history
@@ -399,6 +399,7 @@ Examples:
 horus-forensics tools
 horus-forensics image /evidence/disk.E01
 horus-forensics filesystem /evidence/disk.raw --offset 2048
+horus-forensics extract /evidence/disk.raw 12345 /evidence-export/recovered.bin --offset 2048
 horus-forensics memory /evidence/memory.raw --plugin windows.pslist --plugin windows.netscan
 horus-forensics browser-history /evidence/History --browser chrome --limit 500
 horus-forensics case-create /var/lib/horus/cases.sqlite CASE-001 "Incident review"

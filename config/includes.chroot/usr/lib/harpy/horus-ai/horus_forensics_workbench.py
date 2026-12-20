@@ -102,6 +102,64 @@ def list_filesystem_artifacts(path: str | Path, offset: int | None = None) -> di
             "listing": listing, "content_extracted": False,
             "source_opened_read_only": True}
 
+
+def extract_file_artifact(path: str | Path, inode: str, output: str | Path,
+                          offset: int | None = None, max_bytes: int = 512 * 1024 * 1024) -> dict:
+    """Extract one inode to a new operator-selected file; never writes to source."""
+    source = sha256_file(path)
+    if not isinstance(inode, str) or not inode.isdigit():
+        raise ForensicsError("Inode must be a numeric metadata address.")
+    destination = Path(output).expanduser()
+    if destination.exists() or destination.is_symlink():
+        raise ForensicsError("Output path already exists; refusing to overwrite.")
+    if not destination.parent.is_dir():
+        raise ForensicsError("Output directory must already exist.")
+    if destination.resolve(strict=False) == Path(source["path"]):
+        raise ForensicsError("Output path cannot be the evidence source.")
+    executable = shutil.which("icat")
+    if not executable:
+        raise ForensicsError("Sleuth Kit icat is not installed.")
+    args = []
+    if offset is not None:
+        if not isinstance(offset, int) or offset < 0:
+            raise ForensicsError("Partition offset must be a non-negative integer.")
+        args.extend(["-o", str(offset)])
+    args.extend([source["path"], inode])
+    process = None
+    written = 0
+    try:
+        with destination.open("xb") as target:
+            process = subprocess.Popen([executable, *args], stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, shell=False,
+                env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                     "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"})
+            assert process.stdout is not None
+            while True:
+                chunk = process.stdout.read(1024 * 1024)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > max_bytes:
+                    process.kill()
+                    raise ForensicsError("Extracted artifact exceeds the configured size limit.")
+                target.write(chunk)
+            exit_code = process.wait(timeout=180)
+            if exit_code != 0:
+                raise ForensicsError(f"icat failed with exit code {exit_code}.")
+    except Exception:
+        if process is not None and process.poll() is None:
+            process.kill()
+            process.wait()
+        try:
+            destination.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
+    extracted = sha256_file(destination)
+    return {"kind": "extracted_filesystem_artifact", "source": source,
+            "inode": inode, "partition_offset": offset, "output": extracted,
+            "source_modified": False, "human_review_required": True}
+
 def analyze_memory_dump(path: str | Path, plugins: list[str]) -> dict:
     """Run a strict allowlist of Volatility 3 read-only analysis plugins."""
     if not plugins or len(plugins) > 8 or any(p not in MEMORY_PLUGINS for p in plugins):
@@ -276,6 +334,7 @@ def main(argv=None) -> int:
     sub.add_parser("tools")
     image = sub.add_parser("image"); image.add_argument("path")
     fs = sub.add_parser("filesystem"); fs.add_argument("path"); fs.add_argument("--offset", type=int)
+    extract = sub.add_parser("extract"); extract.add_argument("path"); extract.add_argument("inode"); extract.add_argument("output"); extract.add_argument("--offset", type=int)
     mem = sub.add_parser("memory"); mem.add_argument("path"); mem.add_argument("--plugin", action="append", required=True)
     browser = sub.add_parser("browser-history"); browser.add_argument("database"); browser.add_argument("--browser", choices=sorted(BROWSER_QUERIES), required=True); browser.add_argument("--limit", type=int, default=1000)
     create = sub.add_parser("case-create"); create.add_argument("database"); create.add_argument("case_id"); create.add_argument("title")
@@ -287,6 +346,7 @@ def main(argv=None) -> int:
             result = {"tools": available_tools(), "notes": "Autopsy is a GUI workflow; no automated case modification is performed."}
         elif args.command == "image": result = inspect_image(args.path)
         elif args.command == "filesystem": result = list_filesystem_artifacts(args.path, args.offset)
+        elif args.command == "extract": result = extract_file_artifact(args.path, args.inode, args.output, args.offset)
         elif args.command == "memory": result = analyze_memory_dump(args.path, args.plugin)
         elif args.command == "browser-history": result = extract_browser_history(args.database, args.browser, args.limit)
         else:
