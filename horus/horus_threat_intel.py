@@ -188,3 +188,64 @@ def match_events(events, intelligence):
                 "Feeds são fornecidos pelo operador; atualização e confiabilidade da fonte não são presumidas.",
                 "Nenhum bloqueio, contenção, consulta externa ou execução é realizado.",
             ]}
+
+
+def correlate_ioc_with_auth_hunt(hunt_result, ioc_result):
+    """Attach only same-source-IP Suricata IOC hits already in a hunt's evidence."""
+    if not isinstance(hunt_result, dict) or not isinstance(hunt_result.get("findings"), list):
+        raise ValueError("hunt_result inválido.")
+    if not isinstance(ioc_result, dict) or not isinstance(ioc_result.get("findings"), list):
+        raise ValueError("ioc_result inválido.")
+    enriched = []
+    for raw in hunt_result["findings"][:MAX_EVENTS]:
+        if not isinstance(raw, dict):
+            continue
+        finding = dict(raw)
+        source_ip = finding.get("source_ip")
+        try:
+            source_ip = str(ipaddress.ip_address(source_ip))
+        except (ValueError, TypeError):
+            finding["ioc_matches"] = []
+            finding["ioc_match_count"] = 0
+            enriched.append(finding)
+            continue
+        evidence = set(finding.get("evidence_refs", [])) if isinstance(finding.get("evidence_refs"), list) else set()
+        matches = []
+        for item in ioc_result["findings"][:MAX_EVENTS]:
+            if not isinstance(item, dict):
+                continue
+            if (item.get("indicator_type") == "ip"
+                    and item.get("observed_field") == "src_ip"
+                    and item.get("indicator") == source_ip
+                    and item.get("event_ref") in evidence):
+                matches.append({
+                    "indicator": source_ip,
+                    "confidence": item.get("confidence", 0),
+                    "feed_name": str(item.get("feed_name", "unknown"))[:128],
+                    "feed_source": str(item.get("feed_source", "unknown"))[:256],
+                    "reference": str(item.get("reference", ""))[:MAX_REFERENCE],
+                    "event_ref": item["event_ref"],
+                    "observed_field": "src_ip",
+                })
+        finding["ioc_matches"] = matches[:20]
+        finding["ioc_match_count"] = len(matches)
+        finding["ioc_evidence_refs"] = sorted({item["event_ref"] for item in matches})[:20]
+        if matches:
+            finding["ioc_context_interpretation"] = (
+                "O IP de origem também correspondeu exatamente a um IOC do feed local em "
+                "um evento Suricata já presente nas evidências desta hipótese. A correspondência "
+                "não confirma malícia, comprometimento, autoria ou causalidade."
+            )
+        enriched.append(finding)
+    return {
+        "engine": "horus_ioc_auth_hunt_enrichment",
+        "finding_count": len(enriched),
+        "findings": enriched,
+        "network_access": False,
+        "execution_authorized": False,
+        "limitations": [
+            "Somente IOC IP observado no campo Suricata src_ip e referenciado pela hipótese é anexado.",
+            "IOC em dest_ip, DNS, HTTP, TLS ou hash não é tratado como origem da conexão.",
+            "Correspondência exata não comprova atividade maliciosa nem comprometimento.",
+        ],
+    }
