@@ -580,6 +580,9 @@ def main() -> int:
     math.add_argument("operation", choices=["simplify", "factor", "diff", "integrate", "solve"])
     math.add_argument("expression", help="expressão matemática; use x, y ou z")
     math.add_argument("--variable", default="x", choices=["x", "y", "z"])
+    telemetry = sub.add_parser("telemetry", help="coletar telemetria SOC local em modo somente leitura")
+    telemetry.add_argument("--source", choices=["all", "journal", "auth", "suricata"], default="all")
+    telemetry.add_argument("--limit", type=int, default=200, help="limite de eventos (1-500)")
     sub.add_parser("soc", help="mostrar o fluxo de trabalho SOC e limites de segurança")
     sub.add_parser("chat", help="abrir uma sessão interativa com HORÚS")
     hardware = sub.add_parser("hardware", help="detectar hardware e recomendar perfil de modelo local")
@@ -619,6 +622,15 @@ def main() -> int:
         if args.memory_action == "add" and not args.text:
             parser.error("memory add exige --text")
         return memory_command(args)
+    if args.command == "telemetry":
+        try:
+            from horus_telemetry import collect_local_telemetry
+            result = collect_local_telemetry(source=args.source, limit=args.limit)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
+        except (RuntimeError, ValueError, OSError) as exc:
+            print(f"Erro na coleta HORÚS: {exc}", file=sys.stderr)
+            return 2
     if args.command == "soc":
         print("Fluxo HORÚS SOC: coletar evidência -> preservar original/hash -> analisar -> validar hipótese -> propor resposta -> aprovação humana.")
         print("HORÚS não executa comandos, não altera firewall, não isola hosts e não apaga/quarentena arquivos.")
