@@ -13,10 +13,11 @@
 - [x] PQC role separation: ML-DSA/SLH-DSA signatures, ML-KEM key establishment, symmetric disk encryption, and boot-chain verification are not conflated.
 - [x] Read-only `harpy-kernel-doctor` inventory for Secure Boot visibility, lockdown, module-signature enforcement, selected config flags, and TPM device presence.
 - [x] Fixture-based tests for diagnostic output and conservative PQC status reporting.
-- [x] Record Debian Trixie amd64 6.12.122-1 fallback and identify upstream Linux 6.18.69 / stable commit 359caa91964a05083003897172d71d822cf93e98 as the evaluation candidate.
-- [x] Add a source-verification record with official archive/signature locations and explicit pending checksum, signer-trust, toolchain, config, and compatibility gates.
-- [ ] Verify the 6.18.69 source archive digest and OpenPGP signature; validate signer fingerprint and source-tree identity.
-- [ ] Freeze source, toolchain, config, and patch inputs only after compatibility and provenance review.
+- [x] Complete Phase 2 baseline selection: freeze authenticated upstream Linux 6.18.69 source archive, stable commit, signer fingerprint, and SHA-256 for engineering builds; Debian Trixie amd64 6.12.122-1 remains fallback.
+- [x] Verify official 6.18.69 archive signature in GitHub Actions against kernel.org's published Greg Kroah-Hartman primary fingerprint; compute and commit archive SHA-256.
+- [x] Select Debian Trixie amd64 toolchain baseline: GCC/G++ 14.2.0-19, binutils 2.44-3; Clang 19.1.7-3+b1 as optional comparison.
+- [x] Document Debian config extraction, Kconfig migration/diff procedure, and amd64 driver compatibility inventory.
+- [ ] Phase 3: pin immutable build-container digest and complete dependency versions; capture Debian config, migrate to 6.18.69, and review the actual Kconfig diff.
 - [x] Add safe Kconfig comparison utility and fixture tests; reproducible build, SBOM, and provenance pipeline remain pending.
 - [ ] Kernel hardening config, patch queue, KUnit/selftests, CVE backport ledger, and amd64 VM boot tests.
 - [ ] ML-DSA module-signature validation on the exact target kernel and enforcement tests.

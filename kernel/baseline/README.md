@@ -1,6 +1,6 @@
 # HARPY Native Kernel baseline evaluation
 
-**Decision status:** 6.18.69 selected as the evaluation candidate; source not frozen for production  
+**Decision status:** Linux 6.18.69 source and archive digest authenticated and frozen for engineering builds; not production-approved  
 **Target architecture:** amd64  
 **Userspace compatibility target:** Debian 13 Trixie
 
@@ -50,4 +50,4 @@ Capture the Debian config from the exact installed Debian kernel package/build a
 
 ## Freeze gate
 
-Do not populate a production source lock, compile release packages, or make this kernel the default until the compatibility and provenance checklist above has an evidence-backed approval record. The detailed checklist is in [SOURCE-VERIFICATION.md](SOURCE-VERIFICATION.md).
+The engineering source lock is complete. Do not compile release packages or make this kernel the default until the remaining configuration, driver, build-environment, reproducibility, VM, recovery, and security gates have evidence-backed approval. The detailed checklist is in [SOURCE-VERIFICATION.md](SOURCE-VERIFICATION.md).
