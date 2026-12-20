@@ -60,7 +60,7 @@ AUTH_FAILURE_PATTERNS = (
     re.compile(r"(?i)invalid user"),
     re.compile(r"(?i)failed publickey"),
 )
-SOURCE_IP_PATTERN = re.compile(r"(?i)\\b(?:from|rhost=|src(?:_ip)?[=: ]+)\\s*([0-9a-f:.]{3,})")
+SOURCE_IP_PATTERN = re.compile(r"(?i)\b(?:from|rhost=|src(?:_ip)?[=: ]+)\s*([0-9a-f:.]{3,})")
 
 def _parse_event_time(value):
     """Parse only explicit timezone-aware ISO timestamps; never guess a timezone."""
