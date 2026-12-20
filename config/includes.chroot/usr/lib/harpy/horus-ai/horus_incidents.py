@@ -78,6 +78,49 @@ def _priority_assessment(items, evidence_refs, severity, confidence_values):
     }
 
 
+
+def _explicit_asset_context(items):
+    """Summarize only asset/user/process identifiers explicitly present in findings."""
+    assets = {}
+    total_observations = 0
+    for finding in items[:200]:
+        if not isinstance(finding, dict):
+            continue
+        raw_hosts = []
+        for key in ("host", "hostname", "host_name", "asset"):
+            value = finding.get(key)
+            if isinstance(value, str) and value.strip():
+                raw_hosts.append(value.strip()[:128])
+        listed_hosts = finding.get("affected_hosts")
+        if isinstance(listed_hosts, list):
+            raw_hosts.extend(value.strip()[:128] for value in listed_hosts[:50]
+                             if isinstance(value, str) and value.strip())
+        for host in set(raw_hosts):
+            entry = assets.setdefault(host, {"asset": host, "observations": 0,
+                                              "users": set(), "processes": set()})
+            entry["observations"] += 1
+            total_observations += 1
+            user = finding.get("username", finding.get("user"))
+            if isinstance(user, str) and user.strip():
+                entry["users"].add(user.strip()[:128])
+            process = finding.get("process")
+            if isinstance(process, str) and process.strip():
+                entry["processes"].add(process.strip()[:160])
+    result = []
+    for host in sorted(assets)[:50]:
+        entry = assets[host]
+        result.append({"asset": host, "observations": entry["observations"],
+                       "users": sorted(entry["users"])[:20],
+                       "processes": sorted(entry["processes"])[:20]})
+    return {"affected_assets": result,
+            "affected_asset_count": len(assets),
+            "asset_observation_count": total_observations,
+            "asset_context_truncated": len(assets) > 50,
+            "asset_context_interpretation": (
+                "Ativos, usuários e processos refletem somente campos explicitamente observados. "
+                "Observações repetidas não provam recorrência temporal, comprometimento ou causalidade."
+            )}
+
 def build_incidents(correlation_results):
     """Aggregate correlated findings into deterministic, review-only incidents."""
     if not isinstance(correlation_results, dict):
@@ -130,6 +173,7 @@ def build_incidents(correlation_results):
                              if isinstance(item.get("confidence"), int)
                              and not isinstance(item.get("confidence"), bool)]
         priority = _priority_assessment(items, refs, severity, confidence_values)
+        asset_context = _explicit_asset_context(items)
         time_bucket = _stable_time_bucket(items)
         identity_data = {"source_ip": group["source_ip"], "rule_ids": rules}
         if time_bucket is not None:
@@ -148,6 +192,11 @@ def build_incidents(correlation_results):
             "severity": severity if severity in SEVERITY_RANK else "informational",
             "confidence": max(confidence_values) if confidence_values else 0,
             "priority": priority,
+            "affected_assets": asset_context["affected_assets"],
+            "affected_asset_count": asset_context["affected_asset_count"],
+            "asset_observation_count": asset_context["asset_observation_count"],
+            "asset_context_truncated": asset_context["asset_context_truncated"],
+            "asset_context_interpretation": asset_context["asset_context_interpretation"],
             "rule_ids": rules,
             "finding_count": len(items),
             "findings": items,
