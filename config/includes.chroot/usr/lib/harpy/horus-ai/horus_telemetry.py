@@ -365,7 +365,46 @@ def correlate_multi_host_auth(events, *, window_seconds=1800, host_threshold=2, 
                             "Somente eventos auth com timestamp observado e fuso explícito são usados."]}
 
 
-def collect_local_telemetry(*,source="all",limit=200,threat_intel_feed=None):
+
+def _sigma_event_views(events):
+    """Expose only normalized, explicitly observed fields to the restricted Sigma matcher."""
+    views = []
+    for event in events[:MAX_EVENTS]:
+        if not isinstance(event, dict):
+            continue
+        view = {"source": event.get("source")}
+        context = event.get("context")
+        if isinstance(context, dict):
+            for key in ("username", "process", "pid", "uid", "host"):
+                if key in context:
+                    view[key] = context[key]
+            if "user" in context:
+                view["username"] = context["user"]
+        message = str(event.get("message", ""))
+        if event.get("source") == "auth":
+            if any(pattern.search(message) for pattern in AUTH_FAILURE_PATTERNS):
+                view["action"] = "failed"
+            elif re.search(r"(?i)accepted (?:password|publickey)", message):
+                view["action"] = "success"
+            user_match = re.search(r"(?i)failed password for (?:invalid user )?([A-Za-z0-9_.@-]{1,64})", message)
+            if user_match:
+                view["username"] = user_match.group(1)
+        elif event.get("source") == "suricata":
+            try:
+                record = json.loads(message)
+            except (TypeError, json.JSONDecodeError):
+                record = {}
+            for key in ("event_type", "src_ip", "dest_ip", "proto"):
+                if key in record and isinstance(record[key], (str, int)):
+                    view[key] = record[key]
+            alert = record.get("alert")
+            if isinstance(alert, dict) and isinstance(alert.get("signature"), str):
+                view["rule_id"] = alert["signature"][:128]
+        views.append(view)
+    return views
+
+
+def collect_local_telemetry(*,source="all",limit=200,threat_intel_feed=None,sigma_rules_file=None):
     """Collect local telemetry with an optional operator-supplied IOC feed."""
     if source not in {"all","journal","auth","suricata"}: raise ValueError("Fonte inválida.")
     if not isinstance(limit,int) or isinstance(limit,bool) or not 1<=limit<=MAX_EVENTS: raise ValueError(f"limit deve ficar entre 1 e {MAX_EVENTS}.")
@@ -376,6 +415,19 @@ def collect_local_telemetry(*,source="all",limit=200,threat_intel_feed=None):
         if error: warnings.append({"source":name,"error":error})
     events=events[-MAX_EVENTS:]
     correlations={"authentication":correlate_auth_failures(events),"cross_source":correlate_auth_suricata(events),"multi_host_auth":correlate_multi_host_auth(events)}
+    if sigma_rules_file is not None:
+        try:
+            try:
+                from horus_attack_sigma import parse_sigma_yaml, match_sigma_events, MAX_YAML_BYTES
+            except ModuleNotFoundError:
+                from horus.horus_attack_sigma import parse_sigma_yaml, match_sigma_events, MAX_YAML_BYTES
+            rules_path = Path(sigma_rules_file)
+            if not rules_path.is_file() or rules_path.stat().st_size > MAX_YAML_BYTES:
+                raise ValueError("Arquivo de regras Sigma ausente ou acima do limite de tamanho.")
+            rules = parse_sigma_yaml(rules_path.read_text(encoding="utf-8"))
+            correlations["sigma"] = match_sigma_events(_sigma_event_views(events), rules)
+        except (OSError, UnicodeError, ValueError) as exc:
+            warnings.append({"source":"sigma","error":str(exc)[:240]})
     if threat_intel_feed is not None:
         try:
             from horus_threat_intel import load_feed, match_events, MAX_FEED_BYTES
