@@ -13,8 +13,8 @@
 - [x] PQC role separation: ML-DSA/SLH-DSA signatures, ML-KEM key establishment, symmetric disk encryption, and boot-chain verification are not conflated.
 - [x] Read-only `harpy-kernel-doctor` inventory for Secure Boot visibility, lockdown, module-signature enforcement, selected config flags, and TPM device presence.
 - [x] Fixture-based tests for diagnostic output and conservative PQC status reporting.
-- [ ] Pin an upstream LTS baseline after Debian ABI, driver, toolchain, and maintenance review.
-- [ ] Reproducible kernel build, configuration diff, SBOM, and provenance pipeline.
+- [x] Record Debian Trixie 6.12 fallback and provisional upstream 6.18.y evaluation candidate; exact source pin remains gated on compatibility/provenance review.
+- [x] Add safe Kconfig comparison utility and fixture tests; reproducible build, SBOM, and provenance pipeline remain pending.
 - [ ] Kernel hardening config, patch queue, KUnit/selftests, CVE backport ledger, and amd64 VM boot tests.
 - [ ] ML-DSA module-signature validation on the exact target kernel and enforcement tests.
 - [ ] PQC-signed package/manifest verifier and key lifecycle / recovery design.

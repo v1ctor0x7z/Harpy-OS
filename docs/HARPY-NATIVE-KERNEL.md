@@ -163,3 +163,10 @@ The native kernel remains experimental until all applicable gates pass. No produ
 - NIST FIPS 203: https://csrc.nist.gov/pubs/fips/203/final
 - HARPY PQC architecture: [HARPY-PQC.md](HARPY-PQC.md)
 - HARPY PQC threat model: [HARPY-PQC-THREAT-MODEL.md](HARPY-PQC-THREAT-MODEL.md)
+
+
+## 9. Baseline evaluation and configuration tooling
+
+The first comparison keeps Debian Trixie's Linux 6.12 line as the compatibility fallback and evaluates upstream Linux 6.18.y as the native candidate. This is a provisional evaluation choice, not a frozen source pin. The exact stable tag, commit, signed source provenance, checksum, toolchain, config, and patch series must be recorded only after compatibility review. See [the baseline decision record](../kernel/baseline/BASELINE-DECISION.md).
+
+`scripts/harpy-kernel-config-diff.sh` compares captured Debian and HARPY Kconfig files without sourcing either file. It reports added, removed, and changed symbols. It is an inspection aid only: a configuration difference is not automatically a hardening improvement and must be reviewed against the selected architecture and runtime requirements.
