@@ -1,9 +1,5 @@
 #!/usr/bin/python3
-"""Local, opt-in, four-tier memory store for HORUS AI.
-
-Memory is disabled until the operator explicitly enables it. Records are plain
-JSONL, stored with owner-only permissions, bounded in size, and never uploaded.
-"""
+"""Local, opt-in, four-tier memory store for HORUS AI."""
 from __future__ import annotations
 
 import json
@@ -20,10 +16,10 @@ MAX_FILE_BYTES = 2_000_000
 MAX_RESULTS = 100
 
 _SECRET_PATTERNS = (
-    (re.compile(r"(?i)(authorization\\s*:\\s*bearer\\s+)[A-Za-z0-9._~+/-]+=*"), r"\\1[REDACTED]"),
-    (re.compile(r"(?i)(api[_-]?key|client[_-]?secret|access[_-]?token|password|passwd|secret)(\\s*[:=]\\s*)[^\\s,;]+"), r"\\1\\2[REDACTED]"),
-    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----"), "[REDACTED PRIVATE KEY]"),
-    (re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"), "[REDACTED AWS ACCESS KEY]"),
+    (re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[A-Za-z0-9._~+/-]+=*"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)(api[_-]?key|client[_-]?secret|access[_-]?token|password|passwd|secret)(\s*[:=]\s*)[^\s,;]+"), r"\1\2[REDACTED]"),
+    (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"), "[REDACTED PRIVATE KEY]"),
+    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED AWS ACCESS KEY]"),
 )
 
 
@@ -58,7 +54,7 @@ class MemoryStore:
         if enabled:
             fd = os.open(self.enabled_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                handle.write("enabled\\n")
+                handle.write("enabled\n")
             self._audit("memory_enabled")
         else:
             self.enabled_file.unlink(missing_ok=True)
@@ -75,7 +71,7 @@ class MemoryStore:
 
     @staticmethod
     def _append(path: Path, record: dict[str, Any], max_bytes: int) -> None:
-        encoded = (json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\\n").encode("utf-8")
+        encoded = (json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
         current = path.stat().st_size if path.exists() else 0
         if current + len(encoded) > max_bytes:
             raise RuntimeError(f"Limite de armazenamento atingido: {path.name}")
@@ -107,10 +103,7 @@ class MemoryStore:
     def search(self, query: str, *, level: str | None = None, limit: int = 20) -> list[dict[str, Any]]:
         if not self.enabled:
             return []
-        if level is not None:
-            paths = [self._path(level)]
-        else:
-            paths = [self._path(item) for item in LEVELS]
+        paths = [self._path(level)] if level is not None else [self._path(item) for item in LEVELS]
         terms = [term.casefold() for term in query.split() if term]
         found: list[dict[str, Any]] = []
         for path in paths:
