@@ -177,5 +177,34 @@ class IncidentStoreTests(unittest.TestCase):
         self.assertEqual(self.store.list_incidents()["incidents"][0]["status"], "acknowledged")
 
 
+    def test_explicit_affected_asset_context_is_bounded_and_does_not_infer_assets(self):
+        results = {"auth": {"findings": [
+            {"rule_id": "A", "severity": "medium", "source_ip": "198.51.100.8",
+             "host": "srv-01", "username": "analyst", "process": "sshd", "evidence_refs": ["E1"]},
+            {"rule_id": "B", "severity": "high", "source_ip": "198.51.100.8",
+             "hostname": "srv-01", "username": "analyst", "process": "sshd", "evidence_refs": ["E2"]},
+            {"rule_id": "C", "severity": "low", "source_ip": "198.51.100.8",
+             "evidence_refs": ["E3"]},
+        ]}}
+        incident = incidents.build_incidents(results)["incidents"][0]
+        self.assertEqual(incident["affected_asset_count"], 1)
+        self.assertEqual(incident["asset_observation_count"], 2)
+        self.assertEqual(incident["affected_assets"][0]["asset"], "srv-01")
+        self.assertEqual(incident["affected_assets"][0]["observations"], 2)
+        self.assertEqual(incident["affected_assets"][0]["users"], ["analyst"])
+        self.assertEqual(incident["affected_assets"][0]["processes"], ["sshd"])
+        self.assertIn("não provam recorrência temporal", incident["asset_context_interpretation"])
+
+    def test_asset_context_ignores_unobserved_host_and_caps_list(self):
+        findings = [{"rule_id": "A", "severity": "low", "evidence_refs": ["E1"]}]
+        findings.extend({"rule_id": "A", "severity": "low", "host": f"host-{i:02d}",
+                         "evidence_refs": [f"E{i+2}"]} for i in range(55))
+        result = incidents.build_incidents({"auth": {"findings": findings}})["incidents"][0]
+        self.assertEqual(result["affected_asset_count"], 50)
+        self.assertEqual(len(result["affected_assets"]), 50)
+        self.assertTrue(result["asset_context_truncated"])
+        self.assertNotIn("source_ip", [asset["asset"] for asset in result["affected_assets"]])
+
+
 if __name__ == "__main__":
     unittest.main()
