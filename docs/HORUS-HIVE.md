@@ -223,3 +223,28 @@ cycle rejection, failed-prerequisite skipping, failure isolation, stable result
 ordering, bounded worker count, and the existing message-bus trust invariants.
 Automated CI must pass on the exact phase 4 commit before this phase is called
 validated. No VM, hardware, or full ISO runtime validation is implied.
+
+
+# Phase 5 — critical synthesis and auditable consensus review
+
+## Synthesis reviewer
+
+After at least two of the three SOC specialist roles complete, the HIVE runtime may invoke a dedicated synthesis pass through the already configured model provider. It receives only the completed triage, evidence, and response analyses. It does not receive tools, shell access, telemetry permissions, or execution authority.
+
+The reviewer returns a strict JSON report with points of agreement genuinely supported by multiple perspectives; disagreements, competing positions, and whether they remain unresolved; missing evidence and checks required before stronger conclusions; a qualitative confidence label and rationale; and an invariant human_review_required=true.
+
+The runtime validates the report schema and rejects malformed output. A failed synthesis is reported separately and does not erase completed specialist analyses. Synthesis is skipped when fewer than two SOC perspectives complete.
+
+## Trust and interpretation
+
+This is a structured model-generated synthesis, not a statistical vote, independent verification, or proof of truth. All perspectives may share the same configured model/provider and may share correlated blind spots. The reviewer is instructed not to convert majority opinion into certainty, not to invent evidence, and to preserve unresolved disagreement. The result remains untrusted analytical output requiring human review.
+
+## Cost, privacy, and authority
+
+The synthesis pass can add one additional model request to a SOC HIVE run. Existing provider selection, cloud consent, and credential handling remain unchanged. In cloud mode, the user must already have opted in to sending the evidence and analyses to that provider. No new network or tool capability is granted by this phase.
+
+No consensus result can approve or execute a system-changing operation. Human approval remains a separate control and is not inferred from agreement.
+
+## Validation
+
+Tests cover structured report validation, malformed JSON, refusal to disable human review, integration with completed SOC analyses, and isolation of synthesis failures from specialist results. Exact-commit CI is required before calling this phase validated; no hardware, VM, or full ISO runtime validation is implied.
