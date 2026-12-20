@@ -37,6 +37,7 @@ cat alert.json | horus analyze -
 # Para PCAP: exporte primeiro os metadados em texto/JSON com TShark.
 tshark -r captura.pcap -T json > captura.json
 horus analyze captura.json
+horus council captura.json
 horus soc
 horus math simplify "(x**2 - 1)/(x - 1)"
 horus math diff "x^3 + sin(x)" --variable x
@@ -64,7 +65,7 @@ The ensemble/council design may consult multiple enabled models for difficult ca
 2. Add a retrieval index for approved local playbooks, ATT&CK STIX, Sigma rules, Suricata documentation, and HARPY Arsenal documentation. Keep source/version metadata.
 3. Add read-only connectors for HARPY event sources (Suricata EVE, journald, auditd, Windows/Sysmon export, Zeek, Wazuh/OpenSearch) behind scoped permissions.
 4. Implement a policy broker for proposed actions, approvals, signed audit events, and rollback plans. No unrestricted shell.
-5. Add multi-model council and task routing, configurable by cost, privacy, latency, and evaluation score.
+5. Expand the initial three-perspective read-only council to independent models and task routing, configurable by cost, privacy, latency, and evaluation score.
 6. Build independent SOC/math evals and regression tests before expanding autonomy.
 
 ## Release status
@@ -99,3 +100,15 @@ local Ollama availability, and a conservative model-size profile. Use
 it does not install runtimes, download models, change provider settings, or
 send hardware inventory to cloud services. Recommendations are estimates and
 must be checked against free VRAM, quantization, context size, and active apps.
+
+
+## Read-only analyst council (initial implementation)
+
+The `horus council FILE` command runs three sequential perspectives through
+the currently configured provider: triage, evidence/timeline review, and safe
+response planning. The same sanitized evidence is passed to each role, each
+role receives a separate defensive system prompt, and results remain separate.
+Partial failures are reported explicitly. The council does not claim a verified
+consensus, has no tools or execution path, and currently accepts up to 20,000
+characters per case. Three roles may mean three model requests; cloud mode
+therefore requires the existing explicit opt-in and may incur provider costs.
