@@ -84,7 +84,8 @@
 - [ ] HORÚS AI runtime/model provisioning, retrieval connectors, and permission broker.
 - [ ] ANTSPY endpoint components.
 - [ ] WINBRIDGE integration.
-- [ ] Post-quantum cryptography integration.
+- [x] HARPY PQC architecture specification and read-only OpenSSL capability diagnostic source.
+- [ ] PQC interoperability, hybrid TLS negotiation, key lifecycle, artifact-signing integration, and independent cryptographic review.
 - [ ] Native kernel research prototype.
 
 ## Status vocabulary
