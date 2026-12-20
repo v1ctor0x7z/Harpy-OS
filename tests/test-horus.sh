@@ -24,6 +24,7 @@ for file in \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_hive.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_telemetry.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_threat_intel.py" \
+  "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_attack_sigma.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_hardware.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_forensics.py" \
   "$ROOT/horus/horus_forensics_workbench.py" \
@@ -38,6 +39,7 @@ for file in \
   "$ROOT/docs/HORUS-AGENTS.md" \
   "$ROOT/docs/HORUS-POLICY.md" \
   "$ROOT/docs/HORUS-AI.md" \
+  "$ROOT/docs/HORUS-ATTACK-SIGMA.md" \
   "$ROOT/docs/HORUS-MEMORY.md"; do
   test -s "$file" || { echo "Missing HORÚS file: $file" >&2; exit 1; }
 done
