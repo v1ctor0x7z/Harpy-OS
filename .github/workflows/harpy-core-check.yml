@@ -35,6 +35,9 @@ jobs:
       - name: Run ANTSPY endpoint tests
         run: bash tests/test-antspy.sh
 
+      - name: Run WINBRIDGE compatibility tests
+        run: bash tests/test-winbridge.sh
+
       - name: Validate Debian Trixie packages, Calamares YAML, and nftables
         run: |
           docker run --rm --cap-add=NET_ADMIN \
@@ -66,6 +69,7 @@ jobs:
               nft --check --file /workspace/config/includes.chroot/etc/nftables.conf
               python3 /workspace/tests/test-horus.py
               python3 /workspace/tests/test-antspy.py
+              python3 /workspace/tests/test-winbridge.py
               python3 /workspace/tests/test-harpy-installer.py
               python3 /workspace/tests/test-harpy-hde.py
               cmake -S /workspace/hde -B /tmp/harpy-hde-build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -74,6 +78,7 @@ jobs:
               QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software HARPY_HDE_SMOKE_TEST=1 /usr/bin/harpy-hde
               sh -n /workspace/config/hooks/live/0100-harpy-core-setup.hook.chroot
               sh -n /workspace/config/includes.chroot/usr/bin/antspy
+              sh -n /workspace/config/includes.chroot/usr/bin/winbridge
               sh -n /workspace/config/hooks/live/0200-harpy-installer-setup.hook.chroot
               sh -n /workspace/config/hooks/live/0300-harpy-hde-build.hook.chroot
               mkdir -p /tmp/harpy-live-source
