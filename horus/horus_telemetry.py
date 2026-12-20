@@ -290,6 +290,81 @@ def correlate_auth_suricata(events, *, window_seconds=900, auth_threshold=3):
             "limitations": ["Correlação por IP e proximidade temporal não prova causalidade nem comprometimento.",
                             "Somente timestamps explicitamente observados e alertas Suricata estruturados são aceitos."]}
 
+
+def correlate_multi_host_auth(events, *, window_seconds=1800, host_threshold=2, event_threshold=5):
+    """Identify auth-failure campaigns observed on multiple explicitly named hosts."""
+    if not isinstance(events, list):
+        raise ValueError("events deve ser uma lista.")
+    if not isinstance(window_seconds, int) or isinstance(window_seconds, bool) or not 1 <= window_seconds <= 86400:
+        raise ValueError("window_seconds deve ficar entre 1 e 86400.")
+    if not isinstance(host_threshold, int) or isinstance(host_threshold, bool) or not 2 <= host_threshold <= 50:
+        raise ValueError("host_threshold deve ficar entre 2 e 50.")
+    if not isinstance(event_threshold, int) or isinstance(event_threshold, bool) or not host_threshold <= event_threshold <= 500:
+        raise ValueError("event_threshold deve ficar entre host_threshold e 500.")
+    import ipaddress
+    by_ip = {}
+    for index, event in enumerate(events[:MAX_EVENTS]):
+        if not isinstance(event, dict) or event.get("source") != "auth" or event.get("timestamp_observed") is not True:
+            continue
+        timestamp = _parse_event_time(event.get("timestamp"))
+        if timestamp is None:
+            continue
+        message = str(event.get("message", ""))
+        if not any(pattern.search(message) for pattern in AUTH_FAILURE_PATTERNS):
+            continue
+        match = SOURCE_IP_PATTERN.search(message)
+        if not match:
+            continue
+        try:
+            ip = str(ipaddress.ip_address(match.group(1)))
+        except ValueError:
+            continue
+        raw_context = event.get("context")
+        host = _safe_context_value(raw_context.get("host")) if isinstance(raw_context, dict) else None
+        if not host:
+            continue
+        by_ip.setdefault(ip, []).append((timestamp, host, f"E{index + 1:04d}"))
+    findings = []
+    for ip, records in sorted(by_ip.items()):
+        records.sort(key=lambda item: (item[0], item[1], item[2]))
+        best = []
+        left = 0
+        for right, (end, _, _) in enumerate(records):
+            while records[left][0] < end - timedelta(seconds=window_seconds):
+                left += 1
+            candidate = records[left:right + 1]
+            hosts = {item[1] for item in candidate}
+            if len(candidate) >= event_threshold and len(hosts) >= host_threshold:
+                if (len(hosts), len(candidate)) > (len({item[1] for item in best}), len(best)):
+                    best = candidate
+        if not best:
+            continue
+        hosts = sorted({item[1] for item in best})
+        findings.append({
+            "rule_id": "HORUS-MHOST-AUTH-001",
+            "title": "Falhas de autenticação da mesma origem observadas em múltiplos hosts",
+            "severity": "high" if len(hosts) >= 5 else "medium",
+            "confidence": 70,
+            "source_ip": ip,
+            "host_count": len(hosts),
+            "observed_hosts": hosts[:50],
+            "event_count": len(best),
+            "window_start": best[0][0].isoformat(),
+            "window_end": best[-1][0].isoformat(),
+            "window_seconds": window_seconds,
+            "evidence_refs": sorted({item[2] for item in best}),
+            "rationale": "A mesma origem apresentou falhas de autenticação em múltiplos hosts dentro da janela observada.",
+            "interpretation": "Indício de campanha de autenticação distribuída; não demonstra movimento lateral, comprometimento ou autoria.",
+            "human_review_required": True,
+            "execution_authorized": False,
+        })
+    return {"engine": "horus_multi_host_auth_correlator", "finding_count": len(findings),
+            "findings": findings, "execution_authorized": False,
+            "limitations": ["Hosts sem contexto explícito são ignorados; não são inferidos.",
+                            "Correlação por IP e tempo não prova movimento lateral nem causalidade.",
+                            "Somente eventos auth com timestamp observado e fuso explícito são usados."]}
+
+
 def collect_local_telemetry(*,source="all",limit=200):
     if source not in {"all","journal","auth","suricata"}: raise ValueError("Fonte inválida.")
     if not isinstance(limit,int) or isinstance(limit,bool) or not 1<=limit<=MAX_EVENTS: raise ValueError(f"limit deve ficar entre 1 e {MAX_EVENTS}.")
@@ -299,7 +374,7 @@ def collect_local_telemetry(*,source="all",limit=200):
         records,error=collectors[name](limit); events.extend(records)
         if error: warnings.append({"source":name,"error":error})
     events=events[-MAX_EVENTS:]
-    correlations={"authentication":correlate_auth_failures(events),"cross_source":correlate_auth_suricata(events)}
+    correlations={"authentication":correlate_auth_failures(events),"cross_source":correlate_auth_suricata(events),"multi_host_auth":correlate_multi_host_auth(events)}
     try:
         from horus_incidents import build_incidents, IncidentStore
     except ModuleNotFoundError:
