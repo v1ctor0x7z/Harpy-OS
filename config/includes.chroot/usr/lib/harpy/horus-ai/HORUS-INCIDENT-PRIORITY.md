@@ -25,3 +25,6 @@ O HORÚS não deduz o ativo a partir do IP de origem, não converte observaçõe
 O armazenamento mantém uma tabela append-only de observações distintas, vinculadas ao incidente e deduplicadas por hash do conteúdo observado. Somente achados com regra, IP de origem e timestamp explícito com fuso são elegíveis; o host é incluído na assinatura apenas quando observado diretamente. A API `IncidentStore.recurrence()` agrupa assinaturas idênticas (regra + IP + host observado), conta timestamps distintos dentro da janela configurada e limita a leitura a 2.000 observações e a saída a 200 grupos.
 
 A recorrência descreve repetição de um padrão de detecção, não prova que seja o mesmo ataque, comprometimento, causalidade ou autoria. Horários de ingestão, `first_seen` e `last_seen` não são usados como horários de evento. Achados sem timestamp timezone-aware são excluídos. Resultados exigem revisão humana e nunca autorizam execução.
+
+
+**Retenção e limites operacionais:** o banco mantém no máximo 10.000 observações, descartando as mais antigas por horário de registro quando o limite é excedido. Cada consulta examina no máximo 2.000 observações recentes e informa truncamento quando há mais dados. Essa retenção é limitada e rotativa; portanto, não deve ser descrita como arquivo imutável ou histórico completo. A auditoria de transições de status permanece separada.
