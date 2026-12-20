@@ -89,13 +89,13 @@ jobs:
         run: |
           set -Eeuo pipefail
           install -m 0644 build-input/debian-amd64.config source/.config
-          make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 olddefconfig
+          make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 olddefconfig
           install -D -m 0644 source/.config build-output/harpy-native-amd64.config
           install -D -m 0644 build-input/debian-amd64.config build-output/debian-amd64.config
           bash scripts/harpy-kernel-config-diff.sh \
             build-output/debian-amd64.config \
             build-output/harpy-native-amd64.config | tee build-output/config-diff.txt
-          make -s -C source ARCH=x86_64 kernelrelease | tee build-output/kernel-release.txt
+          make -s -C source ARCH=x86_64 CC=gcc-14 HOSTCC=gcc-14 kernelrelease | tee build-output/kernel-release.txt
           cp toolchain-packages.txt build-output/
           cp source-verification.txt build-output/
 
@@ -103,7 +103,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 \
+          make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 \
             LOCALVERSION=-harpy-exp1 -j2 bzImage modules
           install -D -m 0644 source/arch/x86/boot/bzImage build-output/bzImage
           install -D -m 0644 source/System.map build-output/System.map
