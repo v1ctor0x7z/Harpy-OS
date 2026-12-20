@@ -6,20 +6,34 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "horus"))
 
-from horus_hive import AgentRegistry, AgentSpec, HivePlanner, default_registry
+from horus_hive import (
+    AgentRegistry, AgentRequest, AgentResult, AgentRuntime, AgentSpec,
+    HivePlanner, default_registry,
+)
 
 
-class HiveFoundationTests(unittest.TestCase):
-    def test_registry_has_implemented_and_planned_agents(self):
-        registry = default_registry()
-        self.assertEqual(len(registry.available()), 3)
+class HivePhaseTwoTests(unittest.TestCase):
+    def test_registry_binds_existing_specialists_and_future_catalog(self):
+        registry = default_registry(lambda system, user: "analysis")
+        self.assertEqual(len(registry.available()), 5)
+        self.assertEqual(
+            {a.agent_id for a in registry.available()},
+            {"soc_triage", "soc_evidence", "soc_response",
+             "soc_telemetry", "hardware_profile"},
+        )
         self.assertEqual(registry.get("mirror").status, "planned")
         self.assertFalse(registry.get("mirror").enabled)
-        self.assertGreaterEqual(len(registry.all()), 20)
 
     def test_duplicate_agent_is_rejected(self):
         agent = AgentSpec("test_agent", "Test", "Test agent", (), ())
         registry = AgentRegistry([agent])
+        with self.assertRaises(ValueError):
+            registry.register(agent)
+
+    def test_enabled_agent_requires_handler(self):
+        registry = AgentRegistry()
+        agent = AgentSpec("enabled_agent", "Enabled", "Test", (), (),
+                          status="implemented", enabled=True)
         with self.assertRaises(ValueError):
             registry.register(agent)
 
@@ -28,36 +42,121 @@ class HiveFoundationTests(unittest.TestCase):
             AgentSpec("future_agent", "Future", "Not built", (), (),
                       status="planned", enabled=True)
 
-    def test_soc_request_selects_existing_specialists(self):
-        result = HivePlanner().plan("Investigue este incidente de segurança e os logs")
+    def test_soc_request_selects_existing_analyst_roles(self):
+        registry = default_registry(lambda system, user: "analysis")
+        result = HivePlanner(registry).plan(
+            "Investigue este incidente de segurança e os logs"
+        )
         self.assertEqual(result["request_class"], "defensive_soc")
         self.assertEqual(
             {a["agent_id"] for a in result["selected_agents"]},
             {"soc_triage", "soc_evidence", "soc_response"},
         )
+        self.assertEqual(result["schedule"], "sequential")
         self.assertFalse(result["execution_started"])
 
+    def test_optional_local_collectors_are_opt_in(self):
+        registry = default_registry(lambda system, user: "analysis")
+        default = HivePlanner(registry).plan("analise a segurança da rede")
+        self.assertNotIn("soc_telemetry", {a["agent_id"] for a in default["selected_agents"]})
+        self.assertNotIn("hardware_profile", {a["agent_id"] for a in default["selected_agents"]})
+        explicit = HivePlanner(registry).plan(
+            "analise a segurança da rede",
+            include_telemetry=True, include_hardware=True,
+        )
+        selected = {a["agent_id"] for a in explicit["selected_agents"]}
+        self.assertIn("soc_telemetry", selected)
+        self.assertIn("hardware_profile", selected)
+
     def test_general_chat_does_not_force_soc_agents(self):
-        result = HivePlanner().plan("Explique como funciona a fotossíntese")
+        registry = default_registry(lambda system, user: "analysis")
+        result = HivePlanner(registry).plan("Explique como funciona a fotossíntese")
         self.assertEqual(result["request_class"], "general_conversation")
         self.assertEqual(result["selected_agents"], [])
 
     def test_planned_agents_are_never_selected(self):
-        result = HivePlanner().plan("Analise a infraestrutura e os riscos de segurança")
+        registry = default_registry(lambda system, user: "analysis")
+        result = HivePlanner(registry).plan(
+            "Analise a infraestrutura e os riscos de segurança"
+        )
         selected = {a["agent_id"] for a in result["selected_agents"]}
         self.assertNotIn("mirror", selected)
         self.assertNotIn("oracle", selected)
         self.assertIn("mirror", result["unavailable_agents"])
 
+    def test_agent_request_bounds_and_protocol_version(self):
+        with self.assertRaises(ValueError):
+            AgentRequest(" ")
+        with self.assertRaises(ValueError):
+            AgentRequest("analisar", evidence="x" * 20001)
+        with self.assertRaises(ValueError):
+            AgentRequest("analisar", protocol_version="99")
+        self.assertTrue(AgentRequest("analisar").request_id)
+
+    def test_runtime_executes_selected_agents_sequentially(self):
+        order = []
+        registry = AgentRegistry()
+        for agent_id in ("first_agent", "second_agent"):
+            registry.register(
+                AgentSpec(agent_id, agent_id, "test", (), (),
+                          status="implemented", enabled=True),
+                lambda request, name=agent_id: order.append(name) or {"name": name},
+            )
+        plan = {
+            "protocol_version": "1.0",
+            "selected_agents": [{"agent_id": "first_agent"}, {"agent_id": "second_agent"}],
+        }
+        result = AgentRuntime(registry).execute(AgentRequest("test"), plan)
+        self.assertEqual(order, ["first_agent", "second_agent"])
+        self.assertEqual(result["completed_agents"], ["first_agent", "second_agent"])
+        self.assertEqual(result["schedule"], "sequential")
+        self.assertFalse(result["execution_authorized"])
+
+    def test_runtime_isolates_agent_failure(self):
+        registry = AgentRegistry()
+        registry.register(
+            AgentSpec("failing_agent", "Fail", "test", (), (),
+                      status="implemented", enabled=True),
+            lambda request: (_ for _ in ()).throw(RuntimeError("controlled failure")),
+        )
+        registry.register(
+            AgentSpec("healthy_agent", "Healthy", "test", (), (),
+                      status="implemented", enabled=True),
+            lambda request: {"ok": True},
+        )
+        plan = {"protocol_version": "1.0",
+                "selected_agents": [{"agent_id": "failing_agent"},
+                                    {"agent_id": "healthy_agent"}]}
+        result = AgentRuntime(registry).execute(AgentRequest("test"), plan)
+        self.assertEqual(result["failed_agents"], ["failing_agent"])
+        self.assertEqual(result["completed_agents"], ["healthy_agent"])
+
+    def test_runtime_rejects_disabled_agents(self):
+        registry = AgentRegistry([
+            AgentSpec("planned_agent", "Planned", "test", (), (),
+                      status="planned", enabled=False)
+        ])
+        plan = {"protocol_version": "1.0",
+                "selected_agents": [{"agent_id": "planned_agent"}]}
+        with self.assertRaises(PermissionError):
+            AgentRuntime(registry).execute(AgentRequest("test"), plan)
+
+    def test_result_cannot_claim_execution_authority(self):
+        with self.assertRaises(ValueError):
+            AgentResult("agent", "request", "completed", {}, execution_authorized=True)
+
     def test_empty_and_oversized_requests_fail(self):
+        registry = default_registry(lambda system, user: "analysis")
+        planner = HivePlanner(registry)
         with self.assertRaises(ValueError):
-            HivePlanner().plan(" ")
+            planner.plan(" ")
         with self.assertRaises(ValueError):
-            HivePlanner().plan("x" * 20001)
+            planner.plan("x" * 20001)
 
     def test_agent_metadata_limits(self):
         with self.assertRaises(ValueError):
-            AgentSpec("too_many", "Too many", "Test", tuple(str(i) for i in range(17)), ())
+            AgentSpec("too_many", "Too many", "Test",
+                      tuple(str(i) for i in range(17)), ())
 
 
 if __name__ == "__main__":
