@@ -90,4 +90,20 @@ class TelemetryTests(unittest.TestCase):
   events=[{"source":"auth","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,"message":"Failed password from not-an-ip"} for _ in range(8)]
   self.assertEqual(telemetry.correlate_auth_failures(events)["finding_count"],0)
 
+ def test_collection_aggregates_and_persists_incidents_without_authorizing_actions(self):
+  import horus.horus_incidents as incident_module
+  auth_events=[{"source":"auth","timestamp":f"2026-12-20T12:0{i}:00Z","timestamp_observed":True,"message":f"Failed password for invalid user admin from 198.51.100.77 port 22"} for i in range(5)]
+  alert={"source":"suricata","timestamp":"2026-12-20T12:04:30Z","timestamp_observed":True,"message":json.dumps({"event_type":"alert","src_ip":"198.51.100.77","alert":{"signature":"ET SCAN test"}})}
+  with patch.object(telemetry,"_journal",return_value=([],None)), patch.object(telemetry,"_auth",return_value=(auth_events,None)), patch.object(telemetry,"_suricata",return_value=([alert],None)), patch.object(incident_module,"IncidentStore") as store_class:
+   store_class.return_value.ingest.return_value={"ingested":1,"execution_authorized":False}
+   result=telemetry.collect_local_telemetry(source="all",limit=50)
+  self.assertEqual(result["incidents"]["incident_count"],1)
+  self.assertTrue(result["incident_persistence"]["enabled"])
+  self.assertEqual(result["incident_persistence"]["ingested"],1)
+  stored=store_class.return_value.ingest.call_args.args[0]
+  self.assertEqual(len(stored),1)
+  self.assertTrue(stored[0]["human_review_required"])
+  self.assertFalse(stored[0]["execution_authorized"])
+  self.assertFalse(result["execution_authorized"])
+
 if __name__=="__main__": unittest.main()
