@@ -701,6 +701,43 @@ def incidents_show_command(incident_id: str, *, timeline_limit: int = 200) -> in
         print(f"Erro ao consultar incidente HORÚS: {exc}", file=sys.stderr)
         return 2
 
+def incidents_overview_command(*, limit: int = 100, recurrence_limit: int = 50) -> int:
+    """Summarize stored incident state and recurrence without collecting or mutating data."""
+    try:
+        from horus_incidents import IncidentStore
+        store = IncidentStore()
+        listed = store.list_incidents(limit=limit)
+        recurring = store.recurrence(limit=recurrence_limit)
+        incidents = listed.get("incidents", [])
+        if not isinstance(incidents, list):
+            raise ValueError("Formato de incidentes armazenados inválido.")
+        status_counts = {}
+        severity_counts = {}
+        for incident in incidents:
+            if not isinstance(incident, dict):
+                continue
+            status = incident.get("status")
+            severity = incident.get("severity")
+            if isinstance(status, str):
+                status_counts[status] = status_counts.get(status, 0) + 1
+            if isinstance(severity, str):
+                severity_counts[severity] = severity_counts.get(severity, 0) + 1
+        result = {
+            "overview": {"incidents_returned": len(incidents),
+                         "incident_list_may_be_truncated": len(incidents) == limit,
+                         "status_counts": status_counts,
+                         "severity_counts": severity_counts},
+            "recurrence": recurring,
+            "data_scope": "Somente incidentes persistidos; nenhuma coleta nova foi iniciada.",
+            "human_review_required": True,
+            "execution_authorized": False,
+        }
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    except (RuntimeError, ValueError, OSError, sqlite3.Error, ImportError, TypeError) as exc:
+        print(f"Erro ao gerar visão SOC HORÚS: {exc}", file=sys.stderr)
+        return 2
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="horus",
@@ -753,6 +790,7 @@ def main() -> int:
     incidents_show = incidents_sub.add_parser("show", help="mostrar incidente e linha do tempo")
     incidents_show.add_argument("incident_id")
     incidents_show.add_argument("--timeline-limit", type=int, default=200)
+    incidents_sub.add_parser("overview", help="resumir incidentes persistidos e recorrência")
     sub.add_parser("soc", help="mostrar o fluxo de trabalho SOC e limites de segurança")
     sub.add_parser("chat", help="abrir uma sessão interativa com HORÚS")
     hardware = sub.add_parser("hardware", help="detectar hardware e recomendar perfil de modelo local")
@@ -808,6 +846,8 @@ def main() -> int:
         return incidents_list_command(status=args.status, limit=args.limit)
     if args.command == "incidents" and args.incidents_action == "show":
         return incidents_show_command(args.incident_id, timeline_limit=args.timeline_limit)
+    if args.command == "incidents" and args.incidents_action == "overview":
+        return incidents_overview_command()
     if args.command == "soc":
         print("Fluxo HORÚS SOC: coletar evidência -> preservar original/hash -> analisar -> validar hipótese -> propor resposta -> aprovação humana.")
         print("HORÚS não executa comandos, não altera firewall, não isola hosts e não apaga/quarentena arquivos.")
