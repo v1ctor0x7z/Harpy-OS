@@ -99,6 +99,7 @@ def load_config() -> dict:
         "base_url": "",
         "allow_cloud": False,
         "timeout_seconds": 90,
+        "role_models": {},
     }
     path = Path(os.environ.get("HORUS_CONFIG_PATH", USER_CONFIG if USER_CONFIG.exists() else DEFAULT_CONFIG))
     if not path.is_file():
@@ -109,9 +110,16 @@ def load_config() -> dict:
     except (OSError, ValueError) as exc:
         raise RuntimeError(f"Não foi possível ler a configuração HORÚS ({path}): {exc}") from exc
     section = data.get("model", data)
-    for key in config:
+    for key in ("provider", "model", "base_url", "allow_cloud", "timeout_seconds"):
         if key in section:
             config[key] = section[key]
+    role_models = data.get("models", {})
+    if not isinstance(role_models, dict):
+        raise RuntimeError("[models] deve ser uma tabela TOML.")
+    allowed_roles = {"triage", "evidence", "response", "synthesis", "forensics"}
+    if set(role_models) - allowed_roles or any(not isinstance(value, dict) for value in role_models.values()):
+        raise RuntimeError("Configuração de modelos por especialista inválida.")
+    config["role_models"] = role_models
     return config
 
 def provider_endpoint(config: dict) -> str:
@@ -159,6 +167,29 @@ def extract_openai_text(data: dict) -> str:
         return "\n".join(parts)
     raise RuntimeError("A API OpenAI não retornou texto reconhecível.")
 
+def build_model_router(config: dict):
+    """Build optional per-specialist routes without escalating global cloud consent."""
+    role_models = config.get("role_models") or {}
+    default_call = lambda system, user: query_model(config, user, system_prompt=system)
+    if not role_models:
+        return default_call
+    routes = {"default": default_call}
+    for role, override in role_models.items():
+        if role not in {"triage", "evidence", "response", "synthesis", "forensics"} or not isinstance(override, dict):
+            raise RuntimeError("Rota de modelo HORÚS inválida.")
+        merged = dict(config)
+        merged.update(override)
+        merged["allow_cloud"] = bool(config.get("allow_cloud")) and bool(
+            override.get("allow_cloud", config.get("allow_cloud"))
+        )
+        routes[role] = lambda system, user, cfg=merged: query_model(
+            cfg, user, system_prompt=system
+        )
+    return routes
+
+
+
+
 def query_model(config: dict, user_text: str, *, system_prompt: str | None = None) -> str:
     # Redact common secrets from both file evidence and interactive chat.
     user_text = redact_secrets(user_text)
@@ -172,8 +203,8 @@ def query_model(config: dict, user_text: str, *, system_prompt: str | None = Non
     if not model or model.upper() in {"CHANGE_ME", "TODO"}:
         raise RuntimeError("Nome do modelo não configurado. Use 'horus configure'.")
     timeout = int(config.get("timeout_seconds", 90))
-    if not 10 <= timeout <= 300:
-        raise RuntimeError("timeout_seconds deve estar entre 10 e 300.")
+    if not 10 <= timeout <= 120:
+        raise RuntimeError("timeout_seconds deve estar entre 10 e 120.")
     endpoint = provider_endpoint(config)
     key_env = spec["key_env"]
     api_key = os.environ.get(key_env, "") if key_env else ""
@@ -535,12 +566,10 @@ def ask_command(text: str) -> int:
         config = load_config()
         from horus_hive import AgentRequest, AgentRuntime, HivePlanner, default_registry
         from horus_agents import AnalystCouncil
-        model_call = lambda system, user: query_model(
-            config, user, system_prompt=system
-        )
+        model_call = build_model_router(config)
         registry = default_registry(model_call)
         plan = HivePlanner(registry).plan(text)
-        if plan["request_class"] == "defensive_soc":
+        if plan["request_class"] in {"defensive_soc", "digital_forensics"}:
             request = AgentRequest(objective=text, evidence=text)
             reviewer = AnalystCouncil(model_call)
             result = AgentRuntime(registry).execute(
@@ -549,8 +578,11 @@ def ask_command(text: str) -> int:
             lines = ["HORÚS — análise coletiva HIVE (paralelo + síntese crítica)"]
             for item in result["results"]:
                 if item["status"] == "completed":
-                    analysis = item["output"].get("analysis", "")
-                    lines.extend(["", "## " + item["agent_id"], str(analysis)])
+                    output = item["output"]
+                    rendered = (json.dumps(output, ensure_ascii=False, indent=2)
+                                if item["agent_id"] == "digital_forensics"
+                                else str(output.get("analysis", "")))
+                    lines.extend(["", "## " + item["agent_id"], rendered])
                 else:
                     lines.extend(["", "## " + item["agent_id"],
                                   "Análise indisponível: " + str(item.get("error", item["status"]))])
@@ -574,7 +606,7 @@ def council_command(path_text: str) -> int:
         from horus_agents import AnalystCouncil
         config = load_config()
         evidence = read_evidence(path_text)
-        council = AnalystCouncil(lambda system, user: query_model(config, user, system_prompt=system))
+        council = AnalystCouncil(build_model_router(config))
         result = council.analyze(evidence)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
@@ -606,9 +638,7 @@ def hive_run_command(objective: str, evidence_path: str, *,
         from horus_agents import AnalystCouncil
         evidence = read_evidence(evidence_path)
         config = load_config()
-        model_call = lambda system, user: query_model(
-            config, user, system_prompt=system
-        )
+        model_call = build_model_router(config)
         registry = default_registry(model_call)
         planner = HivePlanner(registry)
         plan = planner.plan(

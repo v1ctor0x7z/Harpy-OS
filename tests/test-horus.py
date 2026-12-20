@@ -48,6 +48,16 @@ class HorusTests(unittest.TestCase):
                   "role_models": {}}
         self.assertTrue(callable(horus.build_model_router(config)))
 
+    def test_build_model_router_accepts_digital_forensics_route(self):
+        config = {"provider": "ollama", "model": "local", "allow_cloud": False,
+                  "role_models": {"forensics": {"provider": "ollama", "model": "forensic-local"}}}
+        router = horus.build_model_router(config)
+        self.assertIn("forensics", router)
+        with patch.object(horus, "query_model", side_effect=lambda cfg, user, system_prompt=None: cfg):
+            routed = router["forensics"]("system", "evidence")
+        self.assertEqual(routed["model"], "forensic-local")
+        self.assertFalse(routed["allow_cloud"])
+
     def test_build_model_router_does_not_escalate_cloud_consent(self):
         config = {"provider": "ollama", "model": "local", "allow_cloud": False,
                   "role_models": {"triage": {"provider": "openai", "model": "remote",
@@ -166,6 +176,30 @@ class HorusTests(unittest.TestCase):
                     self.assertEqual(horus.ask_command("Olá"), 0)
         query.assert_called_once_with({"provider": "ollama"}, "Olá")
         output.assert_called_once_with("Olá, sou HORÚS.")
+
+    def test_ask_command_routes_digital_forensics_through_hive(self):
+        report = {"summary": "Forensic review completed.",
+            "findings": [{"statement": "Authentication failure recorded.",
+                          "source_refs": ["E001"], "significance": "low"}],
+            "hypotheses": [], "evidence_gaps": [], "alternative_explanations": [],
+            "confidence": "low", "human_review_required": True}
+        traceable = {"observed_facts": [{"statement": "An event is present.",
+            "evidence_refs": ["E001"]}], "hypotheses": [], "inferences": [],
+            "agreements": [], "disagreements": [], "evidence_gaps": [],
+            "confidence": "low", "rationale": "Only one source line was supplied.",
+            "human_review_required": True}
+        base = {"agreements": [], "disagreements": [], "evidence_gaps": [],
+            "confidence": "low", "rationale": "base", "human_review_required": True}
+        responses = ["Triage", "Evidence", "Response", json.dumps(report),
+                     json.dumps(base), json.dumps(traceable)]
+        with patch.object(horus, "load_config", return_value={"provider": "ollama", "model": "test"}):
+            with patch.object(horus, "query_model", side_effect=responses) as query:
+                with patch("builtins.print") as output:
+                    self.assertEqual(horus.ask_command("Faça perícia digital deste incidente"), 0)
+        self.assertEqual(query.call_count, 6)
+        rendered = output.call_args.args[0]
+        self.assertIn("digital_forensics", rendered)
+        self.assertIn("Forensic review completed.", rendered)
 
     def test_ask_command_routes_soc_chat_through_all_three_hive_roles(self):
         config = {"provider": "ollama", "model": "test-model"}

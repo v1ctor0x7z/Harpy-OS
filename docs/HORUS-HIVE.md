@@ -282,6 +282,33 @@ multi-model verification, statistical voting, semantic citation verifier,
 persistent evidence vault, VM test, hardware test, or ISO runtime validation
 is claimed by this phase.
 
+# Phase 8 — Digital Forensics AI
+
+Digital Forensics AI is an enabled, read-only HIVE specialist. It reviews only
+operator-supplied evidence text. It creates a deterministic evidence manifest
+with source-line IDs, per-line SHA-256 digests, an overall evidence digest,
+line numbers, timestamp extraction, and coarse event categories. Its model
+analysis returns source-referenced findings and hypotheses, evidence gaps,
+alternative explanations, and a confidence label. The event timeline is
+constructed deterministically from timestamps actually present in supplied
+lines; the model does not invent timeline timestamps.
+
+The specialist depends on SOC triage, evidence review, and response analysis.
+It has no shell, filesystem acquisition, network, telemetry collection,
+evidence-writing, or remediation capability. It does not mount disk images,
+parse raw disk formats, inspect memory dumps, extract browser databases, or
+replace Autopsy/Sleuth Kit. The manifest is a provenance aid, not proof of
+acquisition authenticity or a complete chain of custody. Source-reference
+validation is structural, not semantic. Human forensic review remains mandatory.
+
+Optional model routing uses [models.forensics]. It inherits the global
+cloud-consent ceiling. With no role override it uses the primary configured
+model. Evidence sent to a cloud provider remains subject to the existing
+explicit cloud opt-in and provider privacy/cost policies.
+
+Validation covers manifest hashing, bounds, timestamp ordering, invalid source
+references, mandatory human review, HIVE routing, and the no-execution invariant.
+
 # Phase 7 — security and reliability hardening
 
 Planner output is advisory. Agent IDs are checked against the registry; dependency,

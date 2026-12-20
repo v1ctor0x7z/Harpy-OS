@@ -116,7 +116,7 @@ def load_config() -> dict:
     role_models = data.get("models", {})
     if not isinstance(role_models, dict):
         raise RuntimeError("[models] deve ser uma tabela TOML.")
-    allowed_roles = {"triage", "evidence", "response", "synthesis"}
+    allowed_roles = {"triage", "evidence", "response", "synthesis", "forensics"}
     if set(role_models) - allowed_roles or any(not isinstance(value, dict) for value in role_models.values()):
         raise RuntimeError("Configuração de modelos por especialista inválida.")
     config["role_models"] = role_models
@@ -175,7 +175,7 @@ def build_model_router(config: dict):
         return default_call
     routes = {"default": default_call}
     for role, override in role_models.items():
-        if role not in {"triage", "evidence", "response", "synthesis"} or not isinstance(override, dict):
+        if role not in {"triage", "evidence", "response", "synthesis", "forensics"} or not isinstance(override, dict):
             raise RuntimeError("Rota de modelo HORÚS inválida.")
         merged = dict(config)
         merged.update(override)
@@ -569,7 +569,7 @@ def ask_command(text: str) -> int:
         model_call = build_model_router(config)
         registry = default_registry(model_call)
         plan = HivePlanner(registry).plan(text)
-        if plan["request_class"] == "defensive_soc":
+        if plan["request_class"] in {"defensive_soc", "digital_forensics"}:
             request = AgentRequest(objective=text, evidence=text)
             reviewer = AnalystCouncil(model_call)
             result = AgentRuntime(registry).execute(
@@ -578,8 +578,11 @@ def ask_command(text: str) -> int:
             lines = ["HORÚS — análise coletiva HIVE (paralelo + síntese crítica)"]
             for item in result["results"]:
                 if item["status"] == "completed":
-                    analysis = item["output"].get("analysis", "")
-                    lines.extend(["", "## " + item["agent_id"], str(analysis)])
+                    output = item["output"]
+                    rendered = (json.dumps(output, ensure_ascii=False, indent=2)
+                                if item["agent_id"] == "digital_forensics"
+                                else str(output.get("analysis", "")))
+                    lines.extend(["", "## " + item["agent_id"], rendered])
                 else:
                     lines.extend(["", "## " + item["agent_id"],
                                   "Análise indisponível: " + str(item.get("error", item["status"]))])

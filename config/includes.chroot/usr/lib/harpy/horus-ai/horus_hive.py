@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterable, Protocol
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait
+from threading import BoundedSemaphore
+import hashlib
 import json
 import re
 import uuid
@@ -19,6 +21,8 @@ MAX_MESSAGE_CHARS = 12_000
 MAX_MESSAGES_PER_RUN = 24
 MAX_SHARED_CONTEXT_BYTES = 50_000
 MAX_PARALLEL_AGENTS = 3
+MAX_AGENT_RUNTIME_SECONDS = 120
+_AGENT_SLOTS = BoundedSemaphore(MAX_PARALLEL_AGENTS)
 
 
 @dataclass(frozen=True)
@@ -235,6 +239,7 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
     from horus_agents import AnalystCouncil, ROLES
     from horus_telemetry import collect_local_telemetry
     from horus_hardware import hardware_report
+    from horus_forensics import DigitalForensicsAnalyst
 
     if model_call is None:
         def unavailable_model(_system: str, _user: str) -> str:
@@ -243,6 +248,7 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
 
     registry = AgentRegistry()
     council = AnalystCouncil(model_call)
+    forensic_analyst = DigitalForensicsAnalyst(model_call)
     for role in ROLES:
         spec = AgentSpec(
             "soc_" + role.name, "SOC " + role.name.title(), role.focus,
@@ -260,6 +266,20 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
                 request.evidence, role_name, context_messages=request.context_messages
             ),
         )
+
+    registry.register(
+        AgentSpec(
+            "digital_forensics", "Digital Forensics AI",
+            "Read-only analysis of operator-supplied forensic text, source provenance, and event timelines.",
+            ("evidence_integrity_review", "timeline_reconstruction",
+             "artifact_correlation", "forensic_hypothesis_review"),
+            ("forensic", "forensics", "forense", "perícia", "pericia",
+             "timeline", "linha do tempo", "cadeia de custódia", "hash"),
+            priority=30, depends_on=("soc_triage", "soc_evidence", "soc_response"),
+            status="implemented", enabled=True, execution_mode="analysis_only",
+        ),
+        lambda request: forensic_analyst.analyze(request.evidence, request.objective),
+    )
 
     registry.register(
         AgentSpec("soc_telemetry", "Local Telemetry", "Bounded local security-event collection.",
@@ -303,11 +323,19 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
     return registry
 
 
+FORENSIC_TERMS = (
+    "forensic", "forensics", "forense", "perícia", "pericia",
+    "linha do tempo", "cadeia de custódia", "cadeia de custodia",
+    "imagem forense", "artefato forense", "autopsy", "sleuth kit",
+)
+
 SOC_TERMS = (
-    "security", "soc", "alert", "incident", "log", "firewall", "network",
-    "server", "infraestrutura", "cibersegurança", "ciberseguranca",
-    "vulnerabilidade", "ameaça", "ameaca", "ataque", "evidência", "evidencia",
-    "suricata", "auth.log", "journald", "endpoint", "telemetria",
+    "security", "segurança", "seguranca", "soc", "alert", "alerts", "alerta",
+    "alertas", "incident", "incidents", "incidente", "incidentes", "log", "logs",
+    "firewall", "network", "server", "servers", "infraestrutura",
+    "cibersegurança", "ciberseguranca", "vulnerabilidade", "vulnerabilidades",
+    "ameaça", "ameaca", "ataque", "evidência", "evidencia", "evidências",
+    "evidencias", "suricata", "auth.log", "journald", "endpoint", "telemetria",
 )
 
 
@@ -326,12 +354,22 @@ class HivePlanner:
         if not isinstance(include_telemetry, bool) or not isinstance(include_hardware, bool):
             raise ValueError("Optional collection flags must be boolean")
         normalized = request.casefold()
-        is_soc = any(term in normalized for term in SOC_TERMS)
+        is_forensic = any(
+            re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", normalized)
+            for term in FORENSIC_TERMS
+        )
+        is_soc = is_forensic or any(
+            re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", normalized)
+            for term in SOC_TERMS
+        )
         selected: list[AgentSpec] = []
         if is_soc:
             selected.extend(a for a in self.registry.available()
                             if a.agent_id.startswith("soc_")
                             and a.agent_id != "soc_telemetry")
+        if is_forensic:
+            selected.extend(a for a in self.registry.available()
+                            if a.agent_id == "digital_forensics")
         if include_telemetry:
             selected.extend(a for a in self.registry.available()
                             if a.agent_id == "soc_telemetry")
@@ -341,8 +379,9 @@ class HivePlanner:
         selected = selected[:MAX_AGENTS_PER_PLAN]
         return {
             "protocol_version": "1.0",
-            "hive_version": "0.6.0-phase6",
-            "request_class": "defensive_soc" if is_soc else "general_conversation",
+            "hive_version": "0.7.0-phase7",
+            "request_class": "digital_forensics" if is_forensic else
+                             ("defensive_soc" if is_soc else "general_conversation"),
             "selected_agents": [asdict(agent) for agent in selected],
             "planned_agents": [a.agent_id for a in self.registry.all()
                                if a.status == "planned"],
@@ -360,11 +399,15 @@ class HivePlanner:
 class AgentRuntime:
     """Bounded parallel dispatcher using explicit dependency waves."""
 
-    def __init__(self, registry: AgentRegistry, max_workers: int = MAX_PARALLEL_AGENTS):
+    def __init__(self, registry: AgentRegistry, max_workers: int = MAX_PARALLEL_AGENTS,
+                 agent_timeout_seconds: float = MAX_AGENT_RUNTIME_SECONDS):
         if not isinstance(max_workers, int) or not 1 <= max_workers <= MAX_PARALLEL_AGENTS:
             raise ValueError(f"max_workers must be between 1 and {MAX_PARALLEL_AGENTS}")
+        if not isinstance(agent_timeout_seconds, (int, float)) or not 0 < agent_timeout_seconds <= MAX_AGENT_RUNTIME_SECONDS:
+            raise ValueError(f"agent_timeout_seconds must be between 0 and {MAX_AGENT_RUNTIME_SECONDS}")
         self.registry = registry
         self.max_workers = max_workers
+        self.agent_timeout_seconds = float(agent_timeout_seconds)
 
     def execute(self, request: AgentRequest, plan: dict, *, consensus_handler: Callable[[list[dict]], dict] | None = None) -> dict:
         if not isinstance(request, AgentRequest):
@@ -372,19 +415,34 @@ class AgentRuntime:
         if plan.get("protocol_version") != request.protocol_version:
             raise ValueError("Agent protocol version mismatch")
         selected = plan.get("selected_agents", [])
+        if not isinstance(selected, list) or any(not isinstance(item, dict) for item in selected):
+            raise ValueError("Invalid selected agent list")
         selected_ids = [item.get("agent_id") for item in selected]
-        if len(selected_ids) > MAX_AGENTS_PER_PLAN or len(set(selected_ids)) != len(selected_ids):
+        if (len(selected_ids) > MAX_AGENTS_PER_PLAN
+                or any(not isinstance(agent_id, str) for agent_id in selected_ids)
+                or len(set(selected_ids)) != len(selected_ids)):
             raise ValueError("Invalid selected agent list")
         specs = {}
         for item in selected:
-            agent_id = item.get("agent_id")
-            spec = self.registry.get(agent_id)
-            if not spec.enabled or spec.status != "implemented":
+            agent_id = item["agent_id"]
+            try:
+                spec = self.registry.get(agent_id)
+                handler = self.registry.handler(agent_id)
+            except KeyError as exc:
+                raise PermissionError(f"Unknown or unavailable agent: {agent_id}") from exc
+            if not spec.enabled or spec.status != "implemented" or not callable(handler):
                 raise PermissionError(f"Agent is not enabled: {agent_id}")
-            dependencies = tuple(item.get("depends_on", spec.depends_on))
+            # Plan JSON is advisory. Security metadata always comes from registry.
+            if spec.execution_mode != "analysis_only":
+                raise PermissionError(f"Execution mode is not permitted in HIVE: {agent_id}")
+            if agent_id == "soc_telemetry" and not request.include_telemetry:
+                raise PermissionError("Local telemetry requires explicit request opt-in")
+            if agent_id == "hardware_profile" and not request.include_hardware:
+                raise PermissionError("Hardware collection requires explicit request opt-in")
+            dependencies = tuple(spec.depends_on)
             if any(dep not in selected_ids for dep in dependencies):
                 raise ValueError(f"Missing dependency for {agent_id}")
-            specs[agent_id] = (spec, dependencies, int(item.get("priority", spec.priority)))
+            specs[agent_id] = (spec, dependencies, spec.priority)
         original_order = {agent_id: index for index, agent_id in enumerate(selected_ids)}
         bus = AgentMessageBus(request.request_id, selected_ids)
         results: dict[str, AgentResult] = {}
@@ -392,6 +450,9 @@ class AgentRuntime:
         pending = set(selected_ids)
 
         def invoke(agent_id: str) -> AgentResult:
+            if not _AGENT_SLOTS.acquire(blocking=False):
+                return AgentResult(agent_id, request.request_id, "failed", {},
+                                   error="Runtime capacity exhausted; retry after an active agent finishes.")
             try:
                 output = self.registry.handler(agent_id)(
                     replace(request, context_messages=bus.inbox(agent_id))
@@ -405,6 +466,8 @@ class AgentRuntime:
             except Exception as exc:
                 return AgentResult(agent_id, request.request_id, "failed", {},
                                    error=f"{type(exc).__name__}: {str(exc)[:500]}")
+            finally:
+                _AGENT_SLOTS.release()
 
         while pending:
             ready = [agent_id for agent_id in pending
@@ -427,11 +490,28 @@ class AgentRuntime:
                 pending.remove(agent_id)
             wave_results = {}
             if runnable:
-                with ThreadPoolExecutor(max_workers=len(runnable),
-                                        thread_name_prefix="horus-hive") as pool:
-                    futures = {pool.submit(invoke, agent_id): agent_id for agent_id in runnable}
-                    wave_results = {futures[future]: future.result()
-                                    for future in as_completed(futures)}
+                pool = ThreadPoolExecutor(max_workers=len(runnable),
+                                          thread_name_prefix="horus-hive")
+                futures = {pool.submit(invoke, agent_id): agent_id for agent_id in runnable}
+                done, unfinished = wait(futures, timeout=self.agent_timeout_seconds)
+                for future in done:
+                    agent_id = futures[future]
+                    try:
+                        wave_results[agent_id] = future.result()
+                    except Exception as exc:
+                        wave_results[agent_id] = AgentResult(
+                            agent_id, request.request_id, "failed", {},
+                            error=f"{type(exc).__name__}: {str(exc)[:500]}",
+                        )
+                for future in unfinished:
+                    agent_id = futures[future]
+                    future.cancel()
+                    wave_results[agent_id] = AgentResult(
+                        agent_id, request.request_id, "failed", {},
+                        error=f"TimeoutError: agent exceeded {self.agent_timeout_seconds:g}s execution deadline",
+                    )
+                # Running Python threads cannot be safely killed; global slots cap them.
+                pool.shutdown(wait=False, cancel_futures=True)
             for agent_id in runnable:
                 results[agent_id] = wave_results[agent_id]
                 pending.remove(agent_id)
@@ -457,6 +537,28 @@ class AgentRuntime:
 
         ordered_results = [results[agent_id] for agent_id in selected_ids]
         messages = [asdict(item) for item in bus.all_messages()]
+        audit_payload = {
+            "schema_version": "1.0",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "request_id": request.request_id,
+            "objective_sha256": hashlib.sha256(request.objective.encode("utf-8")).hexdigest(),
+            "evidence_sha256": hashlib.sha256(request.evidence.encode("utf-8")).hexdigest(),
+            "selected_agents": selected_ids,
+            "results": [{
+                "agent_id": result.agent_id, "status": result.status,
+                "output_sha256": hashlib.sha256(json.dumps(
+                    result.output, ensure_ascii=False, sort_keys=True, allow_nan=False
+                ).encode("utf-8")).hexdigest(),
+                "error_sha256": hashlib.sha256((result.error or "").encode("utf-8")).hexdigest(),
+            } for result in ordered_results],
+            "message_count": len(messages),
+        }
+        audit_record = {
+            **audit_payload,
+            "record_sha256": hashlib.sha256(json.dumps(
+                audit_payload, ensure_ascii=False, sort_keys=True, allow_nan=False
+            ).encode("utf-8")).hexdigest(),
+        }
         consensus = None
         consensus_error = None
         soc_analyses = [
@@ -473,7 +575,7 @@ class AgentRuntime:
                 consensus_error = f"{type(exc).__name__}: {str(exc)[:500]}"
         return {
             "protocol_version": request.protocol_version,
-            "hive_version": "0.6.0-phase6",
+            "hive_version": "0.7.0-phase7",
             "request_id": request.request_id,
             "schedule": "parallel_dependency_waves",
             "max_parallel_agents": self.max_workers,
@@ -486,6 +588,7 @@ class AgentRuntime:
             "message_count": len(messages),
             "messages": messages,
             "communication_errors": communication_errors,
+            "audit_record": audit_record,
             "consensus": consensus,
             "consensus_error": consensus_error,
             "results": [asdict(result) for result in ordered_results],

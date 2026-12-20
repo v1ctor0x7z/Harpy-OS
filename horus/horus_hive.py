@@ -239,6 +239,7 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
     from horus_agents import AnalystCouncil, ROLES
     from horus_telemetry import collect_local_telemetry
     from horus_hardware import hardware_report
+    from horus_forensics import DigitalForensicsAnalyst
 
     if model_call is None:
         def unavailable_model(_system: str, _user: str) -> str:
@@ -247,6 +248,7 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
 
     registry = AgentRegistry()
     council = AnalystCouncil(model_call)
+    forensic_analyst = DigitalForensicsAnalyst(model_call)
     for role in ROLES:
         spec = AgentSpec(
             "soc_" + role.name, "SOC " + role.name.title(), role.focus,
@@ -264,6 +266,20 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
                 request.evidence, role_name, context_messages=request.context_messages
             ),
         )
+
+    registry.register(
+        AgentSpec(
+            "digital_forensics", "Digital Forensics AI",
+            "Read-only analysis of operator-supplied forensic text, source provenance, and event timelines.",
+            ("evidence_integrity_review", "timeline_reconstruction",
+             "artifact_correlation", "forensic_hypothesis_review"),
+            ("forensic", "forensics", "forense", "perícia", "pericia",
+             "timeline", "linha do tempo", "cadeia de custódia", "hash"),
+            priority=30, depends_on=("soc_triage", "soc_evidence", "soc_response"),
+            status="implemented", enabled=True, execution_mode="analysis_only",
+        ),
+        lambda request: forensic_analyst.analyze(request.evidence, request.objective),
+    )
 
     registry.register(
         AgentSpec("soc_telemetry", "Local Telemetry", "Bounded local security-event collection.",
@@ -307,6 +323,12 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
     return registry
 
 
+FORENSIC_TERMS = (
+    "forensic", "forensics", "forense", "perícia", "pericia",
+    "linha do tempo", "cadeia de custódia", "cadeia de custodia",
+    "imagem forense", "artefato forense", "autopsy", "sleuth kit",
+)
+
 SOC_TERMS = (
     "security", "segurança", "seguranca", "soc", "alert", "alerts", "alerta",
     "alertas", "incident", "incidents", "incidente", "incidentes", "log", "logs",
@@ -332,7 +354,11 @@ class HivePlanner:
         if not isinstance(include_telemetry, bool) or not isinstance(include_hardware, bool):
             raise ValueError("Optional collection flags must be boolean")
         normalized = request.casefold()
-        is_soc = any(
+        is_forensic = any(
+            re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", normalized)
+            for term in FORENSIC_TERMS
+        )
+        is_soc = is_forensic or any(
             re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", normalized)
             for term in SOC_TERMS
         )
@@ -341,6 +367,9 @@ class HivePlanner:
             selected.extend(a for a in self.registry.available()
                             if a.agent_id.startswith("soc_")
                             and a.agent_id != "soc_telemetry")
+        if is_forensic:
+            selected.extend(a for a in self.registry.available()
+                            if a.agent_id == "digital_forensics")
         if include_telemetry:
             selected.extend(a for a in self.registry.available()
                             if a.agent_id == "soc_telemetry")
@@ -351,7 +380,8 @@ class HivePlanner:
         return {
             "protocol_version": "1.0",
             "hive_version": "0.7.0-phase7",
-            "request_class": "defensive_soc" if is_soc else "general_conversation",
+            "request_class": "digital_forensics" if is_forensic else
+                             ("defensive_soc" if is_soc else "general_conversation"),
             "selected_agents": [asdict(agent) for agent in selected],
             "planned_agents": [a.agent_id for a in self.registry.all()
                                if a.status == "planned"],

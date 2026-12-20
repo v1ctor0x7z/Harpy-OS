@@ -16,11 +16,11 @@ from horus_hive import (
 class HivePhaseTwoTests(unittest.TestCase):
     def test_registry_binds_existing_specialists_and_future_catalog(self):
         registry = default_registry(lambda system, user: "analysis")
-        self.assertEqual(len(registry.available()), 5)
+        self.assertEqual(len(registry.available()), 6)
         self.assertEqual(
             {a.agent_id for a in registry.available()},
             {"soc_triage", "soc_evidence", "soc_response",
-             "soc_telemetry", "hardware_profile"},
+             "soc_telemetry", "hardware_profile", "digital_forensics"},
         )
         self.assertEqual(registry.get("mirror").status, "planned")
         self.assertFalse(registry.get("mirror").enabled)
@@ -316,6 +316,41 @@ class HivePhaseTwoTests(unittest.TestCase):
         self.assertEqual(len(result["completed_agents"]), 2)
         self.assertIsNone(result["consensus"])
         self.assertIn("review unavailable", result["consensus_error"])
+
+    def test_forensic_requests_route_to_digital_forensics_after_triage(self):
+        registry = default_registry(lambda system, user: json.dumps({
+            "summary": "reviewed", "findings": [], "hypotheses": [],
+            "evidence_gaps": [], "alternative_explanations": [],
+            "confidence": "low", "human_review_required": True,
+        }))
+        plan = HivePlanner(registry).plan("Faça uma perícia digital e reconstrua a linha do tempo")
+        selected = [item["agent_id"] for item in plan["selected_agents"]]
+        self.assertIn("digital_forensics", selected)
+        self.assertIn("soc_triage", selected)
+        self.assertEqual(registry.get("digital_forensics").depends_on,
+                         ("soc_triage", "soc_evidence", "soc_response"))
+        self.assertEqual(plan["request_class"], "digital_forensics")
+
+    def test_forensic_runtime_returns_provenance_and_no_execution_authority(self):
+        report = {"summary": "Dois eventos observados.", "findings": [
+            {"statement": "Falha de autenticação registrada.", "source_refs": ["E001"],
+             "significance": "moderate"}],
+            "hypotheses": [], "evidence_gaps": ["Fuso horário da fonte ausente."],
+            "alternative_explanations": ["Erro legítimo de senha."],
+            "confidence": "moderate", "human_review_required": True}
+        registry = default_registry(lambda system, user: json.dumps(report))
+        plan = HivePlanner(registry).plan("investigue a perícia digital")
+        result = AgentRuntime(registry).execute(
+            AgentRequest("investigue a perícia digital",
+                         evidence="2026-12-20T10:00:00Z sshd Failed password for user"),
+            plan,
+        )
+        forensic = next(item for item in result["results"]
+                        if item["agent_id"] == "digital_forensics")
+        self.assertEqual(forensic["status"], "completed")
+        self.assertFalse(forensic["execution_authorized"])
+        self.assertEqual(forensic["output"]["findings"][0]["source_refs"], ["E001"])
+        self.assertEqual(forensic["output"]["timeline"][0]["source_ref"], "E001")
 
     def test_runtime_ignores_untrusted_plan_dependency_and_priority_metadata(self):
         registry = default_registry(lambda system, user: "analysis")
