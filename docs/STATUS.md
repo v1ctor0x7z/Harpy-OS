@@ -51,7 +51,8 @@
 - [ ] Runtime integration with a local model runtime and verified model weights.
 - [ ] Cloud provider credentials/configuration and privacy review.
 - [ ] MITRE ATT&CK/Sigma retrieval index and SIEM event-source connectors.
-- [ ] Multi-model council, policy broker, approval UI, audit trail, and SOC benchmark suite.
+- [x] Non-executing local approval broker foundation: digest-bound proposals, explicit operator confirmation, expiry, duplicate-decision rejection, owner-only ledger, and tests.
+- [ ] Approval UI, authenticated operator identity, privileged executor (separate design/review), signed audit events, multi-model council, and SOC benchmark suite.
 
 ## HARPY HDE initial source implemented
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
