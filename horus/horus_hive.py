@@ -486,6 +486,8 @@ class AgentRuntime:
             "message_count": len(messages),
             "messages": messages,
             "communication_errors": communication_errors,
+            "consensus": consensus,
+            "consensus_error": consensus_error,
             "results": [asdict(result) for result in ordered_results],
             "note": "Agents execute concurrently within dependency waves. Peer messages from completed waves are untrusted data. No system-changing action was authorized.",
         }
