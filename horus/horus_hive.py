@@ -131,52 +131,41 @@ class AgentRegistry:
 
 
 def default_registry(model_call: Callable[[str, str], str] | None = None) -> AgentRegistry:
-    """Build the registry and bind only existing, read-only implementations."""
-    agents: list[AgentSpec] = []
-    if model_call is not None:
-        from horus_agents import AnalystCouncil, ROLES
-        for role in ROLES:
-            agent_id = "soc_" + role.name
-            agents.append(AgentSpec(
-                agent_id, "SOC " + role.name.title(), role.focus,
-                ("severity_assessment", "evidence_review", "defensive_planning"),
-                ("security", "soc", "alert", "incident", "log", "evidence",
-                 "forensic", "investigation", "vulnerability", "threat",
-                 "firewall", "network", "server", "suricata", "endpoint"),
-                status="implemented", enabled=True,
-            ))
-        registry = AgentRegistry()
-        council = AnalystCouncil(model_call)
-        for spec, role in zip(agents, ROLES):
-            registry.register(
-                spec,
-                lambda request, role_name=role.name: council.analyze_role(
-                    request.evidence, role_name
-                ),
-            )
-    else:
-        # Metadata-only view is intentionally not executable.
-        agents = [
-            AgentSpec("soc_triage", "SOC Triage", "Incident classification.",
-                      ("severity_assessment",), ("security", "soc", "alert"),
-                      status="planned", enabled=False),
-            AgentSpec("soc_evidence", "SOC Evidence", "Evidence and timeline review.",
-                      ("evidence_review",), ("evidence", "log", "forensic"),
-                      status="planned", enabled=False),
-            AgentSpec("soc_response", "SOC Response", "Defensive planning.",
-                      ("defensive_planning",), ("response", "containment"),
-                      status="planned", enabled=False),
-        ]
-        registry = AgentRegistry(agents)
-
-    # Existing deterministic, read-only modules are integrated as specialists.
+    """Build the registry and bind existing read-only specialist implementations."""
+    from horus_agents import AnalystCouncil, ROLES
     from horus_telemetry import collect_local_telemetry
     from horus_hardware import hardware_report
+
+    if model_call is None:
+        def unavailable_model(_system: str, _user: str) -> str:
+            raise RuntimeError("Configure um provedor HORÚS antes de executar os analistas.")
+        model_call = unavailable_model
+
+    registry = AgentRegistry()
+    council = AnalystCouncil(model_call)
+    for role in ROLES:
+        spec = AgentSpec(
+            "soc_" + role.name, "SOC " + role.name.title(), role.focus,
+            ("severity_assessment", "evidence_review", "defensive_planning"),
+            ("security", "soc", "alert", "incident", "log", "evidence",
+             "forensic", "investigation", "vulnerability", "threat",
+             "firewall", "network", "server", "suricata", "endpoint"),
+            status="implemented", enabled=True,
+        )
+        registry.register(
+            spec,
+            lambda request, role_name=role.name: council.analyze_role(
+                request.evidence, role_name
+            ),
+        )
+
     registry.register(
         AgentSpec("soc_telemetry", "Local Telemetry", "Bounded local security-event collection.",
                   ("journal", "auth_logs", "suricata_eve"),
                   ("telemetry", "local_events"), status="implemented", enabled=True),
-        lambda request: collect_local_telemetry(source="all", limit=MAX_TELEMETRY_EVENTS_PER_RUN),
+        lambda request: collect_local_telemetry(
+            source="all", limit=MAX_TELEMETRY_EVENTS_PER_RUN
+        ),
     )
     registry.register(
         AgentSpec("hardware_profile", "Hardware Profile", "Read-only hardware and local model capability profile.",
@@ -184,6 +173,31 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
                   ("hardware", "model_profile"), status="implemented", enabled=True),
         lambda request: hardware_report(),
     )
+
+    planned = [
+        ("mirror", "MIRROR", "Infrastructure digital twin.", ("asset_graph", "dependency_analysis")),
+        ("oracle", "ORACLE", "Risk and scenario analysis.", ("risk_forecasting", "scenario_analysis")),
+        ("chronos", "CHRONOS", "Historical incident correlation.", ("incident_history",)),
+        ("sandbox", "SANDBOX", "Isolated change and scenario simulation.", ("simulation",)),
+        ("swarm", "SWARM", "Dynamic specialist team composition.", ("team_composition",)),
+        ("sentinel", "SENTINEL", "Continuous defensive telemetry analysis.", ("telemetry_analysis",)),
+        ("black_box", "BLACK BOX", "Decision and evidence audit trail.", ("audit_traceability",)),
+        ("genesis", "GENESIS", "Forensic reconstruction.", ("forensic_reconstruction",)),
+        ("atlas", "ATLAS", "Infrastructure relationship mapping.", ("dependency_mapping",)),
+        ("immune", "IMMUNE", "Baseline deviation analysis.", ("behavioral_baselines",)),
+        ("red_team", "RED TEAM", "Authorized defensive validation.", ("authorized_validation",)),
+        ("blue_team", "BLUE TEAM", "Defensive control assessment.", ("defense_assessment",)),
+        ("sovereign", "SOVEREIGN", "Local and institution-controlled operation.", ("sovereign_operation",)),
+        ("trust", "TRUST", "Provenance and trust evidence.", ("provenance",)),
+        ("nexus", "NEXUS", "Cross-module context integration.", ("context_fusion",)),
+        ("diplomat", "DIPLOMAT", "Controlled federated indicator exchange.", ("federated_sharing",)),
+        ("deception", "DECEPTION", "Defensive decoy environment analysis.", ("decoy_detection",)),
+        ("resilience", "RESILIENCE", "Continuity and recovery assessment.", ("resilience_analysis",)),
+        ("compliance", "COMPLIANCE", "Control and compliance evidence mapping.", ("compliance_mapping",)),
+    ]
+    for agent_id, name, description, capabilities in planned:
+        registry.register(AgentSpec(agent_id, name, description, capabilities, (),
+                                    status="planned", enabled=False))
     return registry
 
 
