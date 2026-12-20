@@ -130,6 +130,24 @@ class HivePhaseTwoTests(unittest.TestCase):
         self.assertCountEqual(result["completed_agents"], ["parallel_one", "parallel_two"])
         self.assertEqual(result["max_parallel_agents"], 2)
 
+    def test_failed_dependency_skips_dependent_agent(self):
+        registry = AgentRegistry()
+        registry.register(
+            AgentSpec("prerequisite", "Prerequisite", "test", (), (),
+                      status="implemented", enabled=True),
+            lambda request: (_ for _ in ()).throw(RuntimeError("failure")),
+        )
+        registry.register(
+            AgentSpec("dependent", "Dependent", "test", (), (),
+                      depends_on=("prerequisite",), status="implemented", enabled=True),
+            lambda request: {"must_not_run": True},
+        )
+        plan = {"protocol_version": "1.0", "selected_agents": [
+            {"agent_id": "prerequisite"}, {"agent_id": "dependent"}]}
+        result = AgentRuntime(registry).execute(AgentRequest("test"), plan)
+        self.assertEqual(result["failed_agents"], ["prerequisite"])
+        self.assertEqual(result["skipped_agents"], ["dependent"])
+
     def test_runtime_rejects_dependency_cycle(self):
         registry = AgentRegistry()
         for agent_id, dependency in (("cycle_one", "cycle_two"), ("cycle_two", "cycle_one")):
