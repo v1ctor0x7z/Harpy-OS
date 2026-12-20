@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Fixture-based tests for the read-only HARPY kernel doctor.
+set -Eeuo pipefail
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+DOCTOR="$ROOT/config/includes.chroot/usr/bin/harpy-kernel-doctor"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+mkdir -p "$TMP/sys/firmware/efi/efivars" "$TMP/sys/kernel/security" "$TMP/sys/module/module/parameters" "$TMP/boot" "$TMP/dev" "$TMP/proc/sys/kernel"
+printf '\001\000\000\000\001' > "$TMP/sys/firmware/efi/efivars/SecureBoot-test"
+printf '[integrity] confidentiality none\n' > "$TMP/sys/kernel/security/lockdown"
+printf 'Y\n' > "$TMP/sys/module/module/parameters/sig_enforce"
+printf '0\n' > "$TMP/proc/sys/kernel/modules_disabled"
+cat > "$TMP/boot/config-fixture-kernel" <<'EOF'
+CONFIG_MODULE_SIG=y
+CONFIG_MODULE_SIG_FORCE=y
+# CONFIG_SECURITY_LOCKDOWN_LSM is not set
+CONFIG_IMA=y
+CONFIG_IMA_APPRAISE=y
+CONFIG_BPF_UNPRIV_DEFAULT_OFF=y
+CONFIG_STACKPROTECTOR_STRONG=y
+CONFIG_FORTIFY_SOURCE=y
+EOF
+touch "$TMP/dev/tpmrm0"
+
+out="$(HARPY_KERNEL_ROOT="$TMP" HARPY_KERNEL_RELEASE=fixture-kernel "$DOCTOR")"
+grep -q 'Kernel release: fixture-kernel' <<<"$out"
+grep -q 'UEFI Secure Boot: enabled' <<<"$out"
+grep -q 'Kernel lockdown: \[integrity\] confidentiality none' <<<"$out"
+grep -q 'Module signature enforcement: Y' <<<"$out"
+grep -q 'CONFIG_MODULE_SIG_FORCE: y' <<<"$out"
+grep -q 'TPM: device node present' <<<"$out"
+grep -q 'PQC boot-chain verification: NOT VERIFIED' <<<"$out"
+
+if grep -q 'PQC boot-chain verification: enabled' <<<"$out"; then
+  echo "Doctor must not claim PQC boot verification." >&2
+  exit 1
+fi
+
+sh -n "$DOCTOR"
+echo '[PASS] HARPY kernel doctor fixture tests'
