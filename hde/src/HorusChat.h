@@ -1,5 +1,5 @@
 #pragma once
-#include <QObject>
+#include <QByteArray>\n#include <QObject>
 #include <QProcess>
 #include <QString>
 
