@@ -22,6 +22,7 @@ for file in \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_agents.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_hive.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_telemetry.py" \
+  "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_threat_intel.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_hardware.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_forensics.py" \
   "$ROOT/horus/horus_forensics_workbench.py" \
