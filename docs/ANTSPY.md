@@ -9,7 +9,8 @@ ANTSPY is the local-first monitoring and privacy component of HARPY OS.
 - Telemetry service candidates are labeled as candidates, never as proof of malicious activity.
 - Local snapshots are stored under `~/.local/state/antspy` with restrictive directory/file permissions.
 - Event records and the separate audit ledger use SHA-256 hash chains.
-- The terminal dashboard provides process, network, telemetry, and integrity views.
+- The terminal dashboard and Zenity graphical panel provide process, network, telemetry, and integrity views.
+- The desktop launcher opens a graphical menu; the cleanup confirmation has a dedicated **“Limpar logs”** button.
 
 ## Log retention and the “Limpar logs” control
 
@@ -21,6 +22,7 @@ Examples:
 
 ```bash
 antspy dashboard
+antspy-gui
 antspy status
 antspy processes
 antspy network
