@@ -308,7 +308,8 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
 
 
 SOC_TERMS = (
-    "security", "soc", "alert", "alerts", "incident", "incidents", "log", "logs",
+    "security", "segurança", "seguranca", "soc", "alert", "alerts", "alerta",
+    "alertas", "incident", "incidents", "incidente", "incidentes", "log", "logs",
     "firewall", "network", "server", "servers", "infraestrutura",
     "cibersegurança", "ciberseguranca", "vulnerabilidade", "vulnerabilidades",
     "ameaça", "ameaca", "ataque", "evidência", "evidencia", "evidências",
