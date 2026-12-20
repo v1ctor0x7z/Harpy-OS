@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from horus.horus_attack_sigma import annotate_finding, match_sigma_events, validate_sigma_rule
+from horus.horus_attack_sigma import annotate_finding, annotate_correlations, match_sigma_events, validate_sigma_rule
 
 class AttackSigmaTests(unittest.TestCase):
     def rule(self, selection=None, product="auth"):
@@ -17,6 +17,11 @@ class AttackSigmaTests(unittest.TestCase):
         self.assertEqual(result["attack_mapping"]["mapping_status"], "candidate")
         self.assertTrue(result["attack_mapping"]["human_review_required"])
         self.assertFalse(result["execution_authorized"])
+    def test_correlations_receive_attack_annotations(self):
+        result = annotate_correlations({"auth":{"finding_count":1,"findings":[{"rule_id":"HORUS-AUTH-001"}]}})
+        mapping = result["auth"]["findings"][0]["attack_mapping"]
+        self.assertEqual(mapping["technique_id"], "T1110")
+        self.assertEqual(result["auth"]["finding_count"], 1)
     def test_unknown_rule_is_explicitly_unmapped(self):
         result = annotate_finding({"rule_id":"unknown"})
         self.assertEqual(result["attack_mapping"]["mapping_status"], "unmapped")
