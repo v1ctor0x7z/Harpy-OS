@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import QtQuick.Window
 
 ApplicationWindow {
@@ -8,435 +7,203 @@ ApplicationWindow {
     visible: true
     visibility: Window.FullScreen
     flags: Qt.FramelessWindowHint
-    color: "#080d0b"
-    title: "HARPY Desktop Environment"
+    color: "#050907"
+    title: "HARPY OS — HDE"
 
-    property bool menuOpen: true
-    property bool systemPanelOpen: true
-    property string statusMessage: "Plataforma de ciberdefesa pronta"
-    property string clockText: ""
+    // The reference screenshot is the visual contract for this shell.
+    // Install the user's original HARPY desktop image at this path.
+    property url referenceWallpaper: "file:///usr/share/harpy/hde/harpy-desktop-reference.webp"
+    property bool referenceReady: referenceImage.status === Image.Ready
+    property string statusMessage: "HARPY HDE"
 
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        onTriggered: root.clockText = Qt.formatDateTime(new Date(), "ddd, dd/MM/yyyy  hh:mm:ss")
-    }
-
-    Connections {
-        target: systemInfo
-        function onLaunchFailed(reason) {
-            root.statusMessage = reason
-        }
-    }
-
-    Rectangle {
+    Image {
+        id: referenceImage
         anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#080e0c" }
-            GradientStop { position: 0.55; color: "#0b1510" }
-            GradientStop { position: 1.0; color: "#030706" }
-        }
+        source: root.referenceWallpaper
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+        visible: false
+    }
+
+    Image {
+        id: referenceFallback
+        anchors.fill: parent
+        source: "file:///usr/share/harpy/hde/harpy-wallpaper.svg"
+        fillMode: Image.PreserveAspectCrop
+        visible: !root.referenceReady
     }
 
     Image {
         anchors.fill: parent
-        source: "file:///usr/share/harpy/hde/harpy-wallpaper.svg"
-        fillMode: Image.PreserveAspectCrop
-        opacity: 0.34
+        source: root.referenceWallpaper
+        fillMode: Image.PreserveAspectFit
+        visible: root.referenceReady
         asynchronous: true
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: "#99050b08"
-    }
-
-    // Top system bar
-    Rectangle {
-        id: topBar
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        height: 44
-        color: "#ed060b09"
-        border.color: "#4a8bd328"
-        border.width: 1
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 18
-            anchors.rightMargin: 18
-            spacing: 18
-            Image {
-                source: "file:///usr/share/harpy/hde/harpy-mark.svg"
-                Layout.preferredWidth: 34
-                Layout.preferredHeight: 34
-                fillMode: Image.PreserveAspectFit
-            }
-            Text {
-                text: "HARPY OS"
-                color: "#f2f5f3"
-                font.pixelSize: 17
-                font.bold: true
-                font.letterSpacing: 2
-            }
-            Rectangle { width: 1; height: 22; color: "#45634f" }
-            Text {
-                text: "HDE"
-                color: "#a8ff48"
-                font.bold: true
-                font.pixelSize: 15
-            }
-            Text {
-                text: "ARQUIVO     EDITAR     EXIBIR     FERRAMENTAS     SISTEMA     SEGURANÇA     AJUDA"
-                color: "#c5d2c9"
-                font.pixelSize: 12
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-            }
-            Text { text: "◉"; color: "#a8ff48"; font.pixelSize: 18 }
-            Text { text: "◈"; color: "#dbe5dc"; font.pixelSize: 17 }
-            Text {
-                text: "PT-BR  |  " + root.clockText
-                color: "#e1e9e3"
-                font.pixelSize: 11
-            }
-        }
-    }
-
-    // Left quick-launch rail
-    Rectangle {
-        id: rail
-        anchors.left: parent.left
-        anchors.top: topBar.bottom
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 18
-        width: 68
-        color: "#e908100c"
-        border.color: "#548bd328"
-        Column {
-            anchors.fill: parent
-            anchors.topMargin: 20
-            spacing: 12
-            Repeater {
-                model: [
-                    {glyph: "H", label: "Início", action: "menu"},
-                    {glyph: "⌂", label: "Arquivos", action: "files"},
-                    {glyph: ">_", label: "Terminal", action: "terminal"},
-                    {glyph: "◎", label: "Rede", action: "network"},
-                    {glyph: "⬡", label: "Segurança", action: "security"},
-                    {glyph: "𓅃", label: "HORÚS AI", action: "horus"},
-                    {glyph: "▦", label: "Monitor", action: "monitor"}
-                ]
-                delegate: Rectangle {
-                    width: 46
-                    height: 46
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    radius: 9
-                    color: "#1b2b20"
-                    border.color: "#548bd328"
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData.glyph
-                        color: "#a8ff48"
-                        font.pixelSize: 20
-                        font.bold: true
-                    }
-                    ToolTip.visible: ma.containsMouse
-                    ToolTip.text: modelData.label
-                    MouseArea {
-                        id: ma
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: {
-                            if (modelData.action === "menu")
-                                root.menuOpen = !root.menuOpen
-                            else
-                                systemInfo.launchApplication(modelData.action)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Central identity area
-    Column {
+    // The artwork has a 1672:941 canvas. The hit map follows that canvas,
+    // preserving the original placement and proportions on 16:9 displays.
+    Item {
+        id: hitMap
+        width: Math.min(root.width, root.height * 1672 / 941)
+        height: width * 941 / 1672
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: -8
-        spacing: 8
-        Image {
-            anchors.horizontalCenter: parent.horizontalCenter
-            source: "file:///usr/share/harpy/hde/harpy-mark.svg"
-            width: 126
-            height: 106
-            fillMode: Image.PreserveAspectFit
-        }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "HARPY"
-            color: "#eef5ef"
-            font.pixelSize: Math.max(42, Math.min(76, root.width / 17))
-            font.bold: true
-            font.letterSpacing: 9
-        }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "DESKTOP ENVIRONMENT"
-            color: "#a8ff48"
-            font.pixelSize: 22
-            font.bold: true
-            font.letterSpacing: 8
-        }
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 330
-            height: 2
-            color: "#70a8ff48"
-        }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "CIBERDEFESA  •  INTELIGÊNCIA  •  ANÁLISE  •  LIBERDADE"
-            color: "#d5e1d8"
-            font.pixelSize: 11
-            font.letterSpacing: 2
-        }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "BRASIL"
-            color: "#81a78b"
-            font.pixelSize: 10
-            font.letterSpacing: 5
-        }
-    }
+        property real sx: width / 1672
+        property real sy: height / 941
 
-    // Launcher panel
-    Rectangle {
-        id: launcher
-        visible: root.menuOpen
-        anchors.left: rail.right
-        anchors.leftMargin: 14
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 86
-        width: Math.min(390, root.width * 0.31)
-        height: Math.min(610, root.height - 125)
-        radius: 16
-        color: "#f00a100d"
-        border.color: "#8097df36"
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 18
-            spacing: 12
-            RowLayout {
-                Image {
-                    source: "file:///usr/share/harpy/hde/harpy-mark.svg"
-                    Layout.preferredWidth: 46
-                    Layout.preferredHeight: 46
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Text { text: "HARPY"; color: "#f0f5f0"; font.pixelSize: 17; font.bold: true }
-                    Text { text: "Estação de ciberdefesa"; color: "#a8b6aa"; font.pixelSize: 11 }
-                }
-                Text { text: "⚙"; color: "#a8ff48"; font.pixelSize: 22 }
+        function launch(id) {
+            if (id === "menu") {
+                statusMessage = "Menu HARPY"
+                return
             }
-            TextField {
-                id: searchField
-                Layout.fillWidth: true
-                placeholderText: "Buscar ferramentas e aplicativos..."
-                color: "#e9f1eb"
-                placeholderTextColor: "#85958a"
-                background: Rectangle {
-                    color: "#a9111913"
-                    radius: 8
-                    border.color: "#5574a13d"
-                }
-            }
-            Text { text: "FERRAMENTAS PRINCIPAIS"; color: "#a8ff48"; font.pixelSize: 10; font.bold: true; font.letterSpacing: 2 }
-            GridLayout {
-                Layout.fillWidth: true
-                columns: 2
-                rowSpacing: 8
-                columnSpacing: 8
-                Repeater {
-                    model: [
-                        {name: "HARPY Terminal", detail: "Terminal seguro", glyph: ">_", app: "terminal"},
-                        {name: "Arquivos", detail: "Gerenciador de arquivos", glyph: "▣", app: "files"},
-                        {name: "Monitor do Sistema", detail: "Processos e recursos", glyph: "▥", app: "monitor"},
-                        {name: "Conexões de Rede", detail: "NetworkManager", glyph: "◎", app: "network"},
-                        {name: "Segurança HARPY", detail: "Estado do sistema", glyph: "⬡", app: "security"},
-                        {name: "Status HARPY CORE", detail: "Diagnóstico local", glyph: "◈", app: "status"}
-                    ]
-                    delegate: Rectangle {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 68
-                        radius: 9
-                        color: "#68131e16"
-                        border.color: "#456c9b36"
-                        visible: searchField.text.length === 0
-                                 || (modelData.name + " " + modelData.detail).toLowerCase().indexOf(searchField.text.toLowerCase()) >= 0
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            Text { text: modelData.glyph; color: "#a8ff48"; font.pixelSize: 22 }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Text { text: modelData.name; color: "#edf4ee"; font.pixelSize: 11; font.bold: true; elide: Text.ElideRight }
-                                Text { text: modelData.detail; color: "#9eb0a2"; font.pixelSize: 9; elide: Text.ElideRight }
-                            }
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: systemInfo.launchApplication(modelData.app)
-                        }
-                    }
-                }
-            }
-            Item { Layout.fillHeight: true }
-            Rectangle { Layout.fillWidth: true; height: 1; color: "#456c9b36" }
-            Text {
-                text: root.statusMessage
-                color: "#9eb0a2"
-                font.pixelSize: 10
-                elide: Text.ElideRight
-                Layout.fillWidth: true
+            if (!systemInfo.launchApplication(id))
+                statusMessage = "Não foi possível abrir: " + id
+            else
+                statusMessage = "Abrindo " + id
+        }
+
+        // Left rail — positions match the supplied reference image.
+        Repeater {
+            model: [
+                {x: 7, y: 104, w: 62, h: 58, app: "menu", tip: "HARPY"},
+                {x: 7, y: 164, w: 62, h: 58, app: "menu", tip: "Início"},
+                {x: 7, y: 224, w: 62, h: 58, app: "terminal", tip: "Terminal"},
+                {x: 7, y: 284, w: 62, h: 58, app: "files", tip: "Arquivos"},
+                {x: 7, y: 344, w: 62, h: 58, app: "network", tip: "Rede"},
+                {x: 7, y: 404, w: 62, h: 58, app: "security", tip: "Segurança"},
+                {x: 7, y: 464, w: 62, h: 58, app: "monitor", tip: "Monitor"},
+                {x: 7, y: 524, w: 62, h: 58, app: "arsenal", tip: "Arsenal"},
+                {x: 7, y: 584, w: 62, h: 58, app: "status", tip: "Sistema"},
+                {x: 7, y: 644, w: 62, h: 58, app: "horus", tip: "HORÚS AI"},
+                {x: 7, y: 752, w: 62, h: 64, app: "files", tip: "Lixeira"}
+            ]
+            delegate: MouseArea {
+                x: modelData.x * hitMap.sx
+                y: modelData.y * hitMap.sy
+                width: modelData.w * hitMap.sx
+                height: modelData.h * hitMap.sy
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: hitMap.launch(modelData.app)
+                ToolTip.visible: containsMouse
+                ToolTip.text: modelData.tip
             }
         }
-    }
 
-    // Live system and security telemetry panel
-    Rectangle {
-        id: systemPanel
-        visible: root.systemPanelOpen
-        anchors.right: parent.right
-        anchors.rightMargin: 18
-        anchors.top: topBar.bottom
-        anchors.topMargin: 18
-        width: Math.min(310, root.width * 0.24)
-        height: Math.min(470, root.height - 130)
-        radius: 15
-        color: "#f009100c"
-        border.color: "#8097df36"
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 17
-            spacing: 13
-            Text { text: "PAINEL DO SISTEMA"; color: "#eef5ef"; font.pixelSize: 13; font.bold: true; font.letterSpacing: 1 }
-            RowLayout {
-                Layout.fillWidth: true
-                Repeater {
-                    model: ["CPU", "RAM", "RAIZ"]
-                    delegate: ColumnLayout {
-                        property int metricValue: index === 0 ? systemInfo.cpuUsage
-                                                 : index === 1 ? systemInfo.memoryUsage
-                                                 : systemInfo.diskUsage
-                        Layout.fillWidth: true
-                        spacing: 5
-                        Rectangle {
-                            Layout.alignment: Qt.AlignHCenter
-                            width: 68
-                            height: 68
-                            radius: 34
-                            color: "#18241c"
-                            border.width: 5
-                            border.color: "#a8ff48"
-                            Text {
-                                anchors.centerIn: parent
-                                text: metricValue + "%"
-                                color: "#f3f7f3"
-                                font.pixelSize: 14
-                                font.bold: true
-                            }
-                        }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: modelData
-                            color: "#a8b6aa"
-                            font.pixelSize: 9
-                        }
-                    }
-                }
-            }
-            Rectangle { Layout.fillWidth: true; height: 1; color: "#456c9b36" }
-            Text { text: "MEMÓRIA"; color: "#a8ff48"; font.pixelSize: 10; font.bold: true }
-            Text { text: systemInfo.memoryLabel; color: "#dce7de"; font.pixelSize: 12 }
-            Text { text: "ARMAZENAMENTO /"; color: "#a8ff48"; font.pixelSize: 10; font.bold: true }
-            Text { text: systemInfo.diskLabel; color: "#dce7de"; font.pixelSize: 12 }
-            Text { text: "TEMPO DE ATIVIDADE"; color: "#a8ff48"; font.pixelSize: 10; font.bold: true }
-            Text { text: systemInfo.uptimeLabel; color: "#dce7de"; font.pixelSize: 12 }
-            Rectangle { Layout.fillWidth: true; height: 1; color: "#456c9b36" }
-            Text { text: "SERVIÇOS DE SEGURANÇA"; color: "#eef5ef"; font.pixelSize: 12; font.bold: true }
-            RowLayout {
-                Text { text: "Firewall nftables"; color: "#c5d2c9"; font.pixelSize: 11; Layout.fillWidth: true }
-                Text { text: systemInfo.firewallActive ? "SERVIÇO ATIVO" : "INATIVO"; color: systemInfo.firewallActive ? "#a8ff48" : "#ffbd57"; font.pixelSize: 10; font.bold: true }
-            }
-            RowLayout {
-                Text { text: "AppArmor"; color: "#c5d2c9"; font.pixelSize: 11; Layout.fillWidth: true }
-                Text { text: systemInfo.appArmorActive ? "SERVIÇO ATIVO" : "INATIVO"; color: systemInfo.appArmorActive ? "#a8ff48" : "#ffbd57"; font.pixelSize: 10; font.bold: true }
-            }
-            Item { Layout.fillHeight: true }
-            Text { text: "Estado dos serviços • não é auditoria completa"; color: "#829487"; font.pixelSize: 9 }
-        }
-    }
-
-    // Bottom dock
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 16
-        width: 500
-        height: 58
-        radius: 16
-        color: "#ed090f0c"
-        border.color: "#8397df36"
-        Row {
-            anchors.centerIn: parent
-            spacing: 12
-            Repeater {
-                model: [
-                    {glyph: "H", app: "menu"},
-                    {glyph: ">_", app: "terminal"},
-                    {glyph: "▣", app: "files"},
-                    {glyph: "◎", app: "network"},
-                    {glyph: "⬡", app: "security"},
-                    {glyph: "▥", app: "monitor"},
-                    {glyph: "⚙", app: "status"}
-                ]
-                delegate: Rectangle {
-                    width: 43
-                    height: 43
-                    radius: 9
-                    color: "#1b2b20"
-                    Text { anchors.centerIn: parent; text: modelData.glyph; color: "#a8ff48"; font.pixelSize: 19; font.bold: true }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: {
-                            if (modelData.app === "menu")
-                                root.menuOpen = !root.menuOpen
-                            else
-                                systemInfo.launchApplication(modelData.app)
-                        }
-                    }
-                }
+        // Launcher: first column categories and second column featured apps.
+        Repeater {
+            model: [
+                {x: 88, y: 380, w: 208, h: 35, app: "arsenal"},
+                {x: 88, y: 415, w: 208, h: 34, app: "arsenal"},
+                {x: 88, y: 449, w: 208, h: 34, app: "horus"},
+                {x: 88, y: 483, w: 208, h: 34, app: "security"},
+                {x: 88, y: 517, w: 208, h: 34, app: "arsenal"},
+                {x: 88, y: 551, w: 208, h: 34, app: "terminal"},
+                {x: 88, y: 585, w: 208, h: 34, app: "files"},
+                {x: 88, y: 619, w: 208, h: 34, app: "files"},
+                {x: 88, y: 653, w: 208, h: 34, app: "files"},
+                {x: 88, y: 687, w: 208, h: 34, app: "status"},
+                {x: 88, y: 721, w: 208, h: 34, app: "status"},
+                {x: 88, y: 755, w: 208, h: 30, app: "status"},
+                {x: 304, y: 382, w: 246, h: 48, app: "arsenal"},
+                {x: 304, y: 430, w: 246, h: 48, app: "horus"},
+                {x: 304, y: 478, w: 246, h: 48, app: "security"},
+                {x: 304, y: 526, w: 246, h: 48, app: "terminal"},
+                {x: 304, y: 574, w: 246, h: 48, app: "arsenal"},
+                {x: 304, y: 622, w: 246, h: 48, app: "terminal"},
+                {x: 304, y: 670, w: 246, h: 48, app: "monitor"},
+                {x: 304, y: 718, w: 246, h: 48, app: "security"},
+                {x: 304, y: 766, w: 246, h: 40, app: "status"}
+            ]
+            delegate: MouseArea {
+                x: modelData.x * hitMap.sx
+                y: modelData.y * hitMap.sy
+                width: modelData.w * hitMap.sx
+                height: modelData.h * hitMap.sy
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: hitMap.launch(modelData.app)
             }
         }
-    }
 
-    // Small panel visibility control
-    Rectangle {
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.rightMargin: 18
-        anchors.bottomMargin: 18
-        width: 42
-        height: 42
-        radius: 10
-        color: "#d10d1710"
-        border.color: "#6d97df36"
-        Text { anchors.centerIn: parent; text: "▤"; color: "#a8ff48"; font.pixelSize: 19 }
+        // Search field: clicking it opens the native application finder/terminal.
         MouseArea {
-            anchors.fill: parent
-            onClicked: root.systemPanelOpen = !root.systemPanelOpen
+            x: 96 * hitMap.sx; y: 335 * hitMap.sy
+            width: 440 * hitMap.sx; height: 38 * hitMap.sy
+            cursorShape: Qt.PointingHandCursor
+            onClicked: hitMap.launch("arsenal")
         }
+
+        // Right system panel opens the native system monitor or security status.
+        MouseArea {
+            x: 1313 * hitMap.sx; y: 55 * hitMap.sy
+            width: 326 * hitMap.sx; height: 220 * hitMap.sy
+            cursorShape: Qt.PointingHandCursor
+            onClicked: hitMap.launch("monitor")
+        }
+        MouseArea {
+            x: 1313 * hitMap.sx; y: 278 * hitMap.sy
+            width: 326 * hitMap.sx; height: 130 * hitMap.sy
+            cursorShape: Qt.PointingHandCursor
+            onClicked: hitMap.launch("security")
+        }
+        MouseArea {
+            x: 1313 * hitMap.sx; y: 410 * hitMap.sy
+            width: 326 * hitMap.sx; height: 45 * hitMap.sy
+            cursorShape: Qt.PointingHandCursor
+            onClicked: hitMap.launch("horus")
+        }
+
+        // File manager window.
+        MouseArea {
+            x: 1108 * hitMap.sx; y: 475 * hitMap.sy
+            width: 532 * hitMap.sx; height: 340 * hitMap.sy
+            cursorShape: Qt.PointingHandCursor
+            onClicked: hitMap.launch("files")
+        }
+
+        // Bottom dock.
+        Repeater {
+            model: [
+                {x: 490, app: "menu"}, {x: 588, app: "terminal"},
+                {x: 655, app: "files"}, {x: 720, app: "network"},
+                {x: 785, app: "security"}, {x: 850, app: "monitor"},
+                {x: 915, app: "arsenal"}, {x: 980, app: "status"},
+                {x: 1045, app: "status"}, {x: 1110, app: "status"}
+            ]
+            delegate: MouseArea {
+                x: modelData.x * hitMap.sx
+                y: 838 * hitMap.sy
+                width: 62 * hitMap.sx
+                height: 68 * hitMap.sy
+                cursorShape: Qt.PointingHandCursor
+                onClicked: hitMap.launch(modelData.app)
+            }
+        }
+    }
+
+    // Keyboard shortcuts remain available even when the reference art is shown.
+    Shortcut { sequence: "Meta"; onActivated: hitMap.launch("menu") }
+    Shortcut { sequence: "Meta+Return"; onActivated: hitMap.launch("terminal") }
+    Shortcut { sequence: "Meta+E"; onActivated: hitMap.launch("files") }
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 12
+        anchors.bottomMargin: 10
+        radius: 5
+        color: "#d9000906"
+        visible: root.statusMessage !== "HARPY HDE"
+        width: statusText.implicitWidth + 18
+        height: 25
+        Text {
+            id: statusText
+            anchors.centerIn: parent
+            text: root.statusMessage
+            color: "#a8ff48"
+            font.pixelSize: 10
+        }
+        Timer { interval: 2200; running: true; repeat: true; onTriggered: root.statusMessage = "HARPY HDE" }
     }
 }

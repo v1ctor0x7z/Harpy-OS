@@ -24,6 +24,10 @@ target_link_libraries(harpy-hde PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Q
 
 install(TARGETS harpy-hde RUNTIME DESTINATION bin)
 install(FILES assets/harpy-wallpaper.svg assets/harpy-mark.svg DESTINATION share/harpy/hde)
+# Optional original composite reference artwork supplied by the HARPY OS project owner.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/harpy-desktop-reference.webp")
+    install(FILES assets/harpy-desktop-reference.webp DESTINATION share/harpy/hde)
+endif()
 install(FILES data/harpy-hde.desktop DESTINATION share/wayland-sessions)
 install(FILES data/labwc/rc.xml DESTINATION /etc/xdg/labwc)
 install(PROGRAMS data/labwc/autostart DESTINATION /etc/xdg/labwc)

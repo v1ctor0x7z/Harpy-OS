@@ -34,9 +34,8 @@ bool SystemInfo::serviceActive(const QString &unit) const
     const QString systemctl = QStringLiteral("/usr/bin/systemctl");
     if (!QFileInfo::exists(systemctl))
         return false;
-
     return QProcess::execute(systemctl,
-                             {QStringLiteral("is-active"), QStringLiteral("--quiet"), unit}) == 0;
+        {QStringLiteral("is-active"), QStringLiteral("--quiet"), unit}) == 0;
 }
 
 void SystemInfo::updateCpuUsage()
@@ -44,29 +43,24 @@ void SystemInfo::updateCpuUsage()
     QFile statFile(QStringLiteral("/proc/stat"));
     if (!statFile.open(QIODevice::ReadOnly | QIODevice::Text))
         return;
-
     const QStringList fields = QString::fromLatin1(statFile.readLine())
-                                   .simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        .simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     if (fields.size() < 5 || fields.first() != QStringLiteral("cpu"))
         return;
-
     quint64 total = 0;
     for (qsizetype i = 1; i < fields.size(); ++i)
         total += fields.at(i).toULongLong();
-
     const quint64 idle = fields.at(4).toULongLong()
-                       + (fields.size() > 5 ? fields.at(5).toULongLong() : 0);
-
+        + (fields.size() > 5 ? fields.at(5).toULongLong() : 0);
     if (m_hasCpuSample) {
         const quint64 totalDelta = total - m_previousTotal;
         const quint64 idleDelta = idle - m_previousIdle;
         if (totalDelta > 0) {
             const double busy = 100.0 * static_cast<double>(totalDelta - idleDelta)
-                              / static_cast<double>(totalDelta);
+                / static_cast<double>(totalDelta);
             m_cpuUsage = qBound(0, qRound(busy), 100);
         }
     }
-
     m_previousTotal = total;
     m_previousIdle = idle;
     m_hasCpuSample = true;
@@ -75,11 +69,9 @@ void SystemInfo::updateCpuUsage()
 void SystemInfo::refresh()
 {
     updateCpuUsage();
-
     QFile memFile(QStringLiteral("/proc/meminfo"));
     if (memFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        quint64 totalKb = 0;
-        quint64 availableKb = 0;
+        quint64 totalKb = 0, availableKb = 0;
         QTextStream in(&memFile);
         while (!in.atEnd()) {
             const QString line = in.readLine();
@@ -90,38 +82,30 @@ void SystemInfo::refresh()
         }
         if (totalKb > 0) {
             m_memoryUsage = qBound(0, qRound(100.0 * (totalKb - availableKb) / totalKb), 100);
-            const double usedGb = (totalKb - availableKb) / 1024.0 / 1024.0;
-            const double totalGb = totalKb / 1024.0 / 1024.0;
             m_memoryLabel = QStringLiteral("%1 / %2 GiB")
-                                .arg(usedGb, 0, 'f', 1).arg(totalGb, 0, 'f', 1);
+                .arg((totalKb - availableKb) / 1024.0 / 1024.0, 0, 'f', 1)
+                .arg(totalKb / 1024.0 / 1024.0, 0, 'f', 1);
         }
     }
-
     const QStorageInfo root = QStorageInfo::root();
     if (root.isValid() && root.isReady() && root.bytesTotal() > 0) {
         const qint64 total = root.bytesTotal();
         const qint64 used = total - root.bytesAvailable();
-        m_diskUsage = qBound(0, qRound(100.0 * static_cast<double>(used)
-                                         / static_cast<double>(total)), 100);
+        m_diskUsage = qBound(0, qRound(100.0 * static_cast<double>(used) / static_cast<double>(total)), 100);
         m_diskLabel = QStringLiteral("%1 / %2 GiB")
-                          .arg(used / 1024.0 / 1024.0 / 1024.0, 0, 'f', 1)
-                          .arg(total / 1024.0 / 1024.0 / 1024.0, 0, 'f', 1);
+            .arg(used / 1024.0 / 1024.0 / 1024.0, 0, 'f', 1)
+            .arg(total / 1024.0 / 1024.0 / 1024.0, 0, 'f', 1);
     }
-
     QFile uptimeFile(QStringLiteral("/proc/uptime"));
     if (uptimeFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        const QList<QByteArray> uptimeFields = uptimeFile.readLine().simplified().split(' ');
-        bool uptimeOk = false;
-        const double uptimeValue = uptimeFields.isEmpty()
-            ? 0.0 : uptimeFields.first().toDouble(&uptimeOk);
-        if (uptimeOk && uptimeValue >= 0.0) {
-            const quint64 seconds = static_cast<quint64>(uptimeValue);
-            const quint64 hours = seconds / 3600;
-            const quint64 minutes = (seconds % 3600) / 60;
-            m_uptimeLabel = QStringLiteral("%1 h %2 min").arg(hours).arg(minutes);
+        const QList<QByteArray> fields = uptimeFile.readLine().simplified().split(' ');
+        bool ok = false;
+        const double value = fields.isEmpty() ? 0.0 : fields.first().toDouble(&ok);
+        if (ok && value >= 0.0) {
+            const quint64 seconds = static_cast<quint64>(value);
+            m_uptimeLabel = QStringLiteral("%1 h %2 min").arg(seconds / 3600).arg((seconds % 3600) / 60);
         }
     }
-
     m_firewallActive = serviceActive(QStringLiteral("nftables.service"));
     m_appArmorActive = serviceActive(QStringLiteral("apparmor.service"));
     emit metricsChanged();
@@ -131,7 +115,6 @@ bool SystemInfo::launchApplication(const QString &appId)
 {
     QString program;
     QStringList arguments;
-
     if (appId == QStringLiteral("terminal")) {
         program = QStringLiteral("/usr/bin/foot");
     } else if (appId == QStringLiteral("files")) {
@@ -142,26 +125,24 @@ bool SystemInfo::launchApplication(const QString &appId)
         program = QStringLiteral("/usr/bin/nm-connection-editor");
     } else if (appId == QStringLiteral("audio")) {
         program = QStringLiteral("/usr/bin/pavucontrol");
-    } else if (appId == QStringLiteral("status")) {
-        program = QStringLiteral("/usr/bin/foot");
-        arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/harpyctl"),
-                     QStringLiteral("status")};
+    } else if (appId == QStringLiteral("arsenal")) {
+        program = QStringLiteral("/usr/bin/harpy-arsenal");
     } else if (appId == QStringLiteral("horus")) {
         program = QStringLiteral("/usr/bin/harpy-horus-chat");
+    } else if (appId == QStringLiteral("status")) {
+        program = QStringLiteral("/usr/bin/foot");
+        arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/harpyctl"), QStringLiteral("status")};
     } else if (appId == QStringLiteral("security")) {
         program = QStringLiteral("/usr/bin/foot");
-        arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/harpyctl"),
-                     QStringLiteral("security")};
+        arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/harpyctl"), QStringLiteral("security")};
     } else {
         emit launchFailed(QStringLiteral("Aplicativo não está na lista permitida do HDE."));
         return false;
     }
-
     if (!QFileInfo::exists(program)) {
         emit launchFailed(QStringLiteral("Aplicativo não instalado: ") + program);
         return false;
     }
-
     if (!QProcess::startDetached(program, arguments)) {
         emit launchFailed(QStringLiteral("Não foi possível iniciar o aplicativo solicitado."));
         return false;
