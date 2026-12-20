@@ -565,7 +565,6 @@ def main() -> int:
         return chat()
     if args.command == "hardware":
         return hardware_command(args.json)
-        return chat()
     if args.command == "memory":
         if args.memory_action in {"add", "clear"} and not args.level:
             parser.error("esta ação exige --level")
