@@ -17,6 +17,8 @@ TRANSITIONS = {
     "closed": {"investigating"},
 }
 DEFAULT_DB = Path("/var/lib/harpy/horus-ai/incidents.db")
+MAX_STORED_OBSERVATIONS = 10000
+MAX_RECURRENCE_SCAN = 2000
 
 
 def _now():
@@ -210,7 +212,7 @@ def build_incidents(correlation_results):
 
 
 class IncidentStore:
-    """SQLite-backed incident snapshots and append-only status audit history."""
+    """SQLite incident snapshots, status audit history, and bounded observation retention."""
 
     def __init__(self, db_path=DEFAULT_DB):
         self.db_path = Path(db_path)
@@ -323,6 +325,8 @@ class IncidentStore:
                         VALUES(?,?,?,?,?,?,?,?)""",
                         (key, incident_id, event_time, rule_id.strip()[:80], source_ip.strip()[:64],
                          host, finding_json, now))
+                # Rolling retention bounds disk use; oldest recorded observations expire first.
+                db.execute("DELETE FROM incident_observations WHERE observation_key IN (SELECT observation_key FROM incident_observations ORDER BY recorded_at DESC, rowid DESC LIMIT -1 OFFSET ?)", (MAX_STORED_OBSERVATIONS,))
                 accepted += 1
         return {"ingested": accepted, "execution_authorized": False}
 
@@ -336,7 +340,10 @@ class IncidentStore:
             raise ValueError("limit deve ficar entre 1 e 200.")
         with self._connect() as db:
             rows = db.execute("""SELECT event_timestamp,rule_id,source_ip,host,incident_id,finding_json
-                FROM incident_observations ORDER BY event_timestamp DESC LIMIT 2000""").fetchall()
+                FROM incident_observations ORDER BY recorded_at DESC, rowid DESC LIMIT ?""",
+                (MAX_RECURRENCE_SCAN + 1,)).fetchall()
+        scan_truncated = len(rows) > MAX_RECURRENCE_SCAN
+        rows = rows[:MAX_RECURRENCE_SCAN]
         groups = {}
         for row in rows:
             try:
@@ -376,7 +383,7 @@ class IncidentStore:
         findings.sort(key=lambda item: (-item["occurrence_count"], item["rule_id"], item["source_ip"], item["host"] or ""))
         return {"finding_count": min(len(findings), limit), "findings": findings[:limit],
                 "truncated": len(findings) > limit, "observations_scanned": len(rows),
-                "observation_scan_truncated": len(rows) == 2000,
+                "observation_scan_truncated": scan_truncated,
                 "chronology": "Somente timestamps de evento explícitos com fuso; recorded_at/first_seen/last_seen não participam.",
                 "human_review_required": True, "execution_authorized": False}
 
