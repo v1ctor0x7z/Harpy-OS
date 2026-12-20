@@ -490,3 +490,18 @@ an investigative lead, not proof of malicious activity or compromise. Feed
 authenticity, freshness, licensing, and source trust remain operator
 responsibilities. ATT&CK technique attribution and Sigma rule execution are
 not claimed by this phase.
+
+
+## Phase 12 integration — operator-supplied local IOC feed
+
+The local telemetry collector accepts an optional `threat_intel_feed` path.
+When explicitly supplied by the caller, the collector reads a bounded local
+JSON file, validates it with the offline IOC loader, and adds exact Suricata
+matches to the correlation result. IOC findings then enter the existing
+incident aggregation and SQLite persistence path with their event evidence
+references and human-review requirement.
+
+No feed is loaded implicitly and no remote source is contacted. A missing,
+oversized, unreadable, or invalid feed produces a bounded source warning while
+ordinary telemetry collection continues. The feature is opt-in per call;
+operators remain responsible for feed provenance and freshness.
