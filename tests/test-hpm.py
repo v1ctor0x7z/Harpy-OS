@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Unit tests for HPM; all package-manager calls are mocked."""
 import importlib.util, pathlib, unittest
+from importlib.machinery import SourceFileLoader
 from unittest import mock
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "config/includes.chroot/usr/bin/hpm"
-SPEC = importlib.util.spec_from_file_location("harpy_hpm", SCRIPT)
+LOADER = SourceFileLoader("harpy_hpm", str(SCRIPT))
+SPEC = importlib.util.spec_from_loader("harpy_hpm", LOADER)
 HPM = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(HPM)
