@@ -1,0 +1,70 @@
+#!/bin/sh
+# ANTSPY graphical control panel using Zenity. All collection stays local.
+set -eu
+
+ANTSPY=/usr/bin/antspy
+command -v zenity >/dev/null 2>&1 || {
+    printf '%s\n' "ANTSPY GUI requer zenity." >&2
+    exit 1
+}
+
+show_output() {
+    title=$1
+    shift
+    "$@" 2>&1 | zenity --text-info --title="$title" --width=820 --height=560
+}
+
+while :; do
+    choice=$(zenity --list \
+        --title="ANTSPY — Segurança e Privacidade" \
+        --text="Monitoramento local do HARPY OS" \
+        --column="Ação" \
+        "Visão geral e integridade" \
+        "Processos ativos" \
+        "Conexões de rede" \
+        "Serviços de telemetria" \
+        "Coletar snapshot local" \
+        "Limpar logs antigos do ANTSPY" \
+        --width=560 --height=390) || exit 0
+
+    case "$choice" in
+        "Visão geral e integridade")
+            show_output "ANTSPY — Estado" "$ANTSPY" status
+            ;;
+        "Processos ativos")
+            show_output "ANTSPY — Processos" "$ANTSPY" processes
+            ;;
+        "Conexões de rede")
+            show_output "ANTSPY — Rede" "$ANTSPY" network
+            ;;
+        "Serviços de telemetria")
+            show_output "ANTSPY — Telemetria" "$ANTSPY" telemetry
+            ;;
+        "Coletar snapshot local")
+            show_output "ANTSPY — Snapshot" "$ANTSPY" collect
+            ;;
+        "Limpar logs antigos do ANTSPY")
+            days=$(zenity --entry \
+                --title="Retenção de logs ANTSPY" \
+                --text="Manter registros dos últimos quantos dias? (1–3650)" \
+                --entry-text="30") || continue
+            case "$days" in
+                ''|*[!0-9]*)
+                    zenity --error --text="Informe um número inteiro entre 1 e 3650."
+                    continue
+                    ;;
+            esac
+            if [ "$days" -lt 1 ] || [ "$days" -gt 3650 ]; then
+                zenity --error --text="O período deve ficar entre 1 e 3650 dias."
+                continue
+            fi
+            if zenity --question \
+                --title="Confirmar limpeza" \
+                --ok-label="Limpar logs" \
+                --cancel-label="Cancelar" \
+                --text="Remover somente eventos ANTSPY anteriores a $days dias?\n\nO ledger de auditoria será preservado. Logs do Linux e evidências externas não serão tocados."; then
+                show_output "ANTSPY — Resultado da limpeza" "$ANTSPY" purge --older-than-days "$days" --confirm
+            fi
+            ;;
+    esac
+done
