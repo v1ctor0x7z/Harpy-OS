@@ -59,8 +59,8 @@
 - [x] Telemetry service candidates labeled as candidates, not malware verdicts.
 - [x] Local event store with restrictive permissions and SHA-256 hash-chained event/audit ledgers.
 - [x] Explicit retention cleanup for ANTSPY-owned event records only; system logs and external evidence are untouched.
-- [x] Cleanup requires typed confirmation and writes an immutable-by-feature audit record to the separate audit ledger.
-- [x] Terminal dashboard, CLI wrapper, desktop launcher, image overlay, and unit/integration tests.
+- [x] Cleanup requires typed confirmation and writes an separate hash-chained audit record to the separate audit ledger.
+- [x] Terminal dashboard, Zenity graphical panel with dedicated “Limpar logs” confirmation button, CLI wrapper, desktop launcher, image overlay, and unit/integration tests.
 - [ ] HORÚS AI triage integration and file-integrity monitoring.
 - [ ] Runtime/resource validation in a disposable Debian Trixie VM.
 
