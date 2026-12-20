@@ -4,6 +4,7 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-memory.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-policy.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-agents.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-hardware.py"
 for file in \
   "$ROOT/config/package-lists/harpy-horus.list.chroot" \
@@ -16,6 +17,8 @@ for file in \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/SOC_PLAYBOOKS.md" \
   "$ROOT/horus/SOC_PLAYBOOKS.md" \
   "$ROOT/horus/horus_policy.py" \
+  "$ROOT/horus/horus_agents.py" \
+  "$ROOT/docs/HORUS-AGENTS.md" \
   "$ROOT/docs/HORUS-POLICY.md" \
   "$ROOT/docs/HORUS-AI.md" \
   "$ROOT/docs/HORUS-MEMORY.md"; do
