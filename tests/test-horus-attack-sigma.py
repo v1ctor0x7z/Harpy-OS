@@ -17,7 +17,8 @@ class AttackSigmaTests(unittest.TestCase):
         self.assertEqual(result["attack_mapping"]["mapping_status"], "candidate")
         self.assertTrue(result["attack_mapping"]["human_review_required"])
         self.assertFalse(result["execution_authorized"])
-        self.assertEqual(result["attack_mapping"]["catalog_version"], "2.8")
+        self.assertEqual(result["attack_mapping"]["catalog_version"], "20.1")
+        self.assertEqual(result["attack_mapping"]["technique_version"], "2.8")
         self.assertEqual(result["attack_mapping"]["catalog_last_modified"], "2026-11-03")
         self.assertEqual(result["attack_mapping"]["catalog_url"], "https://attack.mitre.org/techniques/T1110/")
     def test_correlations_receive_attack_annotations(self):
