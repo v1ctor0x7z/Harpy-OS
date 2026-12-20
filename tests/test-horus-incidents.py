@@ -11,6 +11,32 @@ spec.loader.exec_module(incidents)
 
 
 class IncidentAggregationTests(unittest.TestCase):
+    def test_priority_is_explainable_and_does_not_inflate_severity_by_rule_count(self):
+        base = {"findings": [{"rule_id": "A", "severity": "medium", "confidence": 70,
+            "source_ip": "198.51.100.44", "evidence_refs": ["E1", "E2"],
+            "window_start": "2026-12-20T12:00:00Z"}]}
+        duplicate_rules = {"findings": [dict(base["findings"][0], rule_id=f"RULE-{i}") for i in range(10)]}
+        first = incidents.build_incidents(base)["incidents"][0]
+        repeated = incidents.build_incidents(duplicate_rules)["incidents"][0]
+        self.assertEqual(first["severity"], "medium")
+        self.assertEqual(repeated["severity"], "medium")
+        self.assertEqual(first["priority"]["score"], repeated["priority"]["score"])
+        self.assertEqual(first["priority"]["components"]["severity"], 20)
+        self.assertEqual(first["priority"]["components"]["confidence"], 21)
+        self.assertEqual(first["priority"]["components"]["evidence_volume"], 8)
+        self.assertEqual(first["priority"]["components"]["explicit_time_quality"], 10)
+        self.assertIn("não representa probabilidade", first["priority"]["interpretation"])
+
+    def test_priority_is_bounded_and_missing_time_does_not_receive_time_points(self):
+        item = {"findings": [{"rule_id": "A", "severity": "critical", "confidence": 100,
+            "evidence_refs": [f"E{i}" for i in range(100)]}]}
+        incident = incidents.build_incidents(item)["incidents"][0]
+        self.assertEqual(incident["priority"]["score"], 90)
+        self.assertEqual(incident["priority"]["band"], "urgent")
+        self.assertEqual(incident["priority"]["components"]["evidence_volume"], 20)
+        self.assertEqual(incident["priority"]["components"]["explicit_time_quality"], 0)
+        self.assertEqual(incident["severity"], "critical")
+
     def test_merges_overlapping_same_ip_findings_and_preserves_evidence(self):
         results = {
             "auth": {"findings": [{"rule_id": "HORUS-AUTH-001", "title": "Falhas de login",
