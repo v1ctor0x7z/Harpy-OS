@@ -69,3 +69,23 @@ The ensemble/council design may consult multiple enabled models for difficult ca
 
 ## Release status
 The initial framework is source implemented and statically tested. It is not a trained foundation model, bundled model-weight distribution, complete SIEM, or autonomous response platform. Local inference requires a separately installed runtime and downloaded model; online inference requires a provider account, opt-in, and secret key.
+
+
+## Local memory management (v0.2 foundation)
+
+Memory is disabled by default. Enable it only when desired:
+
+```bash
+horus memory status
+horus memory enable
+horus memory add --level semantic --text "Approved project fact"
+horus memory add --level procedural --text "Approved workflow"
+horus memory search --text "project fact"
+horus memory clear --level working
+horus memory disable
+```
+
+The four tiers are working, episodic, semantic, and procedural. The current
+milestone provides explicit local storage and retrieval; it does not silently
+learn from chats or automatically promote memories. Storage is owner-only,
+bounded, best-effort redacted, and never uploaded by the memory module.
