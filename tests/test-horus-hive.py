@@ -78,8 +78,7 @@ class HivePhaseTwoTests(unittest.TestCase):
     def test_soc_intent_matching_does_not_match_inside_unrelated_words(self):
         registry = default_registry(lambda system, user: "analysis")
         planner = HivePlanner(registry)
-        self.assertEqual(planner.plan("catalogo de dados").selected_agents if False else
-                         planner.plan("catalogo de dados")["request_class"],
+        self.assertEqual(planner.plan("catalogo de dados")["request_class"],
                          "general_conversation")
         self.assertEqual(planner.plan("analise os logs do servidor")["request_class"],
                          "defensive_soc")

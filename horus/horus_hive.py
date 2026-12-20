@@ -332,7 +332,7 @@ class HivePlanner:
             raise ValueError("Optional collection flags must be boolean")
         normalized = request.casefold()
         is_soc = any(
-            re.search(r"(?<!\\w)" + re.escape(term) + r"(?!\\w)", normalized)
+            re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", normalized)
             for term in SOC_TERMS
         )
         selected: list[AgentSpec] = []
