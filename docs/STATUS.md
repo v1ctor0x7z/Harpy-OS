@@ -17,7 +17,8 @@
 - [x] Verify official 6.18.69 archive signature in GitHub Actions against kernel.org's published Greg Kroah-Hartman primary fingerprint; compute and commit archive SHA-256.
 - [x] Select Debian Trixie amd64 toolchain baseline: GCC/G++ 14.2.0-19, binutils 2.44-3; Clang 19.1.7-3+b1 as optional comparison.
 - [x] Document Debian config extraction, Kconfig migration/diff procedure, and amd64 driver compatibility inventory.
-- [ ] Phase 3: pin immutable build-container digest and complete dependency versions; capture Debian config, migrate to 6.18.69, and review the actual Kconfig diff.
+- [x] Phase 3A pipeline prepared on the isolated branch: retrieve Debian fallback config, authenticate upstream source, migrate with olddefconfig, emit Kconfig diff, and compile an experimental bzImage/modules artifact in CI (execution pending).
+- [ ] Phase 3B: pin immutable build-container digest and Debian snapshot, lock all dependency versions, review the actual Kconfig diff, and establish independent reproducibility.
 - [x] Add safe Kconfig comparison utility and fixture tests; reproducible build, SBOM, and provenance pipeline remain pending.
 - [ ] Kernel hardening config, patch queue, KUnit/selftests, CVE backport ledger, and amd64 VM boot tests.
 - [ ] ML-DSA module-signature validation on the exact target kernel and enforcement tests.
