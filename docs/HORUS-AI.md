@@ -168,3 +168,10 @@ This is deliberately sequential: parallel scheduling, agent-to-agent
 messaging, shared memory, consensus, and dynamic teams are later milestones.
 Every result records protocol/request identity and cannot authorize system
 changes. Agent errors are isolated and reported separately.
+
+The existing `horus ask` command used by the single desktop chat now routes
+defensive-SOC requests through the three registered HIVE analyst roles
+automatically and returns their perspectives in one response. General
+conversation remains on the normal single-model path. This is sequential
+execution in phase 2; it is not yet parallel and does not start local telemetry
+or hardware collection unless explicitly requested through HIVE commands.
