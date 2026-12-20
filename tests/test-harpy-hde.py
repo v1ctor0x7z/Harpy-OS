@@ -48,6 +48,7 @@ assert "Como posso ajudar?" in chat_qml
 assert "ShiftModifier" in chat_qml
 assert "is-active" in backend and "/proc/meminfo" in backend and "/proc/stat" in backend
 assert "QProcess::execute" in backend
+assert "i <= 8" in backend and "guest/guest_nice" in backend
 assert "import QtQuick.Controls" in qml and "import QtQuick.Window" in qml
 assert all("letterSpacing:" not in line or "font.letterSpacing:" in line for line in qml.splitlines()), "Use font.letterSpacing, never a bare Text.letterSpacing property"
 assert "harpy-wallpaper.svg" in qml and "referenceWallpaper" in qml
