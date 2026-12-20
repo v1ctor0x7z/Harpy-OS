@@ -244,6 +244,29 @@ detection:
    self.assertFalse(incident["execution_authorized"])
    self.assertFalse(result["execution_authorized"])
 
+ def test_threat_hunt_finding_flows_into_review_only_incident(self):
+  import horus.horus_incidents as incident_module
+  events=[
+   {"source":"auth","timestamp":f"2026-12-20T12:0{i}:00Z","timestamp_observed":True,
+    "message":"Failed password for admin from 198.51.100.77 port 22"}
+   for i in range(3)
+  ]
+  events.append({"source":"auth","timestamp":"2026-12-20T12:04:00Z","timestamp_observed":True,
+   "message":"Accepted publickey for admin from 198.51.100.77 port 22"})
+  with patch.object(telemetry,"_journal",return_value=([],None)), patch.object(telemetry,"_auth",return_value=(events,None)), patch.object(telemetry,"_suricata",return_value=([],None)), patch.object(incident_module,"IncidentStore") as store_class:
+   store_class.return_value.ingest.return_value={"ingested":1,"execution_authorized":False}
+   result=telemetry.collect_local_telemetry(source="all",limit=20)
+  self.assertEqual(result["correlations"]["threat_hunt"]["finding_count"],1)
+  finding=result["correlations"]["threat_hunt"]["findings"][0]
+  self.assertEqual(finding["rule_id"],"HORUS-HUNT-AUTH-001")
+  self.assertTrue(finding["human_review_required"])
+  self.assertFalse(finding["execution_authorized"])
+  self.assertEqual(result["incidents"]["incident_count"],1)
+  incident=result["incidents"]["incidents"][0]
+  self.assertIn("HORUS-HUNT-AUTH-001",incident["rule_ids"])
+  self.assertTrue(incident["human_review_required"])
+  self.assertFalse(incident["execution_authorized"])
+
  def test_invalid_optional_sigma_rules_warn_without_breaking_collection(self):
   import tempfile
   from pathlib import Path
