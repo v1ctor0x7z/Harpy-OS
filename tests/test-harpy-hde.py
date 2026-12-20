@@ -7,7 +7,8 @@ ROOT = Path(__file__).resolve().parents[1]
 HDE = ROOT / "hde"
 required = [
     HDE / "CMakeLists.txt", HDE / "src/main.cpp", HDE / "src/SystemInfo.h",
-    HDE / "src/SystemInfo.cpp", HDE / "qml/Main.qml",
+    HDE / "src/SystemInfo.cpp", HDE / "src/HorusChat.h", HDE / "src/HorusChat.cpp",
+    HDE / "src/chat_main.cpp", HDE / "qml/HorusChat.qml", HDE / "qml/Main.qml",
     HDE / "assets/harpy-mark.svg", HDE / "assets/harpy-wallpaper.svg",
     HDE / "data/harpy-hde.desktop", HDE / "data/harpy-hde-session",
     HDE / "data/labwc/autostart", HDE / "data/labwc/rc.xml",
@@ -19,6 +20,8 @@ cmake = (HDE / "CMakeLists.txt").read_text(encoding="utf-8")
 main_cpp = (HDE / "src/main.cpp").read_text(encoding="utf-8")
 backend = (HDE / "src/SystemInfo.cpp").read_text(encoding="utf-8")
 qml = (HDE / "qml/Main.qml").read_text(encoding="utf-8")
+chat_qml = (HDE / "qml/HorusChat.qml").read_text(encoding="utf-8")
+chat_backend = (HDE / "src/HorusChat.cpp").read_text(encoding="utf-8")
 session = (HDE / "data/harpy-hde.desktop").read_text(encoding="utf-8")
 session_script = (HDE / "data/harpy-hde-session").read_text(encoding="utf-8")
 autostart = (HDE / "data/labwc/autostart").read_text(encoding="utf-8")
@@ -28,8 +31,16 @@ configure = (ROOT / "scripts/configure-live-build.sh").read_text(encoding="utf-8
 
 assert "find_package(Qt6" in cmake and "Qt6::Quick" in cmake and "Qt6::QuickControls2" in cmake
 assert "qt_add_qml_module" in cmake and "qml/Main.qml" in cmake
+assert "harpy-horus-chat" in cmake and "qml/HorusChat.qml" in cmake
 assert "setContextProperty" in main_cpp and "systemInfo" in main_cpp
 assert "QProcess::startDetached" in backend
+assert 'appId == QStringLiteral("horus")' in backend
+assert 'QStringLiteral("/usr/bin/harpy-horus-chat")' in backend
+assert "QProcess" in chat_backend and 'QStringLiteral("ask")' in chat_backend
+assert "responseReady" in chat_backend and "requestFailed" in chat_backend
+assert "horusChat.sendMessage(context)" in chat_qml
+assert "Como posso ajudar?" in chat_qml
+assert "ShiftModifier" in chat_qml
 assert "is-active" in backend and "/proc/meminfo" in backend and "/proc/stat" in backend
 assert "QProcess::execute" in backend
 assert "import QtQuick.Controls" in qml and "import QtQuick.Layouts" in qml
