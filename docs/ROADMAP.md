@@ -55,7 +55,8 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [ ] Local model runtime/model-weight provisioning and hardware-aware model selection
 - [ ] MITRE ATT&CK/Sigma knowledge retrieval and SIEM connectors
 - [ ] Multi-model council, approval broker, audit trail, and benchmark suite
-- [ ] PQC integrations
+- [x] HARPY PQC architecture, OpenSSL capability probe, and regression test source
+- [ ] PQC TLS interoperability, key lifecycle, artifact-signing integration, and independent cryptographic review
 
 ## Phase 6 — Release engineering
 - [ ] SBOM, checksums, signing, reproducible build documentation
