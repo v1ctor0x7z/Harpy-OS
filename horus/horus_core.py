@@ -554,6 +554,16 @@ def council_command(path_text: str) -> int:
         print(f"Erro no conselho HORÚS: {exc}", file=sys.stderr)
         return 2
 
+def hive_plan_command(request: str) -> int:
+    try:
+        from horus_hive import HivePlanner
+        print(json.dumps(HivePlanner().plan(request), ensure_ascii=False, indent=2))
+        return 0
+    except (ValueError, TypeError) as exc:
+        print(f"Erro no planejamento HORÚS HIVE: {exc}", file=sys.stderr)
+        return 2
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="horus",
@@ -576,6 +586,10 @@ def main() -> int:
     ask_input.add_argument("--stdin", action="store_true", help="ler mensagem de stdin sem expô-la na lista de processos")
     council = sub.add_parser("council", help="executar três análises SOC independentes, somente leitura")
     council.add_argument("file", help="caminho do arquivo ou '-' para stdin (máximo 20.000 caracteres)")
+    hive = sub.add_parser("hive", help="planejar roteamento de agentes HORÚS HIVE, sem executar")
+    hive_sub = hive.add_subparsers(dest="hive_action", required=True)
+    hive_plan = hive_sub.add_parser("plan", help="gerar plano de especialistas para uma solicitação")
+    hive_plan.add_argument("--text", required=True, help="solicitação a classificar (máximo 20.000 caracteres)")
     math = sub.add_parser("math", help="cálculo simbólico seguro com SymPy")
     math.add_argument("operation", choices=["simplify", "factor", "diff", "integrate", "solve"])
     math.add_argument("expression", help="expressão matemática; use x, y ou z")
@@ -644,6 +658,8 @@ def main() -> int:
             return 2
     if args.command == "council":
         return council_command(args.file)
+    if args.command == "hive" and args.hive_action == "plan":
+        return hive_plan_command(args.text)
     if args.command == "analyze":
         try:
             config = load_config()
