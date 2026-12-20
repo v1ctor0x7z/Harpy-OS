@@ -50,7 +50,7 @@ jobs:
             cpio zstd kmod fakeroot dpkg-dev
           gcc-14 --version
           ld --version | head -n 1
-          dpkg-query -W -f='${binary:Package}=${Version}\n' | sort | tee toolchain-packages.txt
+          dpkg-query -W -f='${binary:Package}=${Version}\n' | sort
           test "$(gcc-14 -dumpfullversion)" = "14.2.0"
           test "$(dpkg-query -W -f='${Version}' binutils)" = "2.44-3"
 
@@ -88,6 +88,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          # checkout may clean untracked files created by earlier steps; capture inventory after checkout.
+          dpkg-query -W -f='${binary:Package}=${Version}\n' | sort > toolchain-packages.txt
           install -m 0644 build-input/debian-amd64.config source/.config
           make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 olddefconfig
           install -D -m 0644 source/.config build-output/harpy-native-amd64.config
