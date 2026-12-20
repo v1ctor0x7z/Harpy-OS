@@ -50,6 +50,7 @@ class HorusTests(unittest.TestCase):
         expr = horus.parse_math("(x**2 - 1)/(x - 1)")
         self.assertEqual(str(sympy.simplify(expr)), "x + 1")
 
+    @unittest.skipUnless(importlib.util.find_spec("sympy"), "SymPy is installed in Debian CI")
     def test_rejects_imports_and_attribute_access(self):
         for expression in ["__import__('os').system('id')", "x.__class__", "open('x')"]:
             with self.subTest(expression=expression):

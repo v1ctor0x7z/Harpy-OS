@@ -34,7 +34,7 @@ horus configure --provider gemini --model MODEL_ID --allow-cloud
 horus analyze /path/to/alert-or-log.json
 cat alert.json | horus analyze -
 horus soc
-horus math simplify "(x^2 - 1)/(x - 1)"
+horus math simplify "(x**2 - 1)/(x - 1)"
 horus math diff "x^3 + sin(x)" --variable x
 horus math integrate "x^2" --variable x
 horus math solve "x^2 - 4" --variable x
