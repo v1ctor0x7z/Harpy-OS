@@ -14,6 +14,15 @@ class TelemetryTests(unittest.TestCase):
   with patch.object(telemetry.shutil,"which",return_value="/usr/bin/journalctl"):
    with patch.object(telemetry.subprocess,"run",return_value=fake) as run: events,error=telemetry._journal(10)
   self.assertIsNone(error); self.assertEqual(len(events),1); self.assertIn("[REDACTED]",events[0]["message"]); self.assertNotIn("hunter2",events[0]["message"]); self.assertIn("--output=json",run.call_args.args[0]); self.assertNotIn("shell",run.call_args.kwargs)
+
+ def test_auth_collector_preserves_only_explicit_iso_timestamps(self):
+  lines=["2026-12-20T12:00:00Z Failed password from 198.51.100.8","Dec 20 12:01:00 host sshd Failed password from 198.51.100.8"]
+  with patch.object(telemetry,"_tail_lines",return_value=lines):
+   events,error=telemetry._auth(10)
+  self.assertIsNone(error)
+  self.assertTrue(events[0]["timestamp_observed"])
+  self.assertEqual(events[0]["message"],"Failed password from 198.51.100.8")
+  self.assertFalse(events[1]["timestamp_observed"])
  def test_suricata_filters_unrecognized_event_types(self):
   lines=[json.dumps({"event_type":"alert","timestamp":"2026-12-20T12:00:00Z","src_ip":"192.0.2.1"}),json.dumps({"event_type":"weird","payload":"ignored"})]
   with patch.object(telemetry,"_tail_lines",return_value=lines): events,error=telemetry._suricata(10)
