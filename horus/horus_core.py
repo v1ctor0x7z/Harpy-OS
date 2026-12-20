@@ -676,6 +676,17 @@ def incidents_recurrence_command(*, window_seconds: int = 86400,
         print(f"Erro ao consultar recorrência HORÚS: {exc}", file=sys.stderr)
         return 2
 
+def incidents_list_command(*, status: str | None = None, limit: int = 100) -> int:
+    """List locally stored incidents without changing their state."""
+    try:
+        from horus_incidents import IncidentStore
+        result = IncidentStore().list_incidents(status=status, limit=limit)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    except (RuntimeError, ValueError, OSError, sqlite3.Error, ImportError) as exc:
+        print(f"Erro ao listar incidentes HORÚS: {exc}", file=sys.stderr)
+        return 2
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="horus",
@@ -722,6 +733,9 @@ def main() -> int:
     recurrence.add_argument("--window-seconds", type=int, default=86400)
     recurrence.add_argument("--min-occurrences", type=int, default=2)
     recurrence.add_argument("--limit", type=int, default=100)
+    incidents_list = incidents_sub.add_parser("list", help="listar incidentes locais")
+    incidents_list.add_argument("--status", choices=["new", "acknowledged", "investigating", "resolved", "closed"])
+    incidents_list.add_argument("--limit", type=int, default=100)
     sub.add_parser("soc", help="mostrar o fluxo de trabalho SOC e limites de segurança")
     sub.add_parser("chat", help="abrir uma sessão interativa com HORÚS")
     hardware = sub.add_parser("hardware", help="detectar hardware e recomendar perfil de modelo local")
@@ -773,6 +787,8 @@ def main() -> int:
     if args.command == "incidents" and args.incidents_action == "recurrence":
         return incidents_recurrence_command(window_seconds=args.window_seconds,
             min_occurrences=args.min_occurrences, limit=args.limit)
+    if args.command == "incidents" and args.incidents_action == "list":
+        return incidents_list_command(status=args.status, limit=args.limit)
     if args.command == "soc":
         print("Fluxo HORÚS SOC: coletar evidência -> preservar original/hash -> analisar -> validar hipótese -> propor resposta -> aprovação humana.")
         print("HORÚS não executa comandos, não altera firewall, não isola hosts e não apaga/quarentena arquivos.")
