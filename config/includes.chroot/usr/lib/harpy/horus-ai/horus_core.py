@@ -559,7 +559,7 @@ def ask_command(text: str) -> int:
                               json.dumps(result["consensus"]["report"], ensure_ascii=False, indent=2)])
             elif result.get("consensus_error"):
                 lines.extend(["", "Síntese crítica indisponível: " + result["consensus_error"]])
-            print("\\n".join(lines))
+            print("\n".join(lines))
             return 0 if result["completed_agents"] else 2
         answer = query_model(config, text)
         print(answer)
