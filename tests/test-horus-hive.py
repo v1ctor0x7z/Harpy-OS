@@ -109,7 +109,7 @@ class HivePhaseTwoTests(unittest.TestCase):
         result = AgentRuntime(registry).execute(AgentRequest("test"), plan)
         self.assertEqual(order, ["first_agent", "second_agent"])
         self.assertEqual(result["completed_agents"], ["first_agent", "second_agent"])
-        self.assertEqual(result["schedule"], "sequential")
+        self.assertEqual(result["schedule"], "sequential_collaborative")
         self.assertFalse(result["execution_authorized"])
 
     def test_runtime_isolates_agent_failure(self):
