@@ -1,0 +1,49 @@
+name: HARPY kernel source verification
+
+on:
+  push:
+    branches:
+      - feature/harpy-native-kernel-foundation
+    paths:
+      - '.github/workflows/harpy-kernel-source-verification.yml'
+      - 'scripts/verify-harpy-kernel-source.sh'
+      - 'kernel/baseline/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-linux-6-18-69:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout HARPY source records
+        uses: actions/checkout@v4
+
+      - name: Install verification tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends curl gnupg xz-utils
+
+      - name: Download official kernel.org release and detached signature
+        run: |
+          set -euo pipefail
+          base='https://cdn.kernel.org/pub/linux/kernel/v6.x'
+          curl --fail --location --retry 3 --output linux-6.18.69.tar.xz "$base/linux-6.18.69.tar.xz"
+          curl --fail --location --retry 3 --output linux-6.18.69.tar.sign "$base/linux-6.18.69.tar.sign"
+
+      - name: Verify archive signature and pin computed digest
+        run: |
+          set -euo pipefail
+          scripts/verify-harpy-kernel-source.sh linux-6.18.69.tar.xz linux-6.18.69.tar.sign | tee source-verification.txt
+          grep -q '^SOURCE_VERIFICATION=PASS$' source-verification.txt
+          grep -Eq '^KERNEL_ARCHIVE_SHA256=[0-9a-f]{64}$' source-verification.txt
+
+      - name: Upload verification record
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-linux-6.18.69-source-verification
+          path: source-verification.txt
+          if-no-files-found: error
+          retention-days: 90
