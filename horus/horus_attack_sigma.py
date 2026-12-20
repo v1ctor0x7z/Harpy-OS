@@ -133,3 +133,21 @@ def match_sigma_events(events, rules):
             "Correspondência exata não prova atividade maliciosa.",
         ],
     }
+
+
+def annotate_correlations(correlations):
+    """Annotate every finding in a bounded correlation result mapping."""
+    if not isinstance(correlations, dict):
+        raise ValueError("correlations deve ser objeto.")
+    result = {}
+    for name, payload in correlations.items():
+        if not isinstance(name, str) or not isinstance(payload, dict):
+            continue
+        updated = dict(payload)
+        items = payload.get("findings")
+        if isinstance(items, list):
+            updated["findings"] = [annotate_finding(item) for item in items[:MAX_EVENTS]
+                                   if isinstance(item, dict)]
+            updated["finding_count"] = len(updated["findings"])
+        result[name] = updated
+    return result
