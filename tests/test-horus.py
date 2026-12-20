@@ -3,6 +3,7 @@ import importlib.util
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 MODULE = Path(__file__).resolve().parents[1] / "horus" / "horus_core.py"
@@ -48,6 +49,21 @@ class HorusTests(unittest.TestCase):
         config = {"provider": "ollama", "base_url": "https://remote.example"}
         with self.assertRaises(RuntimeError):
             horus.provider_endpoint(config)
+
+    def test_cloud_chat_redacts_secrets_before_request(self):
+        config = {
+            "provider": "openai",
+            "model": "example-model",
+            "base_url": "https://api.openai.com",
+            "allow_cloud": True,
+            "timeout_seconds": 30,
+        }
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}):
+            with patch.object(horus, "http_json", return_value={"output_text": "ok"}) as request:
+                self.assertEqual(horus.query_model(config, "password=SuperSecret123"), "ok")
+        sent = request.call_args.args[1]["input"]
+        self.assertIn("[REDACTED]", sent)
+        self.assertNotIn("SuperSecret123", sent)
 
     @unittest.skipUnless(importlib.util.find_spec("sympy"), "SymPy is installed in Debian CI")
     def test_safe_math_simplify(self):

@@ -160,6 +160,8 @@ def extract_openai_text(data: dict) -> str:
     raise RuntimeError("A API OpenAI não retornou texto reconhecível.")
 
 def query_model(config: dict, user_text: str) -> str:
+    # Redact common secrets from both file evidence and interactive chat.
+    user_text = redact_secrets(user_text)
     provider = config["provider"]
     if provider not in PROVIDERS:
         raise RuntimeError("Nenhum modelo configurado. Configure Ollama local ou um provedor online.")

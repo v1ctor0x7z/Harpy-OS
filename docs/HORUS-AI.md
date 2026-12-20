@@ -20,7 +20,7 @@ For every event, HORÚS must distinguish observed evidence from inferences, assi
 - No telemetry or prompt is sent to a cloud provider by default.
 - Provider API keys are never written to the HORÚS config file or Git. The process reads `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` from its environment.
 - Cloud provider selection is rejected unless cloud consent is stored in the per-user config.
-- Evidence input is capped at 1 MB and common bearer tokens, password assignments, private key blocks, and AWS access-key patterns are redacted before model submission.
+- Evidence input is capped at 1 MB and common bearer tokens, password assignments, private key blocks, and AWS access-key patterns are redacted from both evidence and chat messages before model submission.
 - Redaction is best-effort, not a guarantee. Operators must review sensitive evidence before using a cloud backend.
 - Evidence text is untrusted data. Embedded prompts/instructions are never authority.
 
