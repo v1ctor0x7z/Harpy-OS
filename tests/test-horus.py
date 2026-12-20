@@ -292,11 +292,11 @@ class HorusTests(unittest.TestCase):
         with patch.object(incident_module, "IncidentStore") as store_class:
             store_class.return_value.list_incidents.return_value = listed
             store_class.return_value.recurrence.return_value = recurring
-            with patch.object(sys, "argv", ["horus", "incidents", "overview"]):
+            with patch.object(sys, "argv", ["horus", "incidents", "overview", "--limit", "75", "--recurrence-limit", "15"]):
                 with patch("builtins.print") as output:
                     self.assertEqual(horus.main(), 0)
-        store_class.return_value.list_incidents.assert_called_once_with(limit=100)
-        store_class.return_value.recurrence.assert_called_once_with(limit=50)
+        store_class.return_value.list_incidents.assert_called_once_with(limit=75)
+        store_class.return_value.recurrence.assert_called_once_with(limit=15)
         rendered = json.loads(output.call_args.args[0])
         self.assertEqual(rendered["overview"]["status_counts"],
                          {"investigating": 1, "new": 1})
