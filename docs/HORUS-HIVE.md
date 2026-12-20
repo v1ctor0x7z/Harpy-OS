@@ -180,3 +180,46 @@ routed to the three specialist roles; later roles can review earlier roles'
 bounded outputs. The user sees one consolidated answer. General conversation
 continues to use the regular model path. No new background monitoring is
 started by this phase.
+
+
+# Phase 4 — bounded parallel execution
+
+## Scheduler
+
+The runtime now executes independent specialists concurrently in dependency
+waves, using a bounded thread pool. The global maximum is three concurrent
+agents per HIVE run. Agent plans carry an integer priority (lower numbers run
+first) and explicit prerequisite IDs. Ready work is ordered by priority and
+then by the planner's stable order; work beyond the worker limit waits for the
+next wave.
+
+The defensive SOC flow runs triage first. Evidence review and defensive
+response planning both depend on triage and may then run concurrently. Results
+are retained in plan order regardless of completion order. Completed waves
+publish bounded, provenance-labelled peer analysis to later waves; agents in
+the same wave do not see each other's partial results.
+
+## Failure and resource boundaries
+
+- A failed specialist does not cancel unrelated specialists.
+- A specialist whose prerequisite failed is marked skipped, not run.
+- Missing dependencies and dependency cycles fail closed before an unresolved
+  execution can continue.
+- Concurrency is capped at three workers; the runtime rejects larger settings.
+- Existing per-request agent, message, context, evidence, and output limits
+  remain in force.
+- Model-provider request timeouts remain provider-specific; Python worker
+  threads cannot be forcibly terminated safely. This phase does not claim a
+  hard per-agent execution deadline or hard CPU/memory isolation.
+- No new shell, arbitrary tools, network access, persistent memory, or
+  system-changing authority is granted to agents.
+- Telemetry and hardware collection remain explicit opt-ins and read-only.
+- Cloud provider consent and cost behavior are unchanged.
+
+## Validation
+
+Tests cover real overlap of independent handlers, dependency ordering,
+cycle rejection, failed-prerequisite skipping, failure isolation, stable result
+ordering, bounded worker count, and the existing message-bus trust invariants.
+Automated CI must pass on the exact phase 4 commit before this phase is called
+validated. No VM, hardware, or full ISO runtime validation is implied.
