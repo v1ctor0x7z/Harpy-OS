@@ -141,6 +141,87 @@ def correlate_auth_failures(events, *, window_seconds=600, threshold=5):
                             "Somente timestamps ISO com fuso explícito são correlacionados.",
                             "Eventos auth sem IP de origem ou horário confiável são ignorados."]}
 
+
+def correlate_auth_suricata(events, *, window_seconds=900, auth_threshold=3):
+    """Correlate observed auth failures and Suricata alerts sharing a source IP."""
+    if not isinstance(events, list):
+        raise ValueError("events deve ser uma lista.")
+    if not isinstance(window_seconds, int) or isinstance(window_seconds, bool) or not 1 <= window_seconds <= 86400:
+        raise ValueError("window_seconds deve ficar entre 1 e 86400.")
+    if not isinstance(auth_threshold, int) or isinstance(auth_threshold, bool) or not 2 <= auth_threshold <= 100:
+        raise ValueError("auth_threshold deve ficar entre 2 e 100.")
+    import ipaddress
+    auth_by_ip = {}
+    alerts_by_ip = {}
+    for index, event in enumerate(events):
+        if not isinstance(event, dict) or event.get("timestamp_observed") is not True:
+            continue
+        timestamp = _parse_event_time(event.get("timestamp"))
+        if timestamp is None:
+            continue
+        message = str(event.get("message", ""))
+        ref = f"E{index + 1:04d}"
+        if event.get("source") == "auth" and any(p.search(message) for p in AUTH_FAILURE_PATTERNS):
+            match = SOURCE_IP_PATTERN.search(message)
+            if not match:
+                continue
+            raw_ip = match.group(1)
+            try:
+                ip = str(ipaddress.ip_address(raw_ip))
+            except ValueError:
+                continue
+            auth_by_ip.setdefault(ip, []).append((timestamp, ref))
+        elif event.get("source") == "suricata":
+            try:
+                record = json.loads(message)
+            except (TypeError, json.JSONDecodeError):
+                continue
+            if record.get("event_type") != "alert":
+                continue
+            try:
+                ip = str(ipaddress.ip_address(record.get("src_ip", "")))
+            except ValueError:
+                continue
+            alerts_by_ip.setdefault(ip, []).append((timestamp, ref, str((record.get("alert") or {}).get("signature", "Suricata alert"))[:240]))
+    findings = []
+    for ip in sorted(set(auth_by_ip) & set(alerts_by_ip)):
+        auth_records = sorted(auth_by_ip[ip])
+        alert_records = sorted(alerts_by_ip[ip])
+        best = None
+        for alert_time, alert_ref, signature in alert_records:
+            matching = [(stamp, ref) for stamp, ref in auth_records
+                        if abs((stamp - alert_time).total_seconds()) <= window_seconds]
+            if len(matching) >= auth_threshold:
+                candidate = (len(matching), alert_time, alert_ref, signature, matching)
+                if best is None or candidate[0] > best[0]:
+                    best = candidate
+        if best is None:
+            continue
+        count, alert_time, alert_ref, signature, matching = best
+        findings.append({
+            "rule_id": "HORUS-XCORR-001",
+            "title": "Falhas de autenticação correlacionadas com alerta Suricata",
+            "severity": "critical" if count >= 10 else "high",
+            "confidence": 80,
+            "source_ip": ip,
+            "auth_failure_count": count,
+            "suricata_alert_signature": signature,
+            "window_seconds": window_seconds,
+            "evidence_refs": sorted({ref for _, ref in matching} | {alert_ref}),
+            "rationale": f"{count} falhas de autenticação e um alerta Suricata compartilham o IP de origem {ip} dentro da janela configurada.",
+            "false_positive_checks": [
+                "Confirmar se o IP é compartilhado por NAT, VPN, proxy ou scanner autorizado.",
+                "Validar a assinatura Suricata, o ativo de destino e a direção do tráfego.",
+                "Verificar se os eventos pertencem ao mesmo host e período usando fontes independentes.",
+            ],
+            "human_review_required": True,
+            "execution_authorized": False,
+        })
+    return {"engine": "horus_cross_source_correlator", "finding_count": len(findings),
+            "findings": findings, "execution_authorized": False,
+            "limitations": ["Correlação por IP e proximidade temporal não prova causalidade nem comprometimento.",
+                            "Somente timestamps explicitamente observados e alertas Suricata estruturados são aceitos."]}
+
 def collect_local_telemetry(*,source="all",limit=200):
     if source not in {"all","journal","auth","suricata"}: raise ValueError("Fonte inválida.")
     if not isinstance(limit,int) or isinstance(limit,bool) or not 1<=limit<=MAX_EVENTS: raise ValueError(f"limit deve ficar entre 1 e {MAX_EVENTS}.")
@@ -150,4 +231,4 @@ def collect_local_telemetry(*,source="all",limit=200):
         records,error=collectors[name](limit); events.extend(records)
         if error: warnings.append({"source":name,"error":error})
     events=events[-MAX_EVENTS:]
-    return {"collector":"horus_local_read_only","collected_at":datetime.now(timezone.utc).isoformat(),"sources_requested":list(selected),"event_count":len(events),"events":events,"correlations":correlate_auth_failures(events),"source_warnings":warnings,"execution_authorized":False,"limitations":["Coleta local somente leitura; fontes ausentes/permissões negadas são reportadas.","Não substitui SIEM, EDR, retenção centralizada ou monitoramento contínuo.","Horários auth.log/secure permanecem no texto bruto.","Redação de segredos é best-effort e exige revisão antes de compartilhamento."]}
+    return {"collector":"horus_local_read_only","collected_at":datetime.now(timezone.utc).isoformat(),"sources_requested":list(selected),"event_count":len(events),"events":events,"correlations":{"authentication":correlate_auth_failures(events),"cross_source":correlate_auth_suricata(events)},"source_warnings":warnings,"execution_authorized":False,"limitations":["Coleta local somente leitura; fontes ausentes/permissões negadas são reportadas.","Não substitui SIEM, EDR, retenção centralizada ou monitoramento contínuo.","Horários auth.log/secure permanecem no texto bruto.","Redação de segredos é best-effort e exige revisão antes de compartilhamento."]}

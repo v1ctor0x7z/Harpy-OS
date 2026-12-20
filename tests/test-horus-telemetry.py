@@ -50,6 +50,30 @@ class TelemetryTests(unittest.TestCase):
  def test_collector_fallback_time_is_not_marked_observed(self):
   event=telemetry._event("auth","Failed password from 198.51.100.1")
   self.assertFalse(event["timestamp_observed"])
+
+ def test_cross_source_correlation_requires_same_ip_and_time_window(self):
+  events=[
+   {"source":"auth","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,"message":"Failed password from 198.51.100.44"},
+   {"source":"auth","timestamp":"2026-12-20T12:01:00Z","timestamp_observed":True,"message":"Failed password from 198.51.100.44"},
+   {"source":"auth","timestamp":"2026-12-20T12:02:00Z","timestamp_observed":True,"message":"Failed password from 198.51.100.44"},
+   {"source":"suricata","timestamp":"2026-12-20T12:03:00Z","timestamp_observed":True,"message":json.dumps({"event_type":"alert","src_ip":"198.51.100.44","alert":{"signature":"ET SCAN Suspicious inbound"}})},
+  ]
+  result=telemetry.correlate_auth_suricata(events)
+  self.assertEqual(result["finding_count"],1)
+  finding=result["findings"][0]
+  self.assertEqual(finding["severity"],"high")
+  self.assertEqual(finding["source_ip"],"198.51.100.44")
+  self.assertEqual(len(finding["evidence_refs"]),4)
+  self.assertTrue(finding["human_review_required"])
+  self.assertFalse(finding["execution_authorized"])
+ def test_cross_source_correlation_rejects_different_ip_and_stale_alert(self):
+  events=[
+   {"source":"auth","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,"message":"Failed password from 198.51.100.44"},
+   {"source":"auth","timestamp":"2026-12-20T12:01:00Z","timestamp_observed":True,"message":"Failed password from 198.51.100.44"},
+   {"source":"auth","timestamp":"2026-12-20T12:02:00Z","timestamp_observed":True,"message":"Failed password from 198.51.100.44"},
+   {"source":"suricata","timestamp":"2026-12-20T13:00:00Z","timestamp_observed":True,"message":json.dumps({"event_type":"alert","src_ip":"203.0.113.8","alert":{"signature":"test"}})},
+  ]
+  self.assertEqual(telemetry.correlate_auth_suricata(events)["finding_count"],0)
  def test_correlator_rejects_invalid_parameters_and_ip(self):
   with self.assertRaises(ValueError): telemetry.correlate_auth_failures([],threshold=1)
   events=[{"source":"auth","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,"message":"Failed password from not-an-ip"} for _ in range(8)]
