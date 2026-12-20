@@ -55,7 +55,9 @@ detection:
 """
         parsed = parse_sigma_yaml(raw)
         self.assertEqual(len(parsed), 1)
-        self.assertEqual(parsed[0]["selection"]["action"], "failed")
+        self.assertEqual(parsed[0]["detection"]["selection"]["action"], "failed")
+        result = match_sigma_events([{"source":"auth","action":"failed"}], parsed)
+        self.assertEqual(result["finding_count"], 1)
     def test_yaml_rejects_duplicate_keys_and_aliases(self):
         duplicate = """title: First
 title: Second
