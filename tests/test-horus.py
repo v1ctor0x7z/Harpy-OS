@@ -232,7 +232,7 @@ class HorusTests(unittest.TestCase):
             self.assertEqual(horus.ask_command("x" * 20001), 2)
 
     def test_incidents_recurrence_cli_outputs_read_only_json(self):
-        import horus.horus_incidents as incident_module
+        import horus_incidents as incident_module
         expected = {"finding_count": 1, "findings": [{"rule_id": "HORUS-AUTH-001"}],
                     "human_review_required": True, "execution_authorized": False}
         with patch.object(incident_module, "IncidentStore") as store_class:
