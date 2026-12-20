@@ -24,18 +24,53 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Reclaim unused preinstalled runner software
+        shell: bash
+        run: |
+          # This is an ephemeral GitHub-hosted runner, not the user's machine.
+          for path in \
+            /usr/local/lib/android \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/share/powershell \
+            /usr/local/share/chromium \
+            /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL \
+            /opt/hostedtoolcache/Python \
+            /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk \
+            /opt/hostedtoolcache/go \
+            /opt/hostedtoolcache/Ruby; do
+            if [ -e "$path" ]; then
+              sudo du -sh "$path"
+              sudo rm -rf "$path"
+            fi
+          done
+          sudo apt-get clean
+          docker system prune --all --force
+          df -h "$GITHUB_WORKSPACE"
+
       - name: Report runner capacity
         run: |
+          echo "Workspace: $GITHUB_WORKSPACE"
+          test -d "$GITHUB_WORKSPACE"
           df -h "$GITHUB_WORKSPACE"
+          available_kb="$(df -Pk "$GITHUB_WORKSPACE" | awk 'NR==2 {print $4}')"
+          if [ -z "$available_kb" ] || [ "$available_kb" -lt $((30 * 1024 * 1024)) ]; then
+            echo "At least 30 GiB must be free for the ISO build." >&2
+            exit 1
+          fi
           free -h
           docker version
 
       - name: Configure and build in privileged Debian Trixie container
         shell: bash
         run: |
+          WORKSPACE="${{ github.workspace }}"
+          printf 'Binding checkout workspace: %s\n' "$WORKSPACE"
+          test -d "$WORKSPACE"
           docker run --rm --privileged \
             -e DEBIAN_FRONTEND=noninteractive \
-            -v "$GITHUB_WORKSPACE:/workspace" \
+            --mount "type=bind,source=$WORKSPACE,target=/workspace" \
             -w /workspace \
             debian:trixie \
             bash -Eeuo pipefail -c '

@@ -18,6 +18,8 @@ grep -q '30 \* 1024 \* 1024' "$BUILD"
 grep -q 'sha256sum' "$BUILD"
 grep -q 'timeout-minutes: 240' "$WORKFLOW"
 grep -q -- '--privileged' "$WORKFLOW"
+grep -q 'github.workspace' "$WORKFLOW"
+grep -q '30 \* 1024 \* 1024' "$WORKFLOW"
 grep -q 'actions/upload-artifact@v4' "$WORKFLOW"
 grep -q '30 GiB' "$DOCS"
 
