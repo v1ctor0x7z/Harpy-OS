@@ -51,7 +51,7 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 ## Phase 5 — Advanced modules
 - [ ] HPM frontend and signed repository
 - [ ] WINBRIDGE managed Wine prefixes and VM integration
-- [x] Initial HORÚS model adapters, SOC analysis, safe math, and read-only CLI framework
+- [x] Initial HORÚS model adapters, SOC analysis, safe math, and read-only CLI framework\n- [x] Opt-in four-tier local memory storage and CLI controls
 - [ ] Local model runtime/model-weight provisioning and hardware-aware model selection
 - [ ] MITRE ATT&CK/Sigma knowledge retrieval and SIEM connectors
 - [ ] Multi-model council, approval broker, audit trail, and benchmark suite
