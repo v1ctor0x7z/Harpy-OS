@@ -72,10 +72,13 @@ jobs:
           test -d "$WORKSPACE"
           docker run --rm --privileged \
             -e DEBIAN_FRONTEND=noninteractive \
-            --mount "type=bind,source=$WORKSPACE,target=/workspace" \
+            --volume "$WORKSPACE:/workspace" \
             -w /workspace \
             debian:trixie \
             bash -Eeuo pipefail -c '
+              test -d /workspace
+              test -s /workspace/README.md
+              echo "Verified mounted HARPY source workspace."
               apt-get update
               apt-get install -y --no-install-recommends \
                 ca-certificates sudo live-build debootstrap \

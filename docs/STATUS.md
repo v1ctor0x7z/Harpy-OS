@@ -21,7 +21,7 @@
 - [x] Periodic read-only systemd health report service and six-hour timer.
 - [x] Live-build configuration stages package lists, overlays, executable chroot hooks, and the native HDE source tree.
 - [x] Debian Trixie CI validates package availability/dependency resolution and nftables syntax.
-- [x] Integrated source/configuration CI passed on commit `32ff55cf4af81365f77f7287abcff0e02fcf006a` (run 50641104395): CORE, INSTALLER, HDE, Arsenal, HORÚS, Qt build/QML smoke, nftables, Calamares YAML, and `lb config --validate`.
+- [x] Integrated source/configuration CI passed on commit `e1e40d1eeda1e826108fdb15a663f641925275d2` (run 50641947234): CORE, INSTALLER, HDE, Arsenal, HORÚS, Qt build/QML smoke, nftables, Calamares YAML, and `lb config --validate`.
 - [ ] Full ISO generation, UEFI/BIOS VM boot, Secure Boot, runtime service/network tests, and physical hardware validation.
 
 ## HARPY INSTALLER source implemented
@@ -33,13 +33,13 @@
 - [x] Branded launcher, LightDM/XFCE live host, PolicyKit agent, and desktop shortcut source.
 - [x] Installer documentation and disposable-VM test plan.
 - [x] Calamares YAML, branding SVGs, package availability, and dependency simulation pass in combined CI.
-- [x] Latest combined CORE/INSTALLER/HDE validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
+- [x] Latest combined CORE/INSTALLER/HDE validation passed on commit e1e40d1eeda1e826108fdb15a663f641925275d2 (run 50641947234).
 
 ## HARPY SECURITY ARSENAL initial source implemented
 - [x] Curated Debian-native SOC/network visibility, DFIR/malware triage, host audit, and authorized AppSec package manifests.
 - [x] Preinstalled `harpy-arsenal` CLI and desktop application entry.
 - [x] SOC workflows for Suricata rule updates/config validation, packet analysis, local ClamAV scanning, and Lynis audit.
-- [ ] Package availability/dependency closure validation for all Arsenal manifests in Debian Trixie CI.
+- [x] Package availability/dependency closure validation for all Arsenal manifests in Debian Trixie CI.
 - [ ] Runtime validation of Suricata, PCAP capture permissions, ClamAV signatures, and DFIR workflow in disposable VM.
 - [ ] Centralized SIEM/EDR enrollment integration and resource/retention testing.
 
@@ -52,7 +52,7 @@
 - [x] Read-only analysis interface: no shell execution or autonomous response actions.
 - [x] Opt-in four-tier local memory substrate (working, episodic, semantic, procedural), JSONL storage, redaction, bounded files, and audit events.
 - [x] HORÚS CLI memory management commands; memory disabled by default and stored locally only.
-- [ ] Debian Trixie package/dependency validation and complete HORÚS source CI pass for the latest council integration.
+- [x] Debian Trixie package/dependency validation and complete HORÚS source CI pass for the latest council integration (run 50641947234).
 - [ ] Runtime integration with a local model runtime and verified model weights; end-to-end desktop chat runtime validation.
 - [ ] Cloud provider credentials/configuration and privacy review.
 - [ ] MITRE ATT&CK/Sigma retrieval index and SIEM event-source connectors.
@@ -73,12 +73,12 @@
 - [x] Phase 3: SOC prompts explicitly treat peer analyses as untrusted data and critically review them.
 - [x] Phase 3: message/context/result size budgets, recipient validation, and communication-failure isolation.
 - [x] Phase 3 source implementation complete; latest phase 3 CI failure was traced to and fixed in the HDE QML model syntax.
-- [ ] Phase 4 general CI has a non-HIVE Debian package validation failure; HORÚS AI tests passed. Investigate environment-level failure separately.
-- [ ] Phase 5 exact-commit CI validation pending.
+- [x] HORÚS HIVE phase 1–6 source tests passed in integrated CI run 50641947234.
+- [x] Phase 5 exact-commit source CI validation passed in run 50641947234.
 
 - [x] HORÚS HIVE Phase 6: structured observed facts, hypotheses, and inferences with bounded source-line and analyst reference validation; human review and no-execution invariants retained.
-- [ ] Phase 6 exact-commit CI validation pending; source-reference checks are structural and do not independently verify semantic support.
-- [ ] Phase 2 CI validation for the latest commit pending.
+- [x] Phase 6 exact-commit source CI validation passed in run 50641947234; source-reference checks remain structural and do not independently verify semantic support.
+- [x] Phase 2 exact-commit source CI validation passed in run 50641947234.
 - [x] Phase 4: bounded parallel dependency-wave scheduler with priority ordering and a maximum of three concurrent specialists.
 - [x] Phase 4: failed-prerequisite skipping, unrelated-agent failure isolation, and deterministic result ordering.
 - [x] Phase 5: structured critical synthesis across completed SOC specialist analyses, preserving agreement, dissent, evidence gaps, and uncertainty.
@@ -90,7 +90,7 @@
 - [x] Explicit priority and prerequisite metadata; SOC triage precedes evidence and response specialists, which may then run concurrently.
 - [x] Failed prerequisites skip dependent work; unrelated specialists remain isolated.
 - [x] Runtime synchronized into the live image overlay.
-- [ ] Exact phase 4 commit CI validation pending.
+- [x] Exact phase 4 source CI validation passed in run 50641947234.
 
 ## HARPY HDE initial source implemented
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
@@ -132,5 +132,5 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-The final integrated source/configuration validation passed on commit `32ff55cf4af81365f77f7287abcff0e02fcf006a`: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641104395. This verifies source tests, Debian package/dependency checks, nftables parsing, Qt compilation/QML smoke test, Calamares YAML, and `lb config --validate`. It does not verify a full ISO build or VM installation.
+The final integrated source/configuration validation passed on commit `e1e40d1eeda1e826108fdb15a663f641925275d2`: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641947234. This verifies recovery diagnostics and regression tests, source suites, Debian package/dependency checks, nftables parsing, Qt compilation/QML smoke test, Calamares YAML, and `lb config --validate`. The first full ISO attempt failed at container workspace mounting; a corrected retry is being launched. No VM installation is claimed.
 See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.

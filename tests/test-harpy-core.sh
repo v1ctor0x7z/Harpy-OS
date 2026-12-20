@@ -13,6 +13,7 @@ required=(
   "config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules"
   "config/includes.chroot/usr/bin/harpyctl"
   "docs/CORE-RECOVERY.md"
+  "config/includes.chroot/usr/share/doc/harpy/CORE-RECOVERY.md"
   "tests/test-harpy-recovery.sh"
   "config/includes.chroot/usr/lib/harpy/harpy-core-health.sh"
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service"

@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-20  
 **Audited branch:** `feature/horus-hive-phase6`  
-**Audited baseline:** `933c4399c67f4751b7c266d255fbe290a3eb068a`  
+**Audited baseline:** `e1e40d1eeda1e826108fdb15a663f641925275d2`  
 **Scope:** repository integrity, architecture, build and CI paths, source/test coverage, security boundaries, documentation consistency, and release blockers.
 
 ## Executive result
@@ -19,7 +19,7 @@ The HARPY CORE source/configuration milestone is **CI-validated and signed off**
 ## Git and change safety
 
 - Development work is confined to `feature/horus-hive-phase6`.
-- A recovery branch, `backup/phase1-pre-audit-fixes-2026-12-20`, was created at the pre-audit-fix commit `933c4399c67f4751b7c266d255fbe290a3eb068a`.
+- Recovery branches were created before each correction set, including `backup/phase1-core-finalization-2026-12-20` and `backup/phase1-ci-passed-2026-12-20`.
 - `main` was inspected and was not changed by this audit.
 - GitHub reports that `main` currently has branch protection disabled. The connected GitHub operations available in this workflow do not expose an authorized branch-protection update, so this audit cannot enable it. Until the owner enables protection in repository settings, changes must continue to use explicit branch/expected-SHA checks.
 
@@ -46,7 +46,7 @@ The repository has two distinct validation paths:
 1. **Source/configuration CI** — shell syntax, CORE, INSTALLER, HDE, Security Arsenal and HORÚS tests; Debian Trixie package/dependency checks; nftables parser; Qt/CMake build and offscreen QML smoke test; and `lb config --validate` plus staging checks.
 2. **Experimental ISO build workflow** — a separate privileged Debian Trixie container workflow. It is configured for pushes to `main` affecting build inputs or manual dispatch. Feature-branch pushes do not automatically run this ISO build workflow.
 
-The source/configuration pipeline runs ISO build-path and documentation regression tests. The successful final run is [50641104395](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641104395) for commit `32ff55cf4af81365f77f7287abcff0e02fcf006a`. It passed shell syntax, build-path checks, CORE, INSTALLER, HDE, SECURITY ARSENAL, HORÚS, Debian package/dependency checks, nftables parsing, Qt compilation/QML smoke test, and `lb config --validate`. It does **not** run the full `lb build` and does not prove that the ISO boots or installs.
+The source/configuration pipeline runs ISO build-path and documentation regression tests. The first isolated ISO attempt (run 50641947763) exposed a Docker workspace mount visibility issue before live-build started; the workflow is being changed to use an explicit volume mount with an in-container source check. The successful final run is [50641947234](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641947234) for commit `e1e40d1eeda1e826108fdb15a663f641925275d2`. It passed shell syntax, build-path checks, CORE, INSTALLER, HDE, SECURITY ARSENAL, HORÚS, Debian package/dependency checks, nftables parsing, Qt compilation/QML smoke test, and `lb config --validate`. It does **not** run the full `lb build` and does not prove that the ISO boots or installs.
 
 ## Security and operational boundaries
 
@@ -63,7 +63,7 @@ The source/configuration pipeline runs ISO build-path and documentation regressi
 |---|---|
 | Repository inventory and branch baseline | Inspected |
 | Shell syntax workflow on baseline | Passed |
-| CORE/INSTALLER/HDE/Arsenal/HORÚS source tests | Passed in final integrated CI run 50641104395 |
+| CORE/INSTALLER/HDE/Arsenal/HORÚS source tests | Passed in final integrated CI run 50641947234 |
 | Debian package/dependency, nftables, Qt build/QML smoke, live-build config validation | Passed in final integrated CI run 50641104395 |
 | HDE escaped-newline defect | Corrected; regression check added |
 | Full ISO generation | Not verified |
@@ -84,7 +84,7 @@ The source/configuration pipeline runs ISO build-path and documentation regressi
 - [x] Exact post-fix integrated CI run completes successfully (50641104395).
 - [x] CORE recovery diagnostics and recovery guide added with regression test.
 - [x] CORE source/CI milestone signed off.
-- [ ] Full ISO build and checksum verification.
+- [ ] Full ISO build and checksum verification (first attempt failed before live-build due to workspace mount visibility; retry pending).
 - [ ] Disposable UEFI VM boot, service/network/firewall tests, and recovery target tests.
 - [ ] Owner enables branch protection for `main`.
 
