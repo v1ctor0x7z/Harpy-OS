@@ -69,6 +69,7 @@ jobs:
               python3 /workspace/tests/test-harpy-hde.py
               cmake -S /workspace/hde -B /tmp/harpy-hde-build -G Ninja -DCMAKE_BUILD_TYPE=Release
               cmake --build /tmp/harpy-hde-build --parallel 2
+              ctest --test-dir /tmp/harpy-hde-build --output-on-failure
               cmake --install /tmp/harpy-hde-build --prefix /usr
               LANG=C.UTF-8 LC_ALL=C.UTF-8 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software HARPY_HDE_SMOKE_TEST=1 /usr/bin/harpy-hde
               sh -n /workspace/config/hooks/live/0100-harpy-core-setup.hook.chroot
