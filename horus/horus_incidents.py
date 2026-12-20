@@ -250,6 +250,13 @@ class IncidentStore:
             )""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_incidents_status ON incidents(status)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_history_incident ON incident_history(incident_id, id)")
+            db.execute("""CREATE TABLE IF NOT EXISTS incident_observations (
+                observation_key TEXT PRIMARY KEY,
+                incident_id TEXT NOT NULL REFERENCES incidents(incident_id),
+                event_timestamp TEXT NOT NULL, rule_id TEXT NOT NULL, source_ip TEXT NOT NULL,
+                host TEXT, finding_json TEXT NOT NULL, recorded_at TEXT NOT NULL
+            )""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_observations_event ON incident_observations(event_timestamp)")
 
     def ingest(self, incidents):
         if not isinstance(incidents, list) or len(incidents) > 200:
@@ -284,8 +291,94 @@ class IncidentStore:
                         (incident_id,previous_status,new_status,actor,note,changed_at)
                         VALUES(?,NULL,'new','horus','Incident created from correlation snapshot',?)""",
                         (incident_id, now))
+                for finding in (item.get("findings", [])[:200] if isinstance(item.get("findings"), list) else []):
+                    if not isinstance(finding, dict):
+                        continue
+                    rule_id, source_ip = finding.get("rule_id"), finding.get("source_ip") or item.get("source_ip")
+                    if not isinstance(rule_id, str) or not rule_id.strip() or not isinstance(source_ip, str) or not source_ip.strip():
+                        continue
+                    event_time = None
+                    for key in ("window_start", "event_timestamp", "window_end"):
+                        raw = finding.get(key)
+                        if not isinstance(raw, str):
+                            continue
+                        try:
+                            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+                        except ValueError:
+                            continue
+                        if parsed.tzinfo is not None and parsed.utcoffset() is not None:
+                            event_time = parsed.astimezone(timezone.utc).isoformat()
+                            break
+                    if event_time is None:
+                        continue
+                    host = next((finding[k].strip()[:128] for k in ("host", "hostname", "host_name", "asset")
+                                 if isinstance(finding.get(k), str) and finding[k].strip()), None)
+                    finding_json = json.dumps(finding, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                    identity = json.dumps({"incident_id": incident_id, "event_timestamp": event_time,
+                        "rule_id": rule_id.strip()[:80], "source_ip": source_ip.strip()[:64],
+                        "host": host, "finding": finding}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+                    key = __import__("hashlib").sha256(identity.encode("utf-8")).hexdigest()
+                    db.execute("""INSERT OR IGNORE INTO incident_observations
+                        (observation_key,incident_id,event_timestamp,rule_id,source_ip,host,finding_json,recorded_at)
+                        VALUES(?,?,?,?,?,?,?,?)""",
+                        (key, incident_id, event_time, rule_id.strip()[:80], source_ip.strip()[:64],
+                         host, finding_json, now))
                 accepted += 1
         return {"ingested": accepted, "execution_authorized": False}
+
+    def recurrence(self, *, window_seconds=86400, min_occurrences=2, limit=200):
+        """Find repeated rule/IP/host signatures from explicit event timestamps."""
+        if not isinstance(window_seconds, int) or isinstance(window_seconds, bool) or not 60 <= window_seconds <= 2592000:
+            raise ValueError("window_seconds deve ficar entre 60 e 2592000.")
+        if not isinstance(min_occurrences, int) or isinstance(min_occurrences, bool) or not 2 <= min_occurrences <= 100:
+            raise ValueError("min_occurrences deve ficar entre 2 e 100.")
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 200:
+            raise ValueError("limit deve ficar entre 1 e 200.")
+        with self._connect() as db:
+            rows = db.execute("""SELECT event_timestamp,rule_id,source_ip,host,incident_id,finding_json
+                FROM incident_observations ORDER BY event_timestamp DESC LIMIT 2000""").fetchall()
+        groups = {}
+        for row in rows:
+            try:
+                stamp = datetime.fromisoformat(row["event_timestamp"].replace("Z", "+00:00"))
+            except (TypeError, ValueError):
+                continue
+            if stamp.tzinfo is None or stamp.utcoffset() is None:
+                continue
+            signature = (row["rule_id"], row["source_ip"], row["host"])
+            groups.setdefault(signature, []).append((stamp.astimezone(timezone.utc), row))
+        findings = []
+        for (rule_id, source_ip, host), observations in groups.items():
+            observations.sort(key=lambda pair: pair[0], reverse=True)
+            newest = observations[0][0]
+            matched = [(stamp, row) for stamp, row in observations
+                       if (newest - stamp).total_seconds() <= window_seconds]
+            distinct = {}
+            for stamp, row in matched:
+                distinct.setdefault(stamp.isoformat(), row)
+            if len(distinct) < min_occurrences:
+                continue
+            stamps = sorted(datetime.fromisoformat(value) for value in distinct)
+            refs = set()
+            for _, row in matched:
+                evidence = json.loads(row["finding_json"]).get("evidence_refs", [])
+                if isinstance(evidence, list):
+                    refs.update(str(value)[:160] for value in evidence if isinstance(value, (str, int)))
+            findings.append({
+                "rule_id": rule_id, "source_ip": source_ip, "host": host,
+                "occurrence_count": len(distinct), "first_event": stamps[0].isoformat(),
+                "last_event": stamps[-1].isoformat(), "window_seconds": window_seconds,
+                "incident_ids": sorted({row["incident_id"] for _, row in matched}),
+                "evidence_refs": sorted(refs)[:100],
+                "interpretation": "Padrão de detecção observado novamente; não comprova mesmo ataque, comprometimento, causalidade ou autoria.",
+                "human_review_required": True, "execution_authorized": False,
+            })
+        findings.sort(key=lambda item: (-item["occurrence_count"], item["rule_id"], item["source_ip"], item["host"] or ""))
+        return {"finding_count": min(len(findings), limit), "findings": findings[:limit],
+                "truncated": len(findings) > limit, "observations_scanned": len(rows),
+                "observation_scan_truncated": len(rows) == 2000,
+                "chronology": "Somente timestamps de evento explícitos com fuso; recorded_at/first_seen/last_seen não participam.",
+                "human_review_required": True, "execution_authorized": False}
 
     def transition(self, incident_id, new_status, *, actor, note=""):
         if new_status not in STATUSES:
