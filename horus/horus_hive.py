@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from typing import Any, Callable, Iterable, Protocol
+import json
 import re
 import uuid
 
@@ -15,6 +16,7 @@ MAX_REQUEST_CHARS = 20_000
 MAX_EVIDENCE_CHARS = 20_000
 MAX_AGENTS_PER_PLAN = 12
 MAX_TELEMETRY_EVENTS_PER_RUN = 20
+MAX_RESULT_BYTES = 1_000_000
 
 
 @dataclass(frozen=True)
@@ -275,6 +277,9 @@ class AgentRuntime:
                 output = handler(request)
                 if not isinstance(output, dict):
                     raise TypeError("Agent handler must return a dictionary")
+                encoded = json.dumps(output, ensure_ascii=False, allow_nan=False).encode("utf-8")
+                if len(encoded) > MAX_RESULT_BYTES:
+                    raise ValueError("Agent output exceeds the 1 MB protocol limit")
                 results.append(AgentResult(agent_id, request.request_id, "completed", output))
             except Exception as exc:
                 results.append(AgentResult(
