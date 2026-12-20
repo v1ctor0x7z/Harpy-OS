@@ -137,12 +137,10 @@ class HivePlanner:
         is_soc = any(term in normalized for term in SOC_TERMS)
         selected = []
         if is_soc:
-            for agent in self.registry.available():
-                if any(trigger in normalized for trigger in agent.triggers):
-                    selected.append(agent)
-            if not selected:
-                selected = [a for a in self.registry.available()
-                            if a.agent_id.startswith("soc_")]
+            # The current read-only SOC council is designed as one three-view
+            # analysis, so route all available SOC perspectives together.
+            selected = [a for a in self.registry.available()
+                        if a.agent_id.startswith("soc_")]
         selected = selected[:MAX_AGENTS_PER_PLAN]
         return {
             "hive_version": "0.1.0-phase1",
