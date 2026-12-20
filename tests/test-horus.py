@@ -3,10 +3,12 @@ import importlib.util
 import os
 import tempfile
 import unittest
+import sys
 from unittest.mock import patch
 from pathlib import Path
 
 MODULE = Path(__file__).resolve().parents[1] / "horus" / "horus_core.py"
+sys.path.insert(0, str(MODULE.parent))
 spec = importlib.util.spec_from_file_location("horus_core", MODULE)
 horus = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(horus)
@@ -142,6 +144,31 @@ class HorusTests(unittest.TestCase):
                     self.assertEqual(horus.ask_command("Olá"), 0)
         query.assert_called_once_with({"provider": "ollama"}, "Olá")
         output.assert_called_once_with("Olá, sou HORÚS.")
+
+    def test_ask_command_routes_soc_chat_through_all_three_hive_roles(self):
+        config = {"provider": "ollama", "model": "test-model"}
+        with patch.object(horus, "load_config", return_value=config):
+            with patch.object(horus, "query_model", side_effect=[
+                "Triage analysis", "Evidence analysis", "Response analysis"
+            ]) as query:
+                with patch("builtins.print") as output:
+                    self.assertEqual(
+                        horus.ask_command("Investigue este incidente de segurança"),
+                        0,
+                    )
+        self.assertEqual(query.call_count, 3)
+        rendered = output.call_args.args[0]
+        self.assertIn("HORÚS — análise coletiva HIVE", rendered)
+        self.assertIn("Triage analysis", rendered)
+        self.assertIn("Evidence analysis", rendered)
+        self.assertIn("Response analysis", rendered)
+
+    def test_ask_command_keeps_general_chat_on_single_model_path(self):
+        with patch.object(horus, "load_config", return_value={"provider": "ollama"}):
+            with patch.object(horus, "query_model", return_value="Olá") as query:
+                with patch("builtins.print"):
+                    self.assertEqual(horus.ask_command("Olá"), 0)
+        query.assert_called_once_with({"provider": "ollama"}, "Olá")
 
     def test_ask_command_rejects_empty_and_oversized_messages(self):
         with patch("builtins.print"):
