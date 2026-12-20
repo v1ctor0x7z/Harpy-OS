@@ -48,7 +48,9 @@ void SystemInfo::updateCpuUsage()
     if (fields.size() < 5 || fields.first() != QStringLiteral("cpu"))
         return;
     quint64 total = 0;
-    for (qsizetype i = 1; i < fields.size(); ++i)
+    // Linux reports guest/guest_nice separately, but those ticks are already
+    // included in user/nice. Exclude them to avoid double-counting CPU time.
+    for (qsizetype i = 1; i < fields.size() && i <= 8; ++i)
         total += fields.at(i).toULongLong();
     const quint64 idle = fields.at(4).toULongLong()
         + (fields.size() > 5 ? fields.at(5).toULongLong() : 0);
