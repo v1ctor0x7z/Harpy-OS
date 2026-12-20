@@ -64,6 +64,7 @@
 - [x] Phase 2: existing local telemetry and hardware-profile collectors connected as opt-in read-only specialists.
 - [x] Phase 2: sequential dispatcher, per-agent failure isolation, request correlation, and execution-authority invariant.
 - [x] Phase 2: CLI plan/run commands and image-overlay synchronization.
+- [x] Phase 2: existing single chat entry point automatically routes defensive-SOC requests through the HIVE and returns one consolidated chat response; general chat retains its normal path.
 - [ ] Phase 2 CI validation for the latest commit pending.
 - [ ] Parallel scheduling, agent-to-agent messaging, shared memory, consensus, dynamic teams, and one-chat desktop routing remain future phases.
 
