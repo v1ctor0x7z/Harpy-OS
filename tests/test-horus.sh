@@ -7,6 +7,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-policy.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-agents.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-hive.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-telemetry.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-incidents.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-threat-intel.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-attack-sigma.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-threat-hunt.py"
@@ -24,6 +25,7 @@ for file in \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_agents.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_hive.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_telemetry.py" \
+  "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_incidents.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_threat_intel.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_attack_sigma.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_threat_hunt.py" \
@@ -43,6 +45,8 @@ for file in \
   "$ROOT/docs/HORUS-AI.md" \
   "$ROOT/docs/HORUS-ATTACK-SIGMA.md" \
   "$ROOT/docs/HORUS-THREAT-HUNT.md" \
+  "$ROOT/docs/HORUS-INCIDENT-PRIORITY.md" \
+  "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/HORUS-INCIDENT-PRIORITY.md" \
   "$ROOT/docs/HORUS-MEMORY.md"; do
   test -s "$file" || { echo "Missing HORÚS file: $file" >&2; exit 1; }
 done
