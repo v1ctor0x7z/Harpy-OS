@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from horus_memory import MemoryStore
+import importlib.util\n\nMODULE = Path(__file__).resolve().parents[1] / "horus" / "horus_memory.py"\nspec = importlib.util.spec_from_file_location("horus_memory", MODULE)\nhorus_memory = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(horus_memory)\nMemoryStore = horus_memory.MemoryStore
 
 
 class MemoryStoreTests(unittest.TestCase):
