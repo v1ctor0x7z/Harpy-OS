@@ -23,6 +23,82 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
+SEVERITY_RANK = {"informational": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
+
+
+def build_incidents(correlation_results):
+    """Aggregate correlated findings into deterministic, review-only incidents."""
+    if not isinstance(correlation_results, dict):
+        raise ValueError("correlation_results deve ser um objeto.")
+    findings = []
+    for result in correlation_results.values():
+        if not isinstance(result, dict):
+            continue
+        items = result.get("findings", [])
+        if not isinstance(items, list):
+            continue
+        for finding in items:
+            if isinstance(finding, dict):
+                findings.append(finding)
+            if len(findings) >= 200:
+                break
+        if len(findings) >= 200:
+            break
+
+    # Merge only when both the source IP and at least one evidence reference match.
+    groups = []
+    for finding in findings:
+        ip = str(finding.get("source_ip") or "").strip() or None
+        raw_refs = finding.get("evidence_refs", [])
+        refs = sorted({str(ref)[:160] for ref in raw_refs[:500]
+                       if isinstance(ref, (str, int)) and str(ref)}) if isinstance(raw_refs, list) else []
+        merged = []
+        for group in groups:
+            if ip is not None and group["source_ip"] == ip and set(refs).intersection(group["evidence_refs"]):
+                merged.append(group)
+        if not merged:
+            groups.append({"source_ip": ip, "findings": [finding], "evidence_refs": set(refs)})
+            continue
+        target = merged[0]
+        target["findings"].append(finding)
+        target["evidence_refs"].update(refs)
+        for extra in merged[1:]:
+            target["findings"].extend(extra["findings"])
+            target["evidence_refs"].update(extra["evidence_refs"])
+            groups.remove(extra)
+
+    incidents = []
+    for group in groups:
+        items = group["findings"]
+        rules = sorted({str(item.get("rule_id", "UNKNOWN"))[:80] for item in items})
+        refs = sorted(group["evidence_refs"])[:500]
+        severity = max((str(item.get("severity", "informational")).lower() for item in items),
+                       key=lambda value: SEVERITY_RANK.get(value, 0))
+        confidence_values = [item.get("confidence") for item in items
+                             if isinstance(item.get("confidence"), int)
+                             and not isinstance(item.get("confidence"), bool)]
+        identity = json.dumps({"source_ip": group["source_ip"], "rule_ids": rules,
+                               "evidence_refs": refs}, sort_keys=True, separators=(",", ":"))
+        incident_id = "HINC-" + __import__("hashlib").sha256(identity.encode("utf-8")).hexdigest()[:24].upper()
+        incidents.append({
+            "incident_id": incident_id,
+            "title": max(items, key=lambda item: SEVERITY_RANK.get(
+                str(item.get("severity", "informational")).lower(), 0)).get("title", "HORUS correlated incident"),
+            "source_ip": group["source_ip"],
+            "severity": severity if severity in SEVERITY_RANK else "informational",
+            "confidence": max(confidence_values) if confidence_values else 0,
+            "rule_ids": rules,
+            "finding_count": len(items),
+            "findings": items,
+            "evidence_refs": refs,
+            "human_review_required": True,
+            "execution_authorized": False,
+        })
+    incidents.sort(key=lambda item: item["incident_id"])
+    return {"incident_count": len(incidents), "incidents": incidents,
+            "execution_authorized": False, "truncated": len(findings) >= 200}
+
+
 class IncidentStore:
     """SQLite-backed incident snapshots and append-only status audit history."""
 
