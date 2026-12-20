@@ -1,0 +1,119 @@
+name: HARPY Native Kernel — Phase 3 bootstrap
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/harpy-native-kernel-foundation
+    paths:
+      - ".github/workflows/harpy-native-kernel-phase3.yml"
+      - "kernel/baseline/**"
+      - "scripts/verify-harpy-kernel-source.sh"
+      - "scripts/harpy-kernel-config-diff.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harpy-native-kernel-phase3-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  config-and-build:
+    name: Debian config migration and first native build
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie-slim
+    timeout-minutes: 120
+    env:
+      KERNEL_VERSION: "6.18.69"
+      KERNEL_ARCHIVE_SHA256: "c69bc4aeda5eb41d8b150b2a019b9fdddffb6286c772ff6631a88c1f42c93a04"
+      DEBIAN_PACKAGE: "linux-image-6.12.122+deb13-amd64"
+      DEBIAN_PACKAGE_VERSION: "6.12.122-1"
+      DEBIAN_ARCH: "amd64"
+      KBUILD_BUILD_USER: "harpy"
+      KBUILD_BUILD_HOST: "harpy-ci"
+      KBUILD_BUILD_VERSION: "1"
+      KBUILD_BUILD_TIMESTAMP: "2026-12-19 00:00:00 UTC"
+      SOURCE_DATE_EPOCH: "1797638400"
+    steps:
+      - name: Install the declared Debian Trixie build dependencies
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl gnupg xz-utils \
+            gcc-14 g++-14 binutils make bc bison flex \
+            libelf-dev libssl-dev dwarves perl python3 rsync \
+            cpio zstd kmod fakeroot dpkg-dev
+          gcc-14 --version
+          ld --version | head -n 1
+          dpkg-query -W -f='${binary:Package}=${Version}\n' | sort | tee toolchain-packages.txt
+          test "$(gcc-14 -dumpfullversion)" = "14.2.0"
+          test "$(dpkg-query -W -f='${Version}' binutils)" = "2.44-3"
+
+      - name: Retrieve and extract the exact Debian fallback configuration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          apt-get download "${DEBIAN_PACKAGE}=${DEBIAN_PACKAGE_VERSION}"
+          deb="$(find . -maxdepth 1 -type f -name '*.deb' -print -quit)"
+          test -n "$deb"
+          printf '%s  %s\n' "$(sha256sum "$deb" | awk '{print $1}')" "$deb" > debian-package.sha256
+          dpkg-deb -x "$deb" debian-kernel-root
+          mapfile -t configs < <(find debian-kernel-root/boot -maxdepth 1 -type f -name 'config-*' -print)
+          test "${#configs[@]}" -eq 1
+          install -D -m 0644 "${configs[0]}" build-input/debian-amd64.config
+          printf 'DEBIAN_PACKAGE=%s\nDEBIAN_PACKAGE_VERSION=%s\n' "$DEBIAN_PACKAGE" "$DEBIAN_PACKAGE_VERSION" > build-input/debian-package.txt
+          cat debian-package.sha256 >> build-input/debian-package.txt
+
+      - name: Download and authenticate upstream Linux 6.18.69
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          base="https://cdn.kernel.org/pub/linux/kernel/v6.x"
+          curl --fail --location --retry 3 --output "linux-${KERNEL_VERSION}.tar.xz" "$base/linux-${KERNEL_VERSION}.tar.xz"
+          curl --fail --location --retry 3 --output "linux-${KERNEL_VERSION}.tar.sign" "$base/linux-${KERNEL_VERSION}.tar.sign"
+          printf '%s  %s\n' "$KERNEL_ARCHIVE_SHA256" "linux-${KERNEL_VERSION}.tar.xz" | sha256sum --check -
+          bash scripts/verify-harpy-kernel-source.sh "linux-${KERNEL_VERSION}.tar.xz" "linux-${KERNEL_VERSION}.tar.sign" | tee source-verification.txt
+          mkdir -p source
+          tar -xJf "linux-${KERNEL_VERSION}.tar.xz" --directory source --strip-components=1
+
+      - name: Migrate Debian config and generate an auditable Kconfig diff
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          install -m 0644 build-input/debian-amd64.config source/.config
+          make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 olddefconfig
+          install -D -m 0644 source/.config build-output/harpy-native-amd64.config
+          install -D -m 0644 build-input/debian-amd64.config build-output/debian-amd64.config
+          bash scripts/harpy-kernel-config-diff.sh \
+            build-output/debian-amd64.config \
+            build-output/harpy-native-amd64.config | tee build-output/config-diff.txt
+          make -s -C source ARCH=x86_64 kernelrelease | tee build-output/kernel-release.txt
+          cp toolchain-packages.txt build-output/
+          cp source-verification.txt build-output/
+
+      - name: Compile the first experimental kernel and modules
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 \
+            LOCALVERSION=-harpy-exp1 -j2 bzImage modules
+          install -D -m 0644 source/arch/x86/boot/bzImage build-output/bzImage
+          install -D -m 0644 source/System.map build-output/System.map
+          sha256sum build-output/bzImage build-output/System.map > build-output/artifacts.sha256
+          printf 'BUILD_RESULT=PASS\n' > build-output/build-result.txt
+          printf 'ARTIFACT_SCOPE=experimental compile output only; not a Debian package, installer, boot test, or release\n' >> build-output/build-result.txt
+
+      - name: Upload build evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-native-kernel-phase3-${{ github.run_id }}
+          path: |
+            build-output/
+            debian-package.sha256
+          if-no-files-found: error
+          retention-days: 30
