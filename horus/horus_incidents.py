@@ -252,3 +252,38 @@ class IncidentStore:
                 FROM incident_history WHERE incident_id=? ORDER BY id DESC LIMIT ?""",
                 (incident_id, limit)).fetchall()
         return {"history": [dict(row) for row in rows], "execution_authorized": False}
+
+    def timeline(self, incident_id, *, limit=200):
+        """Return a bounded chronological incident lifecycle timeline."""
+        incident_id = str(incident_id).strip()
+        if not incident_id.startswith("HINC-") or len(incident_id) > 64:
+            raise ValueError("Identificador de incidente inválido.")
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 500:
+            raise ValueError("limit deve ficar entre 1 e 500.")
+        with self._connect() as db:
+            incident = db.execute(
+                "SELECT incident_id,title,severity,first_seen,last_seen,status FROM incidents WHERE incident_id=?",
+                (incident_id,)
+            ).fetchone()
+            if incident is None:
+                raise KeyError("Incidente não encontrado.")
+            rows = db.execute("""SELECT previous_status,new_status,actor,note,changed_at
+                FROM incident_history WHERE incident_id=? ORDER BY id ASC LIMIT ?""",
+                (incident_id, limit)).fetchall()
+        events = [{
+            "event_type": "status_transition",
+            "timestamp": row["changed_at"],
+            "previous_status": row["previous_status"],
+            "status": row["new_status"],
+            "actor": row["actor"],
+            "note": row["note"],
+        } for row in rows]
+        events.sort(key=lambda item: item["timestamp"])
+        return {
+            "incident": dict(incident),
+            "timeline": events,
+            "timeline_count": len(events),
+            "truncated": len(events) >= limit,
+            "chronology": "UTC ISO-8601 timestamps as recorded; no missing events are inferred",
+            "execution_authorized": False,
+        }
