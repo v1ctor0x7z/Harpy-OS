@@ -28,3 +28,8 @@ A recorrência descreve repetição de um padrão de detecção, não prova que 
 
 
 **Retenção e limites operacionais:** o banco mantém no máximo 10.000 observações, descartando as mais antigas por horário de registro quando o limite é excedido. Cada consulta examina no máximo 2.000 observações recentes e informa truncamento quando há mais dados. Essa retenção é limitada e rotativa; portanto, não deve ser descrita como arquivo imutável ou histórico completo. A auditoria de transições de status permanece separada.
+
+
+## Relatório SOC — recorrência
+
+A coleta local inclui `incident_persistence.recurrence` no resultado de persistência, usando `IncidentStore.recurrence()` após a ingestão. Falhas nessa consulta são reportadas separadamente e não interrompem a coleta de telemetria. A seção permanece informativa, exige revisão humana e não autoriza execução.
