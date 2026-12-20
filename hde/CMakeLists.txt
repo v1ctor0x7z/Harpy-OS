@@ -28,3 +28,17 @@ install(FILES data/harpy-hde.desktop DESTINATION share/wayland-sessions)
 install(FILES data/labwc/rc.xml DESTINATION /etc/xdg/labwc)
 install(PROGRAMS data/labwc/autostart DESTINATION /etc/xdg/labwc)
 install(PROGRAMS data/harpy-hde-session DESTINATION bin)
+
+# Standalone conversational HORÚS client for the desktop shell.
+qt_add_executable(harpy-horus-chat
+    src/chat_main.cpp
+    src/HorusChat.cpp
+    src/HorusChat.h
+)
+qt_add_qml_module(harpy-horus-chat
+    URI Harpy.HorusChat
+    VERSION 1.0
+    QML_FILES qml/HorusChat.qml
+)
+target_link_libraries(harpy-horus-chat PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
+install(TARGETS harpy-horus-chat RUNTIME DESTINATION bin)
