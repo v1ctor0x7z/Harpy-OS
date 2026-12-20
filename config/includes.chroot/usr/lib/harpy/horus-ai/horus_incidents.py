@@ -43,6 +43,41 @@ def _stable_time_bucket(findings):
     return min(starts) if starts else None
 
 
+def _priority_assessment(items, evidence_refs, severity, confidence_values):
+    """Transparent triage score; never changes analyst-facing severity."""
+    severity_points = round((SEVERITY_RANK.get(severity, 0) / 4) * 40)
+    confidence = max(0, min(100, max(confidence_values) if confidence_values else 0))
+    confidence_points = round(confidence * 0.30)
+    evidence_points = min(20, len(evidence_refs) * 4)
+    has_explicit_time = False
+    for finding in items:
+        for key in ("window_start", "window_end", "event_timestamp"):
+            value = finding.get(key)
+            if not isinstance(value, str):
+                continue
+            try:
+                parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if parsed.tzinfo is not None and parsed.utcoffset() is not None:
+                has_explicit_time = True
+                break
+        if has_explicit_time:
+            break
+    time_points = 10 if has_explicit_time else 0
+    score = severity_points + confidence_points + evidence_points + time_points
+    band = "urgent" if score >= 80 else "high" if score >= 60 else "normal" if score >= 35 else "low"
+    return {
+        "score": score, "band": band,
+        "components": {"severity": severity_points, "confidence": confidence_points,
+                       "evidence_volume": evidence_points, "explicit_time_quality": time_points},
+        "interpretation": (
+            "Pontuação de triagem explicável; não altera severity, não soma regras duplicadas "
+            "e não representa probabilidade estatística de comprometimento."
+        ),
+    }
+
+
 def build_incidents(correlation_results):
     """Aggregate correlated findings into deterministic, review-only incidents."""
     if not isinstance(correlation_results, dict):
@@ -94,6 +129,7 @@ def build_incidents(correlation_results):
         confidence_values = [item.get("confidence") for item in items
                              if isinstance(item.get("confidence"), int)
                              and not isinstance(item.get("confidence"), bool)]
+        priority = _priority_assessment(items, refs, severity, confidence_values)
         time_bucket = _stable_time_bucket(items)
         identity_data = {"source_ip": group["source_ip"], "rule_ids": rules}
         if time_bucket is not None:
@@ -111,6 +147,7 @@ def build_incidents(correlation_results):
             "source_ip": group["source_ip"],
             "severity": severity if severity in SEVERITY_RANK else "informational",
             "confidence": max(confidence_values) if confidence_values else 0,
+            "priority": priority,
             "rule_ids": rules,
             "finding_count": len(items),
             "findings": items,
@@ -252,3 +289,40 @@ class IncidentStore:
                 FROM incident_history WHERE incident_id=? ORDER BY id DESC LIMIT ?""",
                 (incident_id, limit)).fetchall()
         return {"history": [dict(row) for row in rows], "execution_authorized": False}
+
+    def timeline(self, incident_id, *, limit=200):
+        """Return a bounded chronological incident lifecycle timeline."""
+        incident_id = str(incident_id).strip()
+        if not incident_id.startswith("HINC-") or len(incident_id) > 64:
+            raise ValueError("Identificador de incidente inválido.")
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 500:
+            raise ValueError("limit deve ficar entre 1 e 500.")
+        with self._connect() as db:
+            incident = db.execute(
+                "SELECT incident_id,title,severity,first_seen,last_seen,status FROM incidents WHERE incident_id=?",
+                (incident_id,)
+            ).fetchone()
+            if incident is None:
+                raise KeyError("Incidente não encontrado.")
+            rows = db.execute("""SELECT previous_status,new_status,actor,note,changed_at
+                FROM incident_history WHERE incident_id=? ORDER BY id ASC LIMIT ?""",
+                (incident_id, limit + 1)).fetchall()
+        truncated = len(rows) > limit
+        rows = rows[:limit]
+        events = [{
+            "event_type": "status_transition",
+            "timestamp": row["changed_at"],
+            "previous_status": row["previous_status"],
+            "status": row["new_status"],
+            "actor": row["actor"],
+            "note": row["note"],
+        } for row in rows]
+        events.sort(key=lambda item: item["timestamp"])
+        return {
+            "incident": dict(incident),
+            "timeline": events,
+            "timeline_count": len(events),
+            "truncated": truncated,
+            "chronology": "UTC ISO-8601 timestamps as recorded; no missing events are inferred",
+            "execution_authorized": False,
+        }
