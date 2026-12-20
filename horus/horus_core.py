@@ -725,6 +725,7 @@ def incidents_overview_command(*, limit: int = 100, recurrence_limit: int = 50) 
         result = {
             "overview": {"incidents_returned": len(incidents),
                          "incident_list_may_be_truncated": len(incidents) == limit,
+                         "incident_limit": limit, "recurrence_limit": recurrence_limit,
                          "status_counts": status_counts,
                          "severity_counts": severity_counts},
             "recurrence": recurring,
@@ -790,7 +791,9 @@ def main() -> int:
     incidents_show = incidents_sub.add_parser("show", help="mostrar incidente e linha do tempo")
     incidents_show.add_argument("incident_id")
     incidents_show.add_argument("--timeline-limit", type=int, default=200)
-    incidents_sub.add_parser("overview", help="resumir incidentes persistidos e recorrência")
+    incidents_overview = incidents_sub.add_parser("overview", help="resumir incidentes persistidos e recorrência")
+    incidents_overview.add_argument("--limit", type=int, default=100, help="incidentes para resumir (1-200)")
+    incidents_overview.add_argument("--recurrence-limit", type=int, default=50, help="padrões recorrentes (1-200)")
     sub.add_parser("soc", help="mostrar o fluxo de trabalho SOC e limites de segurança")
     sub.add_parser("chat", help="abrir uma sessão interativa com HORÚS")
     hardware = sub.add_parser("hardware", help="detectar hardware e recomendar perfil de modelo local")
@@ -847,7 +850,7 @@ def main() -> int:
     if args.command == "incidents" and args.incidents_action == "show":
         return incidents_show_command(args.incident_id, timeline_limit=args.timeline_limit)
     if args.command == "incidents" and args.incidents_action == "overview":
-        return incidents_overview_command()
+        return incidents_overview_command(limit=args.limit, recurrence_limit=args.recurrence_limit)
     if args.command == "soc":
         print("Fluxo HORÚS SOC: coletar evidência -> preservar original/hash -> analisar -> validar hipótese -> propor resposta -> aprovação humana.")
         print("HORÚS não executa comandos, não altera firewall, não isola hosts e não apaga/quarentena arquivos.")
