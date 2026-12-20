@@ -11,6 +11,7 @@ import ast
 import json
 import os
 import re
+import sqlite3
 import sys
 import urllib.error
 import urllib.parse
@@ -662,6 +663,19 @@ def hive_run_command(objective: str, evidence_path: str, *,
         return 2
 
 
+def incidents_recurrence_command(*, window_seconds: int = 86400,
+                                 min_occurrences: int = 2, limit: int = 100) -> int:
+    """Display bounded historical recurrence; never performs response actions."""
+    try:
+        from horus_incidents import IncidentStore
+        result = IncidentStore().recurrence(window_seconds=window_seconds,
+            min_occurrences=min_occurrences, limit=limit)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    except (RuntimeError, ValueError, OSError, sqlite3.Error, ImportError) as exc:
+        print(f"Erro ao consultar recorrência HORÚS: {exc}", file=sys.stderr)
+        return 2
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="horus",
@@ -701,7 +715,12 @@ def main() -> int:
     math.add_argument("--variable", default="x", choices=["x", "y", "z"])
     telemetry = sub.add_parser("telemetry", help="coletar telemetria SOC local em modo somente leitura")
     telemetry.add_argument("--source", choices=["all", "journal", "auth", "suricata"], default="all")
-    telemetry.add_argument("--limit", type=int, default=200, help="limite de eventos (1-500)")
+    telemetry.add_argument("--limit", type=int, default=200, help="limite de eventos (1-500)")    incidents = sub.add_parser("incidents", help="consultar histórico local de incidentes")
+    incidents_sub = incidents.add_subparsers(dest="incidents_action", required=True)
+    recurrence = incidents_sub.add_parser("recurrence", help="mostrar padrões recorrentes observados")
+    recurrence.add_argument("--window-seconds", type=int, default=86400)
+    recurrence.add_argument("--min-occurrences", type=int, default=2)
+    recurrence.add_argument("--limit", type=int, default=100)
     sub.add_parser("soc", help="mostrar o fluxo de trabalho SOC e limites de segurança")
     sub.add_parser("chat", help="abrir uma sessão interativa com HORÚS")
     hardware = sub.add_parser("hardware", help="detectar hardware e recomendar perfil de modelo local")
@@ -750,6 +769,9 @@ def main() -> int:
         except (RuntimeError, ValueError, OSError) as exc:
             print(f"Erro na coleta HORÚS: {exc}", file=sys.stderr)
             return 2
+    if args.command == "incidents" and args.incidents_action == "recurrence":
+        return incidents_recurrence_command(window_seconds=args.window_seconds,
+            min_occurrences=args.min_occurrences, limit=args.limit)
     if args.command == "soc":
         print("Fluxo HORÚS SOC: coletar evidência -> preservar original/hash -> analisar -> validar hipótese -> propor resposta -> aprovação humana.")
         print("HORÚS não executa comandos, não altera firewall, não isola hosts e não apaga/quarentena arquivos.")
