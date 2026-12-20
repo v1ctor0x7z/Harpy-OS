@@ -53,6 +53,17 @@
 - [ ] MITRE ATT&CK/Sigma retrieval index and SIEM event-source connectors.
 - [ ] Multi-model council, policy broker, approval UI, audit trail, and SOC benchmark suite.
 
+## ANTSPY endpoint visibility foundation implemented
+- [x] Local read-only process inventory without command-line argument collection.
+- [x] Read-only socket metadata through iproute2/ss; no remote probes or connection attempts.
+- [x] Telemetry service candidates labeled as candidates, not malware verdicts.
+- [x] Local event store with restrictive permissions and SHA-256 hash-chained event/audit ledgers.
+- [x] Explicit retention cleanup for ANTSPY-owned event records only; system logs and external evidence are untouched.
+- [x] Cleanup requires typed confirmation and writes an immutable-by-feature audit record to the separate audit ledger.
+- [x] Terminal dashboard, CLI wrapper, desktop launcher, image overlay, and unit/integration tests.
+- [ ] HORÚS AI triage integration and file-integrity monitoring.
+- [ ] Runtime/resource validation in a disposable Debian Trixie VM.
+
 ## HARPY HDE initial source implemented
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
 - [x] Labwc Wayland session definition and desktop-shell autostart.
@@ -82,7 +93,7 @@
 - [ ] Security Arsenal integration.
 - [x] HORÚS AI initial orchestration and read-only SOC triage source.
 - [ ] HORÚS AI runtime/model provisioning, retrieval connectors, and permission broker.
-- [ ] ANTSPY endpoint components.
+- [x] ANTSPY endpoint visibility/privacy foundation (0.1.0); response automation and deeper telemetry analysis remain planned.
 - [ ] WINBRIDGE integration.
 - [ ] Post-quantum cryptography integration.
 - [ ] Native kernel research prototype.
