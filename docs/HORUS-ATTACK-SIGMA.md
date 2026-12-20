@@ -3,23 +3,25 @@
 ## Escopo implementado
 - Anotação determinística de findings com mapeamentos ATT&CK candidatos e revisados por regra.
 - Regras desconhecidas permanecem explicitamente sem mapeamento.
-- Matcher offline de um subconjunto declarativo Sigma-like, recebendo objetos já pré-processados.
+- Parser YAML offline baseado em PyYAML SafeLoader, com limite de 256 KiB, 20 mil tokens, profundidade 32 e até 500 regras.
+- Rejeição de aliases, âncoras, chaves duplicadas e campos fora da allowlist.
+- Matcher offline de um subconjunto declarativo Sigma-like, com comparação exata.
 - Comparação exata de campos, allowlist de fontes/campos, limites de tamanho e revisão humana.
 
 ## Limites importantes
-Isto **não é compatibilidade completa com Sigma**: não há parser YAML, modificadores, wildcards, regex, pipes, agregações ou condições compostas. O matcher não executa consultas, comandos ou código. Uma correspondência não comprova ataque.
+Isto **não é compatibilidade completa com Sigma**: não há modificadores, wildcards, regex, pipes, agregações ou condições compostas. O parser aceita apenas um documento YAML contendo uma regra ou uma lista de até 500 regras. A allowlist atual exige `title`, `logsource.product` (auth, suricata ou journal) e `detection.selection` com `condition: selection`; somente `id` é opcional. Anchors, aliases e chaves duplicadas são rejeitados. O matcher não executa consultas, comandos ou código. Uma correspondência não comprova ataque.
 
 O mapeamento HORUS-AUTH-001 → T1110 (Brute Force) é apenas candidato: falhas de autenticação também podem resultar de NAT/VPN, automação legítima, erro operacional ou credenciais expiradas. O sistema não infere execução de técnica, autoria, comprometimento ou movimento lateral. Cada anotação exige revisão humana.
 
 ## Uso como biblioteca
 ```python
-from horus.horus_attack_sigma import annotate_finding, match_sigma_events
+from horus.horus_attack_sigma import annotate_finding, match_sigma_events, parse_sigma_yaml
 annotated = annotate_finding(finding)
-result = match_sigma_events(events, [preparsed_rule])
+rules = parse_sigma_yaml(yaml_text)\nresult = match_sigma_events(events, rules)
 ```
 
 ## Status
-Código e testes-fonte adicionados; validação CI deve concluir antes de declarar a fase aprovada. Catálogo ATT&CK completo/versionado e ingestão de arquivos YAML Sigma são trabalho futuro.
+Parser, engine restrita e testes-fonte adicionados; validação CI deve concluir antes de declarar a fase aprovada. Catálogo ATT&CK completo/versionado e compatibilidade Sigma integral continuam como trabalho futuro.
 
 ## Integração com telemetria e incidentes
 
