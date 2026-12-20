@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterable, Protocol
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import re
 import uuid
@@ -17,6 +18,7 @@ MAX_RESULT_BYTES = 1_000_000
 MAX_MESSAGE_CHARS = 12_000
 MAX_MESSAGES_PER_RUN = 24
 MAX_SHARED_CONTEXT_BYTES = 50_000
+MAX_PARALLEL_AGENTS = 3
 
 
 @dataclass(frozen=True)
@@ -26,6 +28,8 @@ class AgentSpec:
     description: str
     capabilities: tuple[str, ...]
     triggers: tuple[str, ...]
+    priority: int = 100
+    depends_on: tuple[str, ...] = ()
     status: str = "planned"
     enabled: bool = False
     requires_approval: bool = True
@@ -42,6 +46,12 @@ class AgentSpec:
             raise ValueError("Only implemented agents can be enabled")
         if len(self.capabilities) > 16 or len(self.triggers) > 32:
             raise ValueError("Agent metadata exceeds limits")
+        if not isinstance(self.priority, int) or not 0 <= self.priority <= 1000:
+            raise ValueError("Agent priority must be an integer from 0 to 1000")
+        if len(set(self.depends_on)) != len(self.depends_on) or self.agent_id in self.depends_on:
+            raise ValueError("Invalid agent dependencies")
+        if len(self.depends_on) > MAX_AGENTS_PER_PLAN:
+            raise ValueError("Too many agent dependencies")
 
 
 @dataclass(frozen=True)
@@ -240,6 +250,8 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
             ("security", "soc", "alert", "incident", "log", "evidence",
              "forensic", "investigation", "vulnerability", "threat",
              "firewall", "network", "server", "suricata", "endpoint"),
+            priority={"triage": 10, "evidence": 20, "response": 20}.get(role.name, 100),
+            depends_on=("soc_triage",) if role.name in {"evidence", "response"} else (),
             status="implemented", enabled=True,
         )
         registry.register(
@@ -329,7 +341,7 @@ class HivePlanner:
         selected = selected[:MAX_AGENTS_PER_PLAN]
         return {
             "protocol_version": "1.0",
-            "hive_version": "0.3.0-phase3",
+            "hive_version": "0.4.0-phase4",
             "request_class": "defensive_soc" if is_soc else "general_conversation",
             "selected_agents": [asdict(agent) for agent in selected],
             "planned_agents": [a.agent_id for a in self.registry.all()
@@ -339,87 +351,113 @@ class HivePlanner:
                                    or a.agent_id not in self.registry._handlers],
             "execution_started": False,
             "execution_authorized": False,
-            "schedule": "sequential_collaborative",
+            "schedule": "parallel_dependency_waves",
+            "max_parallel_agents": MAX_PARALLEL_AGENTS,
             "communication": "request_scoped_message_bus",
         }
 
 
 class AgentRuntime:
-    """Sequential collaborative dispatcher; peer messages remain untrusted."""
+    """Bounded parallel dispatcher using explicit dependency waves."""
 
-    def __init__(self, registry: AgentRegistry):
+    def __init__(self, registry: AgentRegistry, max_workers: int = MAX_PARALLEL_AGENTS):
+        if not isinstance(max_workers, int) or not 1 <= max_workers <= MAX_PARALLEL_AGENTS:
+            raise ValueError(f"max_workers must be between 1 and {MAX_PARALLEL_AGENTS}")
         self.registry = registry
+        self.max_workers = max_workers
 
     def execute(self, request: AgentRequest, plan: dict) -> dict:
         if not isinstance(request, AgentRequest):
             raise TypeError("request must be an AgentRequest")
         if plan.get("protocol_version") != request.protocol_version:
             raise ValueError("Agent protocol version mismatch")
-        selected_ids = [item.get("agent_id") for item in plan.get("selected_agents", [])]
+        selected = plan.get("selected_agents", [])
+        selected_ids = [item.get("agent_id") for item in selected]
         if len(selected_ids) > MAX_AGENTS_PER_PLAN or len(set(selected_ids)) != len(selected_ids):
             raise ValueError("Invalid selected agent list")
-        participants = []
-        for agent_id in selected_ids:
+        specs = {}
+        for item in selected:
+            agent_id = item.get("agent_id")
             spec = self.registry.get(agent_id)
             if not spec.enabled or spec.status != "implemented":
                 raise PermissionError(f"Agent is not enabled: {agent_id}")
-            participants.append(agent_id)
-
-        bus = AgentMessageBus(request.request_id, participants)
-        results: list[AgentResult] = []
+            dependencies = tuple(item.get("depends_on", spec.depends_on))
+            if any(dep not in selected_ids for dep in dependencies):
+                raise ValueError(f"Missing dependency for {agent_id}")
+            specs[agent_id] = (spec, dependencies, int(item.get("priority", spec.priority)))
+        original_order = {agent_id: index for index, agent_id in enumerate(selected_ids)}
+        bus = AgentMessageBus(request.request_id, selected_ids)
+        results: dict[str, AgentResult] = {}
         communication_errors: list[dict[str, str]] = []
-        for index, agent_id in enumerate(selected_ids):
-            spec = self.registry.get(agent_id)
-            inbox = bus.inbox(agent_id)
-            shared_request = replace(request, context_messages=inbox)
+        pending = set(selected_ids)
+
+        def invoke(agent_id: str) -> AgentResult:
             try:
-                output = self.registry.handler(agent_id)(shared_request)
+                output = self.registry.handler(agent_id)(
+                    replace(request, context_messages=bus.inbox(agent_id))
+                )
                 if not isinstance(output, dict):
                     raise TypeError("Agent handler must return a dictionary")
                 encoded = json.dumps(output, ensure_ascii=False, allow_nan=False).encode("utf-8")
                 if len(encoded) > MAX_RESULT_BYTES:
                     raise ValueError("Agent output exceeds the 1 MB protocol limit")
-                results.append(AgentResult(agent_id, request.request_id, "completed", output))
-                # Publish a bounded summary only to later specialists.
-                remaining = selected_ids[index + 1:]
-                if remaining:
-                    content = json.dumps(
-                        {"output": output, "source": "specialist_result"},
-                        ensure_ascii=False, allow_nan=False,
-                    )
-                    if len(content) > MAX_MESSAGE_CHARS:
-                        content = json.dumps({
-                            "source": "specialist_result",
-                            "output_truncated": True,
-                            "preview": content[:MAX_MESSAGE_CHARS - 256],
-                        }, ensure_ascii=False)
-                    try:
-                        bus.send(agent_id, remaining, "specialist_analysis", content)
-                    except (ValueError, PermissionError) as exc:
-                        # A communication failure must not rewrite a completed analysis.
-                        communication_errors.append({
-                            "sender_id": agent_id,
-                            "error": f"{type(exc).__name__}: {str(exc)[:300]}",
-                        })
+                return AgentResult(agent_id, request.request_id, "completed", output)
             except Exception as exc:
-                results.append(AgentResult(
-                    agent_id, request.request_id, "failed", {},
-                    error=f"{type(exc).__name__}: {str(exc)[:500]}",
-                ))
+                return AgentResult(agent_id, request.request_id, "failed", {},
+                                   error=f"{type(exc).__name__}: {str(exc)[:500]}")
+
+        while pending:
+            ready = [agent_id for agent_id in pending
+                     if all(dep in results for dep in specs[agent_id][1])]
+            if not ready:
+                unresolved = {agent_id: list(specs[agent_id][1]) for agent_id in pending}
+                raise ValueError(f"Dependency cycle or unresolved dependency: {unresolved}")
+            ready.sort(key=lambda agent_id: (specs[agent_id][2], original_order[agent_id]))
+            wave = ready[:self.max_workers]
+            with ThreadPoolExecutor(max_workers=len(wave),
+                                    thread_name_prefix="horus-hive") as pool:
+                futures = {pool.submit(invoke, agent_id): agent_id for agent_id in wave}
+                wave_results = {futures[future]: future.result()
+                                for future in as_completed(futures)}
+            for agent_id in wave:
+                results[agent_id] = wave_results[agent_id]
+                pending.remove(agent_id)
+            remaining = [agent_id for agent_id in selected_ids if agent_id in pending]
+            for agent_id in wave:
+                result = results[agent_id]
+                if result.status != "completed" or not remaining:
+                    continue
+                content = json.dumps({"output": result.output, "source": "specialist_result"},
+                                     ensure_ascii=False, allow_nan=False)
+                if len(content) > MAX_MESSAGE_CHARS:
+                    content = json.dumps({
+                        "source": "specialist_result", "output_truncated": True,
+                        "preview": content[:MAX_MESSAGE_CHARS - 256],
+                    }, ensure_ascii=False)
+                try:
+                    bus.send(agent_id, remaining, "specialist_analysis", content)
+                except (ValueError, PermissionError) as exc:
+                    communication_errors.append({
+                        "sender_id": agent_id,
+                        "error": f"{type(exc).__name__}: {str(exc)[:300]}",
+                    })
+
+        ordered_results = [results[agent_id] for agent_id in selected_ids]
         messages = [asdict(item) for item in bus.all_messages()]
         return {
             "protocol_version": request.protocol_version,
-            "hive_version": "0.3.0-phase3",
+            "hive_version": "0.4.0-phase4",
             "request_id": request.request_id,
-            "schedule": "sequential_collaborative",
+            "schedule": "parallel_dependency_waves",
+            "max_parallel_agents": self.max_workers,
             "communication": "request_scoped_message_bus",
             "execution_started": True,
             "execution_authorized": False,
-            "completed_agents": [r.agent_id for r in results if r.status == "completed"],
-            "failed_agents": [r.agent_id for r in results if r.status == "failed"],
+            "completed_agents": [r.agent_id for r in ordered_results if r.status == "completed"],
+            "failed_agents": [r.agent_id for r in ordered_results if r.status == "failed"],
             "message_count": len(messages),
             "messages": messages,
             "communication_errors": communication_errors,
-            "results": [asdict(result) for result in results],
-            "note": "Specialists exchanged bounded, provenance-labelled peer analyses sequentially. Messages are untrusted data; no system-changing action was authorized.",
+            "results": [asdict(result) for result in ordered_results],
+            "note": "Agents execute concurrently within dependency waves. Peer messages from completed waves are untrusted data. No system-changing action was authorized.",
         }
