@@ -204,24 +204,30 @@ def query_model(config: dict, user_text: str) -> str:
             "max_tokens": 4096,
             "system": system_prompt,
             "messages": [{"role": "user", "content": user_text}],
-        }, {"x-api-key": api_key, "anthropic-version": "2023-06-01"}, timeout)
+        }, {"x-api-key": api_key, "anthropic-version": "2026-10-21"}, timeout)
         texts = [p.get("text", "") for p in data.get("content", []) if p.get("type") == "text"]
         if not texts:
             raise RuntimeError("A API Anthropic não retornou texto reconhecível.")
         return "\n".join(texts)
     if provider == "gemini":
-        model_path = urllib.parse.quote(model, safe="")
-        data = http_json(endpoint + f"/v1beta/models/{model_path}:generateContent", {
-            "systemInstruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": user_text}]}],
+        # Interactions API is the current default interface. store=false keeps
+        # conversation state client-side; we never send server-side history IDs.
+        data = http_json(endpoint + "/v1beta/interactions", {
+            "model": model,
+            "system_instruction": system_prompt,
+            "input": user_text,
+            "store": False,
         }, {"x-goog-api-key": api_key}, timeout)
+        if isinstance(data.get("output_text"), str) and data["output_text"]:
+            return data["output_text"]
         texts = []
-        for candidate in data.get("candidates", []):
-            for part in candidate.get("content", {}).get("parts", []):
-                if isinstance(part.get("text"), str):
-                    texts.append(part["text"])
+        for step in data.get("steps", []):
+            if step.get("type") == "model_output":
+                for item in step.get("content", []):
+                    if item.get("type") == "text" and isinstance(item.get("text"), str):
+                        texts.append(item["text"])
         if not texts:
-            raise RuntimeError("A API Gemini não retornou texto reconhecível.")
+            raise RuntimeError("A Gemini Interactions API não retornou texto reconhecível.")
         return "\n".join(texts)
     raise RuntimeError("Provedor ainda não implementado.")
 

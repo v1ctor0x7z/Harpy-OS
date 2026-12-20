@@ -50,6 +50,45 @@ class HorusTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             horus.provider_endpoint(config)
 
+    def test_gemini_uses_interactions_api_without_server_storage(self):
+        config = {
+            "provider": "gemini",
+            "model": "example-model",
+            "base_url": "https://generativelanguage.googleapis.com",
+            "allow_cloud": True,
+            "timeout_seconds": 30,
+        }
+        response = {
+            "steps": [{
+                "type": "model_output",
+                "content": [{"type": "text", "text": "SOC summary"}],
+            }]
+        }
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            with patch.object(horus, "http_json", return_value=response) as request:
+                self.assertEqual(horus.query_model(config, "Analyze event"), "SOC summary")
+        url, payload, headers, timeout = request.call_args.args
+        self.assertEqual(url, "https://generativelanguage.googleapis.com/v1beta/interactions")
+        self.assertEqual(payload["model"], "example-model")
+        self.assertIn("system_instruction", payload)
+        self.assertEqual(payload["input"], "Analyze event")
+        self.assertIs(payload["store"], False)
+        self.assertEqual(headers["x-goog-api-key"], "test-key")
+
+    def test_anthropic_uses_current_api_version_header(self):
+        config = {
+            "provider": "anthropic",
+            "model": "example-model",
+            "base_url": "https://api.anthropic.com",
+            "allow_cloud": True,
+            "timeout_seconds": 30,
+        }
+        response = {"content": [{"type": "text", "text": "OK"}]}
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}):
+            with patch.object(horus, "http_json", return_value=response) as request:
+                self.assertEqual(horus.query_model(config, "hello"), "OK")
+        self.assertEqual(request.call_args.args[2]["anthropic-version"], "2026-10-21")
+
     def test_cloud_chat_redacts_secrets_before_request(self):
         config = {
             "provider": "openai",

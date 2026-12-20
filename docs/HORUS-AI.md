@@ -7,7 +7,7 @@ The project does not claim a proprietary frontier foundation model, a human IQ s
 
 ## Intelligence architecture
 - **Orchestrator:** normalizes input, applies redaction, selects a configured model backend, and assembles role-specific instructions.
-- **Model adapters:** Ollama local runtime, OpenAI Responses API, Anthropic Messages API, and Gemini generateContent API. Model IDs are configured by the operator instead of hard-coded, so provider catalogs can change without rebuilding the OS.
+- **Model adapters:** Ollama local runtime, OpenAI Responses API, Anthropic Messages API, and Gemini Interactions API (the current default interface; `generateContent` is treated as legacy). Model IDs are configured by the operator instead of hard-coded, so provider catalogs can change without rebuilding the OS.
 - **Local-first rule:** default provider is `none`; the operator configures a local model/runtime first. Local Ollama requests remain on loopback. Cloud backends require the explicit `--allow-cloud` option and a provider key supplied through an environment variable.
 - **SOC knowledge pack:** initial defensive workflows for Suricata/network IDS, Windows/Linux event triage, cloud identity, severity, evidence preservation, and response escalation.
 - **Deterministic math:** SymPy performs symbolic simplify/factor/differentiate/integrate/solve operations. A restrictive Python AST parser accepts only basic arithmetic, x/y/z, selected constants, and a small mathematical function allowlist. This is a verified calculator layer, not a claim that a language model never makes mathematical errors.
