@@ -200,7 +200,7 @@ class IncidentStoreTests(unittest.TestCase):
         findings.extend({"rule_id": "A", "severity": "low", "source_ip": "198.51.100.8", "host": f"host-{i:02d}",
                          "evidence_refs": ["E1", f"E{i+2}"]} for i in range(55))
         result = incidents.build_incidents({"auth": {"findings": findings}})["incidents"][0]
-        self.assertEqual(result["affected_asset_count"], 50)
+        self.assertEqual(result["affected_asset_count"], 55)
         self.assertEqual(len(result["affected_assets"]), 50)
         self.assertTrue(result["asset_context_truncated"])
         self.assertNotIn("source_ip", [asset["asset"] for asset in result["affected_assets"]])
