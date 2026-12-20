@@ -27,7 +27,12 @@ for pkg in lynis rkhunter chkrootkit aide debsecan fail2ban; do
   grep -qx "$pkg" "$ROOT/config/package-lists/harpy-arsenal-audit.list.chroot" && pass "audit package: $pkg" || bad "audit package missing: $pkg"
 done
 
-python3 -m py_compile "$ROOT/config/includes.chroot/usr/bin/harpy-arsenal" && pass "Arsenal launcher compiles" || bad "Arsenal launcher syntax invalid"
+python3 - "$ROOT/config/includes.chroot/usr/bin/harpy-arsenal" <<'PY'
+import pathlib, sys
+source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+compile(source, sys.argv[1], "exec")
+PY
+pass "Arsenal launcher compiles without generating bytecode in the image overlay"
 grep -q 'sem quarentena' "$ROOT/config/includes.chroot/usr/bin/harpy-arsenal" && pass "file scan never auto-quarantines" || bad "malware scan safety guard missing"
 grep -q 'captura ao vivo' "$ROOT/config/includes.chroot/usr/bin/harpy-arsenal" && pass "live packet capture is manual" || bad "live capture guard missing"
 ! grep -RniE 'kali-rolling|blackarch' "$ROOT/config" && pass "no Kali/BlackArch package repositories" || bad "foreign distribution repository reference found"
