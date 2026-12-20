@@ -38,12 +38,20 @@ normalize() {
 normalize "$BASE" > "$TMP/base"
 normalize "$CANDIDATE" > "$TMP/candidate"
 
-comm -23 "$TMP/candidate" "$TMP/base" > "$TMP/added"
-comm -13 "$TMP/candidate" "$TMP/base" > "$TMP/removed"
+awk -F= '
+    FNR==NR { old[$1]=$2; next }
+    !($1 in old) { print $1 "=" $2 }
+' "$TMP/base" "$TMP/candidate" | LC_ALL=C sort > "$TMP/added"
+
+awk -F= '
+    FNR==NR { new[$1]=$2; next }
+    !($1 in new) { print $1 "=" $2 }
+' "$TMP/candidate" "$TMP/base" | LC_ALL=C sort > "$TMP/removed"
+
 awk -F= '
     FNR==NR { old[$1]=$2; next }
     ($1 in old) && old[$1] != $2 { print $1 "=" old[$1] " -> " $2 }
-' "$TMP/base" "$TMP/candidate" > "$TMP/changed"
+' "$TMP/base" "$TMP/candidate" | LC_ALL=C sort > "$TMP/changed"
 
 echo "HARPY KERNEL CONFIGURATION COMPARISON"
 printf 'Debian baseline: %s\n' "$BASE"
