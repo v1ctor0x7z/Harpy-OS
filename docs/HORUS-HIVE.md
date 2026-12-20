@@ -120,3 +120,17 @@ Unit tests cover protocol validation, handler registration, role adapters,
 sequential dispatch order, failure isolation, optional collector routing,
 disabled-agent rejection, and execution-authority invariants. CI results must
 be checked for the exact phase 2 commit before calling the phase validated.
+
+
+## Single-chat routing
+
+The existing `horus ask` entry point (also used by the desktop chat bridge)
+now performs automatic routing. General conversation remains on the configured
+single-model path. Defensive SOC requests are sent to the three registered
+SOC perspectives and their outputs are returned together in one chat response.
+No separate agent chat or manual module switch is required.
+
+This is sequential in phase 2, not concurrent. Telemetry and hardware collection
+are not silently triggered by ordinary chat; they remain explicit opt-ins via
+the `hive plan/run` CLI flags. Cloud routing continues to use the existing
+cloud-consent and secret-handling controls.
