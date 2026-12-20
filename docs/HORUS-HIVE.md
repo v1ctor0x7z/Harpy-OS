@@ -250,6 +250,29 @@ No consensus result can approve or execute a system-changing operation. Human ap
 Tests cover structured report validation, malformed JSON, refusal to disable human review, integration with completed SOC analyses, and isolation of synthesis failures from specialist results. Exact-commit CI is required before calling this phase validated; no hardware, VM, or full ISO runtime validation is implied.
 
 
+# Phase 7 — security and reliability hardening
+
+Planner output is advisory. Agent IDs are checked against the registry; dependency,
+priority and execution mode always come from registered metadata. Local telemetry
+and hardware collection are checked again against explicit request opt-in flags.
+Only analysis-only handlers can run in HIVE.
+
+Specialist prompts use actual line breaks. An optional TOML [models] section can
+route triage, evidence, response and synthesis to distinct model configurations.
+Missing routes fall back to the primary configured model. A role override cannot
+grant cloud consent when global cloud consent is disabled.
+
+Each dependency wave has a bounded deadline. A global semaphore caps outstanding
+agent calls across HIVE runs. Timed-out Python threads cannot be forcibly killed
+and may finish in the background; this is not hard process, CPU or memory isolation.
+Provider request timeouts are capped at 120 seconds.
+
+Execution results include a privacy-preserving audit record with request ID,
+evidence/output SHA-256 digests, selected agent IDs, outcomes and a record digest.
+This is an in-memory audit envelope, not a tamper-proof persistent audit vault.
+Consensus remains model-generated: schema and reference IDs are checked, but
+semantic support and truth still require human verification.
+
 # Phase 6 — traceable evidence consensus
 
 ## Claim classification and provenance

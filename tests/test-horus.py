@@ -43,6 +43,27 @@ class HorusTests(unittest.TestCase):
             else:
                 os.environ["HORUS_CONFIG_PATH"] = old
 
+    def test_build_model_router_falls_back_to_default_without_role_overrides(self):
+        config = {"provider": "ollama", "model": "local", "allow_cloud": False,
+                  "role_models": {}}
+        self.assertTrue(callable(horus.build_model_router(config)))
+
+    def test_build_model_router_does_not_escalate_cloud_consent(self):
+        config = {"provider": "ollama", "model": "local", "allow_cloud": False,
+                  "role_models": {"triage": {"provider": "openai", "model": "remote",
+                                             "allow_cloud": True}}}
+        router = horus.build_model_router(config)
+        self.assertIsInstance(router, dict)
+        with patch.object(horus, "query_model", side_effect=lambda cfg, user, system_prompt=None: cfg):
+            routed = router["triage"]("system", "user")
+        self.assertFalse(routed["allow_cloud"])
+        self.assertEqual(routed["provider"], "openai")
+
+    def test_provider_timeout_is_bounded_to_120_seconds(self):
+        with self.assertRaisesRegex(RuntimeError, "10 e 120"):
+            horus.query_model({"provider": "ollama", "model": "local",
+                               "timeout_seconds": 121}, "test")
+
     def test_rejects_remote_http_endpoint(self):
         config = {"provider": "openai", "base_url": "http://example.com", "allow_cloud": True}
         with self.assertRaises(RuntimeError):

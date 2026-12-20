@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterable, Protocol
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait
+from threading import BoundedSemaphore
+import hashlib
 import json
 import re
 import uuid
@@ -19,6 +21,8 @@ MAX_MESSAGE_CHARS = 12_000
 MAX_MESSAGES_PER_RUN = 24
 MAX_SHARED_CONTEXT_BYTES = 50_000
 MAX_PARALLEL_AGENTS = 3
+MAX_AGENT_RUNTIME_SECONDS = 120
+_AGENT_SLOTS = BoundedSemaphore(MAX_PARALLEL_AGENTS)
 
 
 @dataclass(frozen=True)
@@ -341,7 +345,7 @@ class HivePlanner:
         selected = selected[:MAX_AGENTS_PER_PLAN]
         return {
             "protocol_version": "1.0",
-            "hive_version": "0.6.0-phase6",
+            "hive_version": "0.7.0-phase7",
             "request_class": "defensive_soc" if is_soc else "general_conversation",
             "selected_agents": [asdict(agent) for agent in selected],
             "planned_agents": [a.agent_id for a in self.registry.all()
@@ -360,11 +364,15 @@ class HivePlanner:
 class AgentRuntime:
     """Bounded parallel dispatcher using explicit dependency waves."""
 
-    def __init__(self, registry: AgentRegistry, max_workers: int = MAX_PARALLEL_AGENTS):
+    def __init__(self, registry: AgentRegistry, max_workers: int = MAX_PARALLEL_AGENTS,
+                 agent_timeout_seconds: float = MAX_AGENT_RUNTIME_SECONDS):
         if not isinstance(max_workers, int) or not 1 <= max_workers <= MAX_PARALLEL_AGENTS:
             raise ValueError(f"max_workers must be between 1 and {MAX_PARALLEL_AGENTS}")
+        if not isinstance(agent_timeout_seconds, (int, float)) or not 0 < agent_timeout_seconds <= MAX_AGENT_RUNTIME_SECONDS:
+            raise ValueError(f"agent_timeout_seconds must be between 0 and {MAX_AGENT_RUNTIME_SECONDS}")
         self.registry = registry
         self.max_workers = max_workers
+        self.agent_timeout_seconds = float(agent_timeout_seconds)
 
     def execute(self, request: AgentRequest, plan: dict, *, consensus_handler: Callable[[list[dict]], dict] | None = None) -> dict:
         if not isinstance(request, AgentRequest):
@@ -372,19 +380,34 @@ class AgentRuntime:
         if plan.get("protocol_version") != request.protocol_version:
             raise ValueError("Agent protocol version mismatch")
         selected = plan.get("selected_agents", [])
+        if not isinstance(selected, list) or any(not isinstance(item, dict) for item in selected):
+            raise ValueError("Invalid selected agent list")
         selected_ids = [item.get("agent_id") for item in selected]
-        if len(selected_ids) > MAX_AGENTS_PER_PLAN or len(set(selected_ids)) != len(selected_ids):
+        if (len(selected_ids) > MAX_AGENTS_PER_PLAN
+                or any(not isinstance(agent_id, str) for agent_id in selected_ids)
+                or len(set(selected_ids)) != len(selected_ids)):
             raise ValueError("Invalid selected agent list")
         specs = {}
         for item in selected:
-            agent_id = item.get("agent_id")
-            spec = self.registry.get(agent_id)
-            if not spec.enabled or spec.status != "implemented":
+            agent_id = item["agent_id"]
+            try:
+                spec = self.registry.get(agent_id)
+                handler = self.registry.handler(agent_id)
+            except KeyError as exc:
+                raise PermissionError(f"Unknown or unavailable agent: {agent_id}") from exc
+            if not spec.enabled or spec.status != "implemented" or not callable(handler):
                 raise PermissionError(f"Agent is not enabled: {agent_id}")
-            dependencies = tuple(item.get("depends_on", spec.depends_on))
+            # Plan JSON is advisory. Security metadata always comes from registry.
+            if spec.execution_mode != "analysis_only":
+                raise PermissionError(f"Execution mode is not permitted in HIVE: {agent_id}")
+            if agent_id == "soc_telemetry" and not request.include_telemetry:
+                raise PermissionError("Local telemetry requires explicit request opt-in")
+            if agent_id == "hardware_profile" and not request.include_hardware:
+                raise PermissionError("Hardware collection requires explicit request opt-in")
+            dependencies = tuple(spec.depends_on)
             if any(dep not in selected_ids for dep in dependencies):
                 raise ValueError(f"Missing dependency for {agent_id}")
-            specs[agent_id] = (spec, dependencies, int(item.get("priority", spec.priority)))
+            specs[agent_id] = (spec, dependencies, spec.priority)
         original_order = {agent_id: index for index, agent_id in enumerate(selected_ids)}
         bus = AgentMessageBus(request.request_id, selected_ids)
         results: dict[str, AgentResult] = {}
@@ -392,6 +415,9 @@ class AgentRuntime:
         pending = set(selected_ids)
 
         def invoke(agent_id: str) -> AgentResult:
+            if not _AGENT_SLOTS.acquire(blocking=False):
+                return AgentResult(agent_id, request.request_id, "failed", {},
+                                   error="Runtime capacity exhausted; retry after an active agent finishes.")
             try:
                 output = self.registry.handler(agent_id)(
                     replace(request, context_messages=bus.inbox(agent_id))
@@ -405,6 +431,8 @@ class AgentRuntime:
             except Exception as exc:
                 return AgentResult(agent_id, request.request_id, "failed", {},
                                    error=f"{type(exc).__name__}: {str(exc)[:500]}")
+            finally:
+                _AGENT_SLOTS.release()
 
         while pending:
             ready = [agent_id for agent_id in pending
@@ -427,11 +455,28 @@ class AgentRuntime:
                 pending.remove(agent_id)
             wave_results = {}
             if runnable:
-                with ThreadPoolExecutor(max_workers=len(runnable),
-                                        thread_name_prefix="horus-hive") as pool:
-                    futures = {pool.submit(invoke, agent_id): agent_id for agent_id in runnable}
-                    wave_results = {futures[future]: future.result()
-                                    for future in as_completed(futures)}
+                pool = ThreadPoolExecutor(max_workers=len(runnable),
+                                          thread_name_prefix="horus-hive")
+                futures = {pool.submit(invoke, agent_id): agent_id for agent_id in runnable}
+                done, unfinished = wait(futures, timeout=self.agent_timeout_seconds)
+                for future in done:
+                    agent_id = futures[future]
+                    try:
+                        wave_results[agent_id] = future.result()
+                    except Exception as exc:
+                        wave_results[agent_id] = AgentResult(
+                            agent_id, request.request_id, "failed", {},
+                            error=f"{type(exc).__name__}: {str(exc)[:500]}",
+                        )
+                for future in unfinished:
+                    agent_id = futures[future]
+                    future.cancel()
+                    wave_results[agent_id] = AgentResult(
+                        agent_id, request.request_id, "failed", {},
+                        error=f"TimeoutError: agent exceeded {self.agent_timeout_seconds:g}s execution deadline",
+                    )
+                # Running Python threads cannot be safely killed; global slots cap them.
+                pool.shutdown(wait=False, cancel_futures=True)
             for agent_id in runnable:
                 results[agent_id] = wave_results[agent_id]
                 pending.remove(agent_id)
@@ -457,6 +502,26 @@ class AgentRuntime:
 
         ordered_results = [results[agent_id] for agent_id in selected_ids]
         messages = [asdict(item) for item in bus.all_messages()]
+        audit_payload = {
+            "schema_version": "1.0",
+            "request_id": request.request_id,
+            "evidence_sha256": hashlib.sha256(request.evidence.encode("utf-8")).hexdigest(),
+            "selected_agents": selected_ids,
+            "results": [{
+                "agent_id": result.agent_id, "status": result.status,
+                "output_sha256": hashlib.sha256(json.dumps(
+                    result.output, ensure_ascii=False, sort_keys=True, allow_nan=False
+                ).encode("utf-8")).hexdigest(),
+                "error": result.error,
+            } for result in ordered_results],
+            "message_count": len(messages),
+        }
+        audit_record = {
+            **audit_payload,
+            "record_sha256": hashlib.sha256(json.dumps(
+                audit_payload, ensure_ascii=False, sort_keys=True, allow_nan=False
+            ).encode("utf-8")).hexdigest(),
+        }
         consensus = None
         consensus_error = None
         soc_analyses = [
@@ -473,7 +538,7 @@ class AgentRuntime:
                 consensus_error = f"{type(exc).__name__}: {str(exc)[:500]}"
         return {
             "protocol_version": request.protocol_version,
-            "hive_version": "0.6.0-phase6",
+            "hive_version": "0.7.0-phase7",
             "request_id": request.request_id,
             "schedule": "parallel_dependency_waves",
             "max_parallel_agents": self.max_workers,
@@ -486,6 +551,7 @@ class AgentRuntime:
             "message_count": len(messages),
             "messages": messages,
             "communication_errors": communication_errors,
+            "audit_record": audit_record,
             "consensus": consensus,
             "consensus_error": consensus_error,
             "results": [asdict(result) for result in ordered_results],

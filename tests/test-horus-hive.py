@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 import sys
 import unittest
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -307,6 +308,68 @@ class HivePhaseTwoTests(unittest.TestCase):
         self.assertEqual(len(result["completed_agents"]), 2)
         self.assertIsNone(result["consensus"])
         self.assertIn("review unavailable", result["consensus_error"])
+
+    def test_runtime_ignores_untrusted_plan_dependency_and_priority_metadata(self):
+        registry = default_registry(lambda system, user: "analysis")
+        plan = {"protocol_version": "1.0", "selected_agents": [
+            {"agent_id": "soc_evidence", "depends_on": [], "priority": 0}
+        ]}
+        with self.assertRaisesRegex(ValueError, "Missing dependency"):
+            AgentRuntime(registry).execute(AgentRequest("security review"), plan)
+
+    def test_runtime_enforces_telemetry_and_hardware_opt_in(self):
+        registry = default_registry(lambda system, user: "analysis")
+        for agent_id in ("soc_telemetry", "hardware_profile"):
+            plan = {"protocol_version": "1.0", "selected_agents": [{"agent_id": agent_id}]}
+            with self.subTest(agent=agent_id), self.assertRaises(PermissionError):
+                AgentRuntime(registry).execute(AgentRequest("inventory"), plan)
+
+    def test_runtime_rejects_non_analysis_execution_modes(self):
+        registry = AgentRegistry()
+        registry.register(
+            AgentSpec("gated_agent", "Gated", "test", (), (),
+                      status="implemented", enabled=True, execution_mode="approval_gated"),
+            lambda request: {"must_not_run": True},
+        )
+        plan = {"protocol_version": "1.0", "selected_agents": [{"agent_id": "gated_agent"}]}
+        with self.assertRaises(PermissionError):
+            AgentRuntime(registry).execute(AgentRequest("test"), plan)
+
+    def test_runtime_deadline_marks_slow_agent_failed_without_waiting(self):
+        import time
+        registry = AgentRegistry()
+        def slow(_request):
+            time.sleep(0.2)
+            return {"late": True}
+        registry.register(
+            AgentSpec("slow_agent", "Slow", "test", (), (),
+                      status="implemented", enabled=True), slow,
+        )
+        started = time.monotonic()
+        result = AgentRuntime(registry, agent_timeout_seconds=0.02).execute(
+            AgentRequest("test"), {"protocol_version": "1.0",
+                                   "selected_agents": [{"agent_id": "slow_agent"}]}
+        )
+        self.assertLess(time.monotonic() - started, 0.15)
+        self.assertEqual(result["failed_agents"], ["slow_agent"])
+        self.assertIn("TimeoutError", result["results"][0]["error"])
+
+    def test_runtime_emits_hash_audit_record_without_raw_evidence(self):
+        registry = AgentRegistry()
+        registry.register(
+            AgentSpec("audit_agent", "Audit", "test", (), (),
+                      status="implemented", enabled=True),
+            lambda request: {"finding": "safe"},
+        )
+        result = AgentRuntime(registry).execute(
+            AgentRequest("test", evidence="secret evidence"),
+            {"protocol_version": "1.0", "selected_agents": [{"agent_id": "audit_agent"}]},
+        )
+        audit = result["audit_record"]
+        self.assertEqual(len(audit["record_sha256"]), 64)
+        self.assertEqual(len(audit["evidence_sha256"]), 64)
+        self.assertNotIn("secret evidence", json.dumps(audit))
+        self.assertEqual(audit["results"][0]["agent_id"], "audit_agent")
 
     def test_runtime_rejects_disabled_agents(self):
         registry = AgentRegistry([

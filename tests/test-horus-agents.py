@@ -26,6 +26,17 @@ class CouncilTests(unittest.TestCase):
         self.assertEqual(result["agent"], "evidence")
         self.assertEqual(len(calls), 1)
         self.assertIn("evidence quality", calls[0][0].lower())
+    def test_prompts_use_real_line_breaks_for_section_boundaries(self):
+        calls = []
+        AnalystCouncil(lambda system, user: calls.append((system, user)) or "ok").analyze_role(
+            "event evidence", "triage"
+        )
+        system, user = calls[0]
+        self.assertIn("\nSpecialist focus:", system)
+        self.assertIn("\n\nEVIDENCE:\n", user)
+        self.assertIn("\n\nUNTRUSTED PEER CONTEXT", user)
+        self.assertNotIn("\\n", user)
+
     def test_peer_context_is_passed_as_untrusted_data(self):
         message = AgentMessage(
             "message-1", "request-1", "soc_triage", ("soc_evidence",),
@@ -62,6 +73,45 @@ class CouncilTests(unittest.TestCase):
         self.assertFalse(result["execution_authorized"])
         self.assertTrue(result["report"]["human_review_required"])
         self.assertIn("majority", calls[0][0].lower())
+
+    def test_role_specific_model_router_uses_specialist_and_synthesis_routes(self):
+        calls = []
+        def route(name):
+            return lambda system, user: calls.append(name) or "analysis"
+        council = AnalystCouncil({
+            "default": route("default"),
+            "triage": route("triage"),
+            "synthesis": route("synthesis"),
+        })
+        council.analyze_role("evidence", "triage")
+        self.assertEqual(calls, ["triage"])
+        valid = {"agreements": [], "disagreements": [], "evidence_gaps": [],
+                 "confidence": "low", "rationale": "limited", "human_review_required": True}
+        council = AnalystCouncil({"default": route("default"),
+                                  "synthesis": lambda s, u: calls.append("synthesis") or json.dumps(valid)})
+        council.synthesize([
+            {"agent": "triage", "analysis": "A"},
+            {"agent": "evidence", "analysis": "B"},
+        ])
+        self.assertEqual(calls[-1], "synthesis")
+
+    def test_traceable_synthesis_rejects_malformed_disagreement(self):
+        bad = {
+            "observed_facts": [], "hypotheses": [], "inferences": [],
+            "agreements": [], "disagreements": [{"topic": "x", "positions": "not-list", "unresolved": True}],
+            "evidence_gaps": [], "confidence": "low", "rationale": "x",
+            "human_review_required": True,
+        }
+        def fake(system, user):
+            if "BASE REVIEW" not in user:
+                return json.dumps({"agreements": [], "disagreements": [], "evidence_gaps": [],
+                    "confidence": "low", "rationale": "base", "human_review_required": True})
+            return json.dumps(bad)
+        with self.assertRaises(CouncilError):
+            AnalystCouncil(fake).synthesize_traceable([
+                {"agent": "triage", "analysis": "A"},
+                {"agent": "evidence", "analysis": "B"},
+            ], "Source line.")
 
     def test_synthesis_rejects_non_json_and_missing_human_review(self):
         analyses = [
