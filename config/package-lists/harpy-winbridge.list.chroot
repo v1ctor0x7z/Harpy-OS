@@ -1,0 +1,5 @@
+# WINBRIDGE Wine compatibility runtime.
+# QEMU/KVM remains an optional, separately installed advanced compatibility path.
+wine
+wine64
+winetricks
