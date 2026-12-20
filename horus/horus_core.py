@@ -526,6 +526,21 @@ def hardware_command(as_json: bool = False) -> int:
         print(f"Erro no diagnóstico de hardware HORÚS: {exc}", file=sys.stderr)
         return 2
 
+def ask_command(text: str) -> int:
+    try:
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("A mensagem não pode estar vazia.")
+        if len(text) > 20000:
+            raise ValueError("A mensagem excede 20.000 caracteres.")
+        config = load_config()
+        answer = query_model(config, text)
+        print(answer)
+        return 0
+    except (RuntimeError, ValueError, OSError) as exc:
+        print(f"Erro HORÚS: {exc}", file=sys.stderr)
+        return 2
+
+
 def council_command(path_text: str) -> int:
     try:
         from horus_agents import AnalystCouncil
@@ -555,7 +570,7 @@ def main() -> int:
     cfg.add_argument("--timeout", type=int, default=90)
     analyze = sub.add_parser("analyze", help="analisar alerta/log/JSON/CSV/texto; para PCAP, exporte metadados em texto/JSON com TShark")
     analyze.add_argument("file", help="caminho do arquivo ou '-' para stdin")
-    council = sub.add_parser("council", help="executar três análises SOC independentes, somente leitura")
+    ask = sub.add_parser("ask", help="enviar uma mensagem ao HORÚS e receber uma resposta")\n    ask.add_argument("--text", required=True, help="mensagem ou contexto da conversa (máximo 20.000 caracteres)")\n    council = sub.add_parser("council", help="executar três análises SOC independentes, somente leitura")
     council.add_argument("file", help="caminho do arquivo ou '-' para stdin (máximo 20.000 caracteres)")
     math = sub.add_parser("math", help="cálculo simbólico seguro com SymPy")
     math.add_argument("operation", choices=["simplify", "factor", "diff", "integrate", "solve"])
