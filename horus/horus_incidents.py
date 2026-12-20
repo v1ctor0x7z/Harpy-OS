@@ -269,7 +269,9 @@ class IncidentStore:
                 raise KeyError("Incidente não encontrado.")
             rows = db.execute("""SELECT previous_status,new_status,actor,note,changed_at
                 FROM incident_history WHERE incident_id=? ORDER BY id ASC LIMIT ?""",
-                (incident_id, limit)).fetchall()
+                (incident_id, limit + 1)).fetchall()
+        truncated = len(rows) > limit
+        rows = rows[:limit]
         events = [{
             "event_type": "status_transition",
             "timestamp": row["changed_at"],
@@ -283,7 +285,7 @@ class IncidentStore:
             "incident": dict(incident),
             "timeline": events,
             "timeline_count": len(events),
-            "truncated": len(events) >= limit,
+            "truncated": truncated,
             "chronology": "UTC ISO-8601 timestamps as recorded; no missing events are inferred",
             "execution_authorized": False,
         }
