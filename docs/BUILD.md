@@ -8,6 +8,7 @@ This is the experimental Debian Live build path for HARPY CORE and HARPY INSTALL
 - Required tools: `live-build`, `debootstrap`, `xorriso`, `squashfs-tools`, GRUB EFI/PC binaries, `dosfstools`, `mtools`, and supporting build tools.
 - Keep at least 30 GiB free on the build filesystem.
 - Use a reliable network connection.
+- Run the build as a normal user with `sudo` configured; the live-build image-generation stage requires elevated privileges.
 
 ## Configure
 From the repository root:
@@ -34,13 +35,15 @@ After reviewing the configuration:
 bash scripts/build-iso.sh
 ```
 
-This validates the saved live-build configuration, runs `lb build`, stores a build log under `logs/`, and writes a SHA-256 sidecar for a newly generated ISO. The process downloads packages and can consume substantial disk space.
+The script validates the saved live-build configuration, runs `sudo lb build`, stores a build log under `logs/`, restores ownership of the generated workspace to the invoking user, and writes a SHA-256 sidecar for a newly generated ISO. The process downloads packages and can consume substantial disk space. The GitHub Actions workflow performs this build in an isolated, privileged Debian Trixie container and uploads the ISO plus checksum as a 14-day artifact when successful.
 
 ## Source checks
 ```bash
 bash tests/test-shell-scripts.sh
 bash tests/test-harpy-core.sh
 bash tests/test-harpy-installer.sh
+bash tests/test-harpy-hde.sh
+bash tests/test-harpy-build.sh
 bash scripts/harpy-core-selftest.sh
 ```
 

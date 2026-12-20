@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Guard the real ISO build path against privilege and artifact regressions.
+set -Eeuo pipefail
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+BUILD="$ROOT/scripts/build-iso.sh"
+WORKFLOW="$ROOT/.github/workflows/harpy-iso-build.yml"
+DOCS="$ROOT/docs/BUILD.md"
+
+for file in "$BUILD" "$WORKFLOW" "$DOCS"; do
+    [[ -s "$file" ]] || { echo "Missing required build file: $file" >&2; exit 1; }
+done
+
+grep -q 'command -v sudo' "$BUILD"
+grep -q 'sudo lb build' "$BUILD"
+grep -q 'sudo chown -R --no-dereference' "$BUILD"
+grep -q '30 \* 1024 \* 1024' "$BUILD"
+grep -q 'sha256sum' "$BUILD"
+grep -q 'timeout-minutes: 240' "$WORKFLOW"
+grep -q -- '--privileged' "$WORKFLOW"
+grep -q 'actions/upload-artifact@v4' "$WORKFLOW"
+grep -q '30 GiB' "$DOCS"
+
+echo "HARPY ISO build-path checks passed."

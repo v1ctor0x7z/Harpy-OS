@@ -8,11 +8,15 @@ LOG_DIR="$ROOT/logs"
 ISO=""
 
 if [[ "$(id -u)" -eq 0 ]]; then
-    echo "Run as a normal user. live-build will request privileges when required." >&2
+    echo "Run as a normal user. The build step will use sudo for live-build." >&2
     exit 1
 fi
 if ! command -v lb >/dev/null 2>&1; then
     echo "live-build (command: lb) is not installed." >&2
+    exit 1
+fi
+if ! command -v sudo >/dev/null 2>&1; then
+    echo "sudo is required to run the live-build build stage as root." >&2
     exit 1
 fi
 if [[ ! -s "$BUILD_DIR/config/binary" ]]; then
@@ -53,11 +57,17 @@ cd "$BUILD_DIR"
 echo "Validating saved live-build configuration..."
 lb config --validate
 
-echo "Starting live-build..."
-if ! lb build 2>&1 | tee "$LOG_FILE"; then
+echo "Starting live-build with elevated privileges..."
+if ! sudo lb build 2>&1 | tee "$LOG_FILE"; then
+    # live-build may create root-owned files; restore workspace ownership even
+    # after a failed build so the normal user can inspect logs and retry.
+    sudo chown -R --no-dereference "$(id -u):$(id -g)" "$BUILD_DIR" || true
     echo "Build failed. Review $LOG_FILE before retrying." >&2
     exit 1
 fi
+
+# Keep the generated workspace maintainable for the unprivileged build user.
+sudo chown -R --no-dereference "$(id -u):$(id -g)" "$BUILD_DIR"
 
 while IFS= read -r -d '' candidate; do
     ISO="$candidate"
