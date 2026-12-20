@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   verify-linux-6-18-69:
@@ -39,6 +39,24 @@ jobs:
           scripts/verify-harpy-kernel-source.sh linux-6.18.69.tar.xz linux-6.18.69.tar.sign | tee source-verification.txt
           grep -q '^SOURCE_VERIFICATION=PASS$' source-verification.txt
           grep -Eq '^KERNEL_ARCHIVE_SHA256=[0-9a-f]{64}$' source-verification.txt
+
+
+      - name: Commit verified source archive digest to this feature branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          digest="$(awk -F= '/^KERNEL_ARCHIVE_SHA256=/{print $2}' source-verification.txt)"
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  linux-6.18.69.tar.xz\\n' "$digest" > kernel/baseline/linux-6.18.69.tar.xz.sha256
+          encoded="$(base64 -w0 kernel/baseline/linux-6.18.69.tar.xz.sha256)"
+          api="https://api.github.com/repos/$GH_REPOSITORY/contents/kernel/baseline/linux-6.18.69.tar.xz.sha256"
+          existing="$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$api?ref=$GH_REF_NAME" || true)"
+          existing_sha="$(printf '%s' "$existing" | jq -r '.sha // empty')"
+          payload="$(jq -n --arg message 'chore(kernel): pin verified 6.18.69 source archive digest' --arg content "$encoded" --arg branch "$GH_REF_NAME" --arg sha "$existing_sha" '{message:$message,content:$content,branch:$branch} + (if $sha == "" then {} else {sha:$sha} end)')"
+          curl --fail --silent --show-error -X PUT -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -H 'Content-Type: application/json' "$api" -d "$payload"
 
       - name: Upload verification record
         uses: actions/upload-artifact@v4
