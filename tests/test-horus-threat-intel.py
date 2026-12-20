@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from datetime import datetime, timezone
 
-from horus.horus_threat_intel import load_feed, match_events, normalize_indicator
+from horus.horus_threat_intel import load_feed, match_events, normalize_indicator, correlate_ioc_with_auth_hunt
 
 NOW = datetime(2026, 12, 20, tzinfo=timezone.utc)
 
@@ -62,6 +62,37 @@ class ThreatIntelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_feed(self.feed([{"type": "domain", "value": "x.example"}] * 10_001), now=NOW)
 
+
+    def test_ioc_enrichment_requires_same_src_ip_and_shared_evidence_reference(self):
+        hunt = {"findings": [{
+            "rule_id": "HORUS-HUNT-XCORR-001", "source_ip": "192.0.2.10",
+            "evidence_refs": ["E0001", "E0002"], "execution_authorized": False,
+        }]}
+        ioc = {"findings": [
+            {"indicator_type": "ip", "indicator": "192.0.2.10", "observed_field": "src_ip",
+             "event_ref": "E0002", "confidence": 90, "feed_name": "local-feed",
+             "feed_source": "operator", "reference": "case-1"},
+            {"indicator_type": "ip", "indicator": "192.0.2.10", "observed_field": "dest_ip",
+             "event_ref": "E0001", "confidence": 90},
+            {"indicator_type": "ip", "indicator": "192.0.2.10", "observed_field": "src_ip",
+             "event_ref": "E0099", "confidence": 90},
+            {"indicator_type": "ip", "indicator": "203.0.113.9", "observed_field": "src_ip",
+             "event_ref": "E0001", "confidence": 90},
+        ]}
+        result = correlate_ioc_with_auth_hunt(hunt, ioc)
+        finding = result["findings"][0]
+        self.assertEqual(result["finding_count"], 1)
+        self.assertEqual(finding["ioc_match_count"], 1)
+        self.assertEqual(finding["ioc_evidence_refs"], ["E0002"])
+        self.assertEqual(finding["ioc_matches"][0]["feed_name"], "local-feed")
+        self.assertIn("não confirma malícia", finding["ioc_context_interpretation"])
+        self.assertFalse(result["execution_authorized"])
+
+    def test_ioc_enrichment_rejects_invalid_inputs(self):
+        with self.assertRaises(ValueError):
+            correlate_ioc_with_auth_hunt({}, {"findings": []})
+        with self.assertRaises(ValueError):
+            correlate_ioc_with_auth_hunt({"findings": []}, {})
 
 if __name__ == "__main__":
     unittest.main()
