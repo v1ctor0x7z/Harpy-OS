@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "horus"))
 
 from horus_hive import (
-    AgentRegistry, AgentRequest, AgentResult, AgentRuntime, AgentSpec,
+    AgentMessage, AgentMessageBus, AgentRegistry, AgentRequest, AgentResult, AgentRuntime, AgentSpec,
     HivePlanner, default_registry,
 )
 
@@ -143,6 +143,83 @@ class HivePhaseTwoTests(unittest.TestCase):
         result = AgentRuntime(registry).execute(AgentRequest("test"), plan)
         self.assertEqual(result["failed_agents"], ["large_agent"])
         self.assertIn("1 MB", result["results"][0]["error"])
+    def test_message_bus_delivers_only_to_named_recipients(self):
+        bus = AgentMessageBus("request-1", ("triage_agent", "evidence_agent", "response_agent"))
+        message = bus.send(
+            "triage_agent", ("evidence_agent",),
+            "finding", "Observed suspicious login sequence",
+        )
+        self.assertEqual(bus.inbox("evidence_agent"), (message,))
+        self.assertEqual(bus.inbox("response_agent"), ())
+        self.assertEqual(message.trust, "untrusted_peer_analysis")
+        self.assertEqual(message.request_id, "request-1")
+
+    def test_message_bus_rejects_unknown_sender_and_recipient(self):
+        bus = AgentMessageBus("request-1", ("first_agent", "second_agent"))
+        with self.assertRaises(PermissionError):
+            bus.send("outsider", ("second_agent",), "finding", "data")
+        with self.assertRaises(PermissionError):
+            bus.send("first_agent", ("outsider",), "finding", "data")
+        with self.assertRaises(PermissionError):
+            bus.send("first_agent", ("first_agent",), "finding", "data")
+
+    def test_message_size_and_trust_are_bounded(self):
+        with self.assertRaises(ValueError):
+            AgentMessage("m", "r", "first_agent", ("second_agent",), "topic",
+                         "x" * 12001, 1, "2026-12-20T00:00:00+00:00")
+        with self.assertRaises(ValueError):
+            AgentMessage("m", "r", "first_agent", ("second_agent",), "topic",
+                         "payload", 1, "2026-12-20T00:00:00+00:00",
+                         trust="trusted_instruction")
+
+    def test_runtime_shares_prior_agent_analysis_with_provenance(self):
+        seen = []
+        registry = AgentRegistry()
+        registry.register(
+            AgentSpec("first_agent", "First", "test", (), (),
+                      status="implemented", enabled=True),
+            lambda request: {"finding": "suspicious login"},
+        )
+        def second(request):
+            seen.extend(request.context_messages)
+            return {"reviewed": len(request.context_messages)}
+        registry.register(
+            AgentSpec("second_agent", "Second", "test", (), (),
+                      status="implemented", enabled=True), second,
+        )
+        plan = {"protocol_version": "1.0",
+                "selected_agents": [{"agent_id": "first_agent"},
+                                    {"agent_id": "second_agent"}]}
+        result = AgentRuntime(registry).execute(AgentRequest("test"), plan)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0].sender_id, "first_agent")
+        self.assertEqual(seen[0].recipient_ids, ("second_agent",))
+        self.assertEqual(seen[0].trust, "untrusted_peer_analysis")
+        self.assertEqual(result["message_count"], 1)
+        self.assertEqual(result["communication"], "request_scoped_message_bus")
+        self.assertFalse(result["execution_authorized"])
+
+    def test_runtime_reports_communication_budget_errors_without_erasing_results(self):
+        registry = AgentRegistry()
+        registry.register(
+            AgentSpec("first_agent", "First", "test", (), (),
+                      status="implemented", enabled=True),
+            lambda request: {"finding": "x" * 20000},
+        )
+        registry.register(
+            AgentSpec("second_agent", "Second", "test", (), (),
+                      status="implemented", enabled=True),
+            lambda request: {"ok": True},
+        )
+        plan = {"protocol_version": "1.0",
+                "selected_agents": [{"agent_id": "first_agent"},
+                                    {"agent_id": "second_agent"}]}
+        result = AgentRuntime(registry).execute(AgentRequest("test"), plan)
+        self.assertEqual(result["completed_agents"], ["first_agent", "second_agent"])
+        self.assertEqual(len(result["results"]), 2)
+        self.assertEqual(result["message_count"], 1)
+        self.assertTrue(result["messages"][0]["content"])
+
     def test_runtime_rejects_disabled_agents(self):
         registry = AgentRegistry([
             AgentSpec("planned_agent", "Planned", "test", (), (),
