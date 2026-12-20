@@ -533,10 +533,6 @@ def ask_command(text: str) -> int:
         if len(text) > 20000:
             raise ValueError("A mensagem excede 20.000 caracteres.")
         config = load_config()
-
-        # The existing desktop and CLI chat both enter here. Defensive SOC
-        # requests are transparently routed through the HIVE specialists;
-        # general conversation keeps the normal single-model path.
         from horus_hive import AgentRequest, AgentRuntime, HivePlanner, default_registry
         from horus_agents import AnalystCouncil
         model_call = lambda system, user: query_model(
@@ -547,21 +543,24 @@ def ask_command(text: str) -> int:
         if plan["request_class"] == "defensive_soc":
             request = AgentRequest(objective=text, evidence=text)
             reviewer = AnalystCouncil(model_call)
-        result = AgentRuntime(registry).execute(
-            request, plan, consensus_handler=reviewer.synthesize
-        )
-            lines = ["HORÚS — análise coletiva HIVE (execução sequencial)"]
+            result = AgentRuntime(registry).execute(
+                request, plan, consensus_handler=reviewer.synthesize
+            )
+            lines = ["HORÚS — análise coletiva HIVE (paralelo + síntese crítica)"]
             for item in result["results"]:
                 if item["status"] == "completed":
                     analysis = item["output"].get("analysis", "")
                     lines.extend(["", "## " + item["agent_id"], str(analysis)])
                 else:
                     lines.extend(["", "## " + item["agent_id"],
-                                  "Análise indisponível: " + str(item["error"])])
-            lines.extend(["", "As perspectivas são análises independentes, não um consenso verificado."])
+                                  "Análise indisponível: " + str(item.get("error", item["status"]))])
+            if result.get("consensus"):
+                lines.extend(["", "## Síntese crítica",
+                              json.dumps(result["consensus"]["report"], ensure_ascii=False, indent=2)])
+            elif result.get("consensus_error"):
+                lines.extend(["", "Síntese crítica indisponível: " + result["consensus_error"]])
             print("\\n".join(lines))
             return 0 if result["completed_agents"] else 2
-
         answer = query_model(config, text)
         print(answer)
         return 0
@@ -604,6 +603,7 @@ def hive_run_command(objective: str, evidence_path: str, *,
                      include_hardware: bool = False) -> int:
     try:
         from horus_hive import AgentRequest, AgentRuntime, HivePlanner, default_registry
+        from horus_agents import AnalystCouncil
         evidence = read_evidence(evidence_path)
         config = load_config()
         model_call = lambda system, user: query_model(
@@ -620,7 +620,10 @@ def hive_run_command(objective: str, evidence_path: str, *,
             include_telemetry=include_telemetry,
             include_hardware=include_hardware,
         )
-        result = AgentRuntime(registry).execute(request, plan)
+        reviewer = AnalystCouncil(model_call)
+        result = AgentRuntime(registry).execute(
+            request, plan, consensus_handler=reviewer.synthesize
+        )
         print(json.dumps({"plan": plan, "execution": result},
                          ensure_ascii=False, indent=2))
         return 0 if result["completed_agents"] else 2
