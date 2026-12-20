@@ -308,10 +308,11 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
 
 
 SOC_TERMS = (
-    "security", "soc", "alert", "incident", "log", "firewall", "network",
-    "server", "infraestrutura", "cibersegurança", "ciberseguranca",
-    "vulnerabilidade", "ameaça", "ameaca", "ataque", "evidência", "evidencia",
-    "suricata", "auth.log", "journald", "endpoint", "telemetria",
+    "security", "soc", "alert", "alerts", "incident", "incidents", "log", "logs",
+    "firewall", "network", "server", "servers", "infraestrutura",
+    "cibersegurança", "ciberseguranca", "vulnerabilidade", "vulnerabilidades",
+    "ameaça", "ameaca", "ataque", "evidência", "evidencia", "evidências",
+    "evidencias", "suricata", "auth.log", "journald", "endpoint", "telemetria",
 )
 
 
@@ -330,7 +331,10 @@ class HivePlanner:
         if not isinstance(include_telemetry, bool) or not isinstance(include_hardware, bool):
             raise ValueError("Optional collection flags must be boolean")
         normalized = request.casefold()
-        is_soc = any(term in normalized for term in SOC_TERMS)
+        is_soc = any(
+            re.search(r"(?<!\\w)" + re.escape(term) + r"(?!\\w)", normalized)
+            for term in SOC_TERMS
+        )
         selected: list[AgentSpec] = []
         if is_soc:
             selected.extend(a for a in self.registry.available()

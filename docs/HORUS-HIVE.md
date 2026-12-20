@@ -250,6 +250,39 @@ No consensus result can approve or execute a system-changing operation. Human ap
 Tests cover structured report validation, malformed JSON, refusal to disable human review, integration with completed SOC analyses, and isolation of synthesis failures from specialist results. Exact-commit CI is required before calling this phase validated; no hardware, VM, or full ISO runtime validation is implied.
 
 
+### Optional specialist model routing
+
+The primary provider remains the default. To route roles independently, add
+role-specific tables to the HORÚS TOML configuration:
+
+```toml
+[model]
+provider = "ollama"
+model = "llama3.1"
+allow_cloud = false
+
+[models.triage]
+provider = "ollama"
+model = "qwen2.5:7b"
+
+[models.evidence]
+provider = "ollama"
+model = "deepseek-r1:8b"
+
+[models.response]
+provider = "ollama"
+model = "llama3.1"
+
+[models.synthesis]
+provider = "ollama"
+model = "qwen2.5:14b"
+```
+
+Every role inherits the global cloud-consent ceiling. Setting
+`allow_cloud = true` inside an individual role cannot override a global
+`allow_cloud = false`. If no role tables are present, the original single-model
+configuration is used.
+
 # Phase 7 — security and reliability hardening
 
 Planner output is advisory. Agent IDs are checked against the registry; dependency,

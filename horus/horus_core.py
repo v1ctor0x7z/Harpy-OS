@@ -635,9 +635,7 @@ def hive_run_command(objective: str, evidence_path: str, *,
         from horus_agents import AnalystCouncil
         evidence = read_evidence(evidence_path)
         config = load_config()
-        model_call = lambda system, user: query_model(
-            config, user, system_prompt=system
-        )
+        model_call = build_model_router(config)
         registry = default_registry(model_call)
         planner = HivePlanner(registry)
         plan = planner.plan(
