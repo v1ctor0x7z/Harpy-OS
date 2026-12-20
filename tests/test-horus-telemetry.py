@@ -137,6 +137,26 @@ class TelemetryTests(unittest.TestCase):
    {"source":"suricata","timestamp":"2026-12-20T13:00:00Z","timestamp_observed":True,"message":json.dumps({"event_type":"alert","src_ip":"203.0.113.8","alert":{"signature":"test"}})},
   ]
   self.assertEqual(telemetry.correlate_auth_suricata(events)["finding_count"],0)
+ def test_multi_host_auth_campaign_requires_multiple_observed_hosts(self):
+  events=[]
+  for i, host in enumerate(["node-a","node-a","node-b","node-b","node-c"]):
+   events.append({"source":"auth","timestamp":f"2026-12-20T12:0{i}:00Z","timestamp_observed":True,
+    "message":"Failed password from 198.51.100.88","context":{"host":host}})
+  result=telemetry.correlate_multi_host_auth(events)
+  self.assertEqual(result["finding_count"],1)
+  finding=result["findings"][0]
+  self.assertEqual(finding["host_count"],3)
+  self.assertEqual(finding["observed_hosts"],["node-a","node-b","node-c"])
+  self.assertIn("não demonstra movimento lateral",finding["interpretation"])
+  self.assertFalse(finding["execution_authorized"])
+
+ def test_multi_host_auth_rejects_missing_host_and_untrusted_time(self):
+  events=[
+   {"source":"auth","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,"message":"Failed password from 198.51.100.88"},
+   {"source":"auth","timestamp":"2026-12-20T12:01:00","timestamp_observed":True,"message":"Failed password from 198.51.100.88","context":{"host":"node-b"}},
+  ]
+  self.assertEqual(telemetry.correlate_multi_host_auth(events)["finding_count"],0)
+
  def test_correlator_rejects_invalid_parameters_and_ip(self):
   with self.assertRaises(ValueError): telemetry.correlate_auth_failures([],threshold=1)
   events=[{"source":"auth","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,"message":"Failed password from not-an-ip"} for _ in range(8)]
