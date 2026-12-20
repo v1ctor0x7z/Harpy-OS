@@ -454,3 +454,18 @@ and invalid limits are rejected.
 This API does not alter incident state, create response actions, or grant
 execution authority. The SQLite history remains an application audit trail,
 not immutable/WORM storage or a cryptographically signed audit ledger.
+
+
+# Phase 11 — multi-host authentication campaign correlation
+
+A deterministic read-only correlator groups explicitly timestamped authentication
+failures by validated source IP and explicit host context. It reports a lead only
+when the configured event and distinct-host thresholds are met inside the
+configured UTC window. Host values are sanitized; events without an observed
+timezone-aware timestamp or explicit host are ignored. Evidence references,
+observed host names, counts, and time bounds are returned for analyst review.
+
+This finding describes an authentication campaign observed across hosts. It
+does not claim lateral movement, host compromise, attribution, or causality.
+No host discovery, remote collection, network action, containment, or execution
+authority is added. The result remains human-review-only.
