@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 MAX_INPUT_BYTES = 1_000_000
 DEFAULT_CONFIG = Path("/etc/harpy/horus.toml")
 USER_CONFIG = Path.home() / ".config" / "harpy" / "horus.toml"
@@ -494,6 +494,38 @@ def memory_command(args) -> int:
         print(f"Erro de memória HORÚS: {exc}", file=sys.stderr)
         return 2
 
+
+def hardware_command(as_json: bool = False) -> int:
+    try:
+        from horus_hardware import hardware_report
+        report = hardware_report()
+        if as_json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0
+        print("HORÚS AI — diagnóstico local de hardware")
+        print(f"CPU: {report['cpu']['model']}")
+        print(f"Núcleos: {report['cpu']['logical_cores']} lógicos / {report['cpu']['physical_cores'] or 'não identificado'} físicos")
+        print(f"RAM: {report['memory']['total_gib'] or 'não identificada'} GiB total; {report['memory']['available_gib'] or 'não identificada'} GiB disponível")
+        if report["gpus"]:
+            for gpu in report["gpus"]:
+                print(f"GPU: {gpu['name']} ({gpu['vendor']}) — VRAM {gpu['vram_gib'] or 'não identificada'} GiB")
+        else:
+            print("GPU: nenhuma GPU dedicada identificada")
+        print(f"Disco /: {report['disk']['free_gib'] or 'não identificado'} GiB livres")
+        ollama = report["ollama"]
+        print(f"Ollama: {'ativo' if ollama['running'] else 'não detectado'}")
+        if ollama["models"]:
+            print("Modelos locais: " + ", ".join(ollama["models"]))
+        profile = report["recommendation"]
+        print(f"\nPerfil recomendado: {profile['label']} ({profile['id']})")
+        print(f"Classe de modelo sugerida: {profile['model_class']}")
+        print(f"Motivo: {profile['reason']}")
+        print("\nA detecção é somente de leitura; nenhum modelo foi baixado ou configurado.")
+        return 0
+    except (ImportError, OSError, RuntimeError, ValueError) as exc:
+        print(f"Erro no diagnóstico de hardware HORÚS: {exc}", file=sys.stderr)
+        return 2
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="horus",
@@ -516,6 +548,9 @@ def main() -> int:
     math.add_argument("--variable", default="x", choices=["x", "y", "z"])
     sub.add_parser("soc", help="mostrar o fluxo de trabalho SOC e limites de segurança")
     sub.add_parser("chat", help="abrir uma sessão interativa com HORÚS")
+    hardware = sub.add_parser("hardware", help="detectar hardware e recomendar perfil de modelo local")
+    hardware.add_argument("--json", action="store_true", help="imprimir relatório JSON")
+
     memory = sub.add_parser("memory", help="gerenciar as quatro camadas de memória local e opcional")
     memory.add_argument("memory_action", choices=["status", "enable", "disable", "add", "search", "clear"])
     memory.add_argument("--level", choices=["working", "episodic", "semantic", "procedural"])
@@ -528,6 +563,8 @@ def main() -> int:
         return configure(args)
     if args.command == "chat":
         return chat()
+    if args.command == "hardware":
+        return hardware_command(args.json)
     if args.command == "memory":
         if args.memory_action in {"add", "clear"} and not args.level:
             parser.error("esta ação exige --level")
