@@ -231,5 +231,19 @@ class HorusTests(unittest.TestCase):
             self.assertEqual(horus.ask_command(" "), 2)
             self.assertEqual(horus.ask_command("x" * 20001), 2)
 
+    def test_incidents_recurrence_cli_outputs_read_only_json(self):
+        import horus.horus_incidents as incident_module
+        expected = {"finding_count": 1, "findings": [{"rule_id": "HORUS-AUTH-001"}],
+                    "human_review_required": True, "execution_authorized": False}
+        with patch.object(incident_module, "IncidentStore") as store_class:
+            store_class.return_value.recurrence.return_value = expected
+            with patch.object(sys, "argv", ["horus", "incidents", "recurrence",
+                    "--window-seconds", "3600", "--min-occurrences", "3", "--limit", "10"]):
+                with patch("builtins.print") as output:
+                    self.assertEqual(horus.main(), 0)
+        store_class.return_value.recurrence.assert_called_once_with(
+            window_seconds=3600, min_occurrences=3, limit=10)
+        self.assertEqual(json.loads(output.call_args.args[0]), expected)
+
 if __name__ == "__main__":
     unittest.main()
