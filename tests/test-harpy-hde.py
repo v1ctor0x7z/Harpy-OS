@@ -70,7 +70,7 @@ assert "cmake --build" in hook and "apt-get purge" in hook
 assert 'cp -a "$ROOT/hde/." "$HDE_SOURCE/"' in configure
 assert "xfce" in (ROOT / "config/includes.chroot/etc/lightdm/lightdm.conf.d/50-harpy-live.conf").read_text(encoding="utf-8").lower()
 
-for allowed in ['"terminal"', '"files"', '"monitor"', '"network"', '"audio"', '"status"', '"security"']:
+for allowed in ['"terminal"', '"files"', '"monitor"', '"network"', '"audio"', '"status"', '"security"', '"horus"']:
     assert f"appId == QStringLiteral({allowed})" in backend
 assert "system(" not in backend
 assert "QProcess::startDetached(program, arguments)" in backend
