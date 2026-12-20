@@ -129,3 +129,8 @@ not automatically persisted to long-term memory.
 This is the first native chat client foundation; graphical runtime behavior,
 accessibility, streaming responses, conversation persistence, and live model
 integration still require validation in a disposable environment.
+
+
+## Local SOC telemetry collector
+
+`horus telemetry` performs a bounded, read-only snapshot of local journald, authentication logs, and Suricata EVE when available. It uses fixed commands/paths, never a shell or user-supplied command, applies time and size bounds, redacts common secrets best-effort, and reports missing sources/permissions. This is not continuous monitoring or a SIEM. See `docs/HORUS-TELEMETRY.md` for scope and limitations.
