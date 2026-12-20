@@ -36,5 +36,11 @@ fi
 if [ -f /usr/lib/harpy/antspy/antspy_core.py ]; then
     chmod 0755 /usr/lib/harpy/antspy/antspy_core.py
 fi
+if [ -f /usr/bin/winbridge ]; then
+    chmod 0755 /usr/bin/winbridge
+fi
+if [ -f /usr/lib/harpy/winbridge/winbridge_core.py ]; then
+    chmod 0755 /usr/lib/harpy/winbridge/winbridge_core.py
+fi
 
 echo "HARPY CORE post-package configuration completed."
