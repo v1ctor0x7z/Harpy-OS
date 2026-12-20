@@ -17,6 +17,9 @@ class AttackSigmaTests(unittest.TestCase):
         self.assertEqual(result["attack_mapping"]["mapping_status"], "candidate")
         self.assertTrue(result["attack_mapping"]["human_review_required"])
         self.assertFalse(result["execution_authorized"])
+        self.assertEqual(result["attack_mapping"]["catalog_version"], "2.8")
+        self.assertEqual(result["attack_mapping"]["catalog_last_modified"], "2026-11-03")
+        self.assertEqual(result["attack_mapping"]["catalog_url"], "https://attack.mitre.org/techniques/T1110/")
     def test_correlations_receive_attack_annotations(self):
         result = annotate_correlations({"auth":{"finding_count":1,"findings":[{"rule_id":"HORUS-AUTH-001"}]}})
         mapping = result["auth"]["findings"][0]["attack_mapping"]
@@ -99,5 +102,15 @@ detection:
     def test_bounds(self):
         with self.assertRaises(ValueError):
             match_sigma_events([{}] * 501, [])
+
+    def test_yaml_rejects_excessive_depth_and_rule_count(self):
+        deep = "title: Deep\\nid: x\\nlogsource:\\n  product: auth\\ndetection:\\n  selection:\\n    action: failed\\n  condition: selection\\n"
+        deep = deep.replace("action: failed", "action: " + "[" * 40 + "x" + "]" * 40)
+        with self.assertRaises(ValueError):
+            parse_sigma_yaml(deep)
+        many = "[" + ",".join(["{}"] * 501) + "]"
+        with self.assertRaises(ValueError):
+            parse_sigma_yaml(many)
+
 if __name__ == "__main__":
     unittest.main()
