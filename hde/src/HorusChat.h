@@ -19,7 +19,7 @@ signals:
     void responseReady(const QString &text);
     void requestFailed(const QString &message);
 private:
-    QProcess m_process;
+    QProcess m_process;\n    QByteArray m_pendingMessage;
     bool m_busy = false;
     QString m_status = QStringLiteral("Pronto");
 };
