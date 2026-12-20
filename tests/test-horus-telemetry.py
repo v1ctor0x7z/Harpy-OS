@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+import importlib.util,json,unittest
+from pathlib import Path
+from unittest.mock import patch
+MODULE=Path(__file__).resolve().parents[1]/"horus"/"horus_telemetry.py"
+spec=importlib.util.spec_from_file_location("horus_telemetry",MODULE); telemetry=importlib.util.module_from_spec(spec); spec.loader.exec_module(telemetry)
+class TelemetryTests(unittest.TestCase):
+ def test_rejects_invalid_source_and_limit(self):
+  for kwargs in ({"source":"shell"},{"limit":0},{"limit":501},{"limit":True}):
+   with self.subTest(kwargs=kwargs),self.assertRaises(ValueError): telemetry.collect_local_telemetry(**kwargs)
+ def test_journal_fixed_argv_and_redaction(self):
+  payload=json.dumps({"MESSAGE":"Failed login password=hunter2","__REALTIME_TIMESTAMP":"1760000000000000"})
+  fake=type("Result",(),{"returncode":0,"stdout":payload,"stderr":""})()
+  with patch.object(telemetry.shutil,"which",return_value="/usr/bin/journalctl"):
+   with patch.object(telemetry.subprocess,"run",return_value=fake) as run: events,error=telemetry._journal(10)
+  self.assertIsNone(error); self.assertEqual(len(events),1); self.assertIn("[REDACTED]",events[0]["message"]); self.assertNotIn("hunter2",events[0]["message"]); self.assertIn("--output=json",run.call_args.args[0]); self.assertNotIn("shell",run.call_args.kwargs)
+ def test_suricata_filters_unrecognized_event_types(self):
+  lines=[json.dumps({"event_type":"alert","timestamp":"2026-12-20T12:00:00Z","src_ip":"192.0.2.1"}),json.dumps({"event_type":"weird","payload":"ignored"})]
+  with patch.object(telemetry,"_tail_lines",return_value=lines): events,error=telemetry._suricata(10)
+  self.assertIsNone(error); self.assertEqual(len(events),1); self.assertIn("192.0.2.1",events[0]["message"])
+ def test_missing_sources_report_warnings_and_no_execution(self):
+  with patch.object(telemetry,"_journal",return_value=([],"no journal")):
+   with patch.object(telemetry,"_auth",return_value=([],"no auth")):
+    with patch.object(telemetry,"_suricata",return_value=([],"no eve")): result=telemetry.collect_local_telemetry()
+  self.assertEqual(result["event_count"],0); self.assertEqual(len(result["source_warnings"]),3); self.assertFalse(result["execution_authorized"])
+ def test_secret_redaction(self): self.assertNotIn("topsecret",telemetry._redact("api_key=topsecret"))
+if __name__=="__main__": unittest.main()
