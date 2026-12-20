@@ -18,3 +18,10 @@ A pontuação não altera a severidade, não soma pontos pelo número de regras 
 Cada incidente também pode expor `affected_assets`, com nomes de host/ativo encontrados diretamente em `host`, `hostname`, `host_name`, `asset` ou na lista `affected_hosts`. Para cada ativo são apresentados o número de achados que o mencionam e, quando fornecidos, usuários e processos observados. A saída é limitada a 50 ativos, 20 usuários e 20 processos por ativo; a indicação de truncamento é explícita.
 
 O HORÚS não deduz o ativo a partir do IP de origem, não converte observações repetidas em recorrência temporal e não afirma comprometimento ou causalidade. Esta etapa resume contexto presente nos próprios achados; análise de recorrência entre coletas históricas permanece trabalho separado.
+
+
+## Recorrência temporal entre coletas — Fase 17
+
+O armazenamento mantém uma tabela append-only de observações distintas, vinculadas ao incidente e deduplicadas por hash do conteúdo observado. Somente achados com regra, IP de origem e timestamp explícito com fuso são elegíveis; o host é incluído na assinatura apenas quando observado diretamente. A API `IncidentStore.recurrence()` agrupa assinaturas idênticas (regra + IP + host observado), conta timestamps distintos dentro da janela configurada e limita a leitura a 2.000 observações e a saída a 200 grupos.
+
+A recorrência descreve repetição de um padrão de detecção, não prova que seja o mesmo ataque, comprometimento, causalidade ou autoria. Horários de ingestão, `first_seen` e `last_seen` não são usados como horários de evento. Achados sem timestamp timezone-aware são excluídos. Resultados exigem revisão humana e nunca autorizam execução.
