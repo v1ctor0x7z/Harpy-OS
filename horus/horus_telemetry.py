@@ -65,8 +65,8 @@ def _auth(limit):
                 match=AUTH_LOG_ISO_PREFIX.match(line)
                 message = match.group(2) if match else line
                 user_match = re.search(r"(?i)failed password for (?:invalid user )?([A-Za-z0-9_.@-]{1,64})", message)
-                process_match = re.search(r"\\b([A-Za-z0-9_.-]{1,48})\\[(\\d{1,10})\\]:", message)
-                host_match = re.match(r"^[A-Z][a-z]{2}\\s+\\d{1,2}\\s+\\d{2}:\\d{2}:\\d{2}\\s+([A-Za-z0-9_.-]{1,128})\\s+", line)
+                process_match = re.search(r"\b([A-Za-z0-9_.-]{1,48})\[(\d{1,10})\]:", message)
+                host_match = re.match(r"^[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+([A-Za-z0-9_.-]{1,128})\s+", line)
                 context = {"user": user_match.group(1) if user_match else None,
                            "process": process_match.group(1) if process_match else None,
                            "pid": process_match.group(2) if process_match else None,
