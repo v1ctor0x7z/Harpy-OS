@@ -436,3 +436,21 @@ Validation adds tests for bounded context propagation, provenance references,
 and the non-attribution disclaimer. The exact commit's GitHub Actions result
 must pass before Phase 7 is considered validated. No runtime sensor or VM
 validation is implied.
+
+
+# Phase 10 — incident lifecycle timeline
+
+IncidentStore exposes a bounded, read-only chronological timeline for a known
+incident. It includes only recorded lifecycle status transitions, with timestamp,
+previous/new status, actor, and operator note. The incident snapshot includes
+first_seen, last_seen, severity, title, and current status.
+
+The timeline does not infer missing activity, reconstruct packet/process events,
+or claim a complete forensic chronology. Timestamps are returned as recorded;
+the current store writes UTC ISO-8601 timestamps. The response is bounded to at
+most 500 entries and explicitly reports truncation. Unknown incident identifiers
+and invalid limits are rejected.
+
+This API does not alter incident state, create response actions, or grant
+execution authority. The SQLite history remains an application audit trail,
+not immutable/WORM storage or a cryptographically signed audit ledger.
