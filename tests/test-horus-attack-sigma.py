@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from horus.horus_attack_sigma import annotate_finding, annotate_correlations, match_sigma_events, validate_sigma_rule
+from horus.horus_attack_sigma import annotate_finding, annotate_correlations, match_sigma_events, validate_sigma_rule, parse_sigma_yaml
 
 class AttackSigmaTests(unittest.TestCase):
     def rule(self, selection=None, product="auth"):
@@ -43,6 +43,57 @@ class AttackSigmaTests(unittest.TestCase):
             validate_sigma_rule(self.rule(product="windows"))
         with self.assertRaises(ValueError):
             validate_sigma_rule(self.rule({"action":{"regex":"x"}}))
+    def test_safe_yaml_parser_accepts_restricted_rule(self):
+        raw = """title: Failed login
+id: local-yaml-1
+logsource:
+  product: auth
+detection:
+  selection:
+    action: failed
+  condition: selection
+"""
+        parsed = parse_sigma_yaml(raw)
+        self.assertEqual(len(parsed), 1)
+        self.assertEqual(parsed[0]["selection"]["action"], "failed")
+    def test_yaml_rejects_duplicate_keys_and_aliases(self):
+        duplicate = """title: First
+title: Second
+logsource:
+  product: auth
+detection:
+  selection:
+    action: failed
+  condition: selection
+"""
+        alias = """title: Alias
+id: alias-1
+logsource: &src
+  product: auth
+detection:
+  selection:
+    action: failed
+  condition: selection
+"""
+        with self.assertRaises(ValueError):
+            parse_sigma_yaml(duplicate)
+        with self.assertRaises(ValueError):
+            parse_sigma_yaml(alias)
+    def test_yaml_rejects_oversize_and_unsupported_fields(self):
+        with self.assertRaises(ValueError):
+            parse_sigma_yaml("x" * (256 * 1024 + 1))
+        raw = """title: Unsupported
+id: x
+description: not-allowed
+logsource:
+  product: auth
+detection:
+  selection:
+    action: failed
+  condition: selection
+"""
+        with self.assertRaises(ValueError):
+            parse_sigma_yaml(raw)
     def test_bounds(self):
         with self.assertRaises(ValueError):
             match_sigma_events([{}] * 501, [])
