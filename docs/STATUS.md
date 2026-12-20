@@ -57,7 +57,7 @@
 - [x] Non-executing local approval broker foundation: digest-bound proposals, explicit operator confirmation, expiry, duplicate-decision rejection, owner-only ledger, and tests.
 - [ ] Approval UI, authenticated operator identity, privileged executor (separate design/review), signed audit events, independent multi-model council, streaming chat, persistent conversation management, and SOC benchmark suite.
 
-## HORÚS HIVE phase 1 and phase 2 source implemented
+## HORÚS HIVE phase 1, phase 2, and phase 3 source implemented
 - [x] Phase 1: typed agent contract, duplicate-safe registry, planned/implemented states, and bounded routing planner.
 - [x] Phase 2: versioned AgentRequest/AgentResult protocol with bounded objective/evidence fields.
 - [x] Phase 2: existing SOC triage, evidence-review, and defensive-response roles connected as individual registered handlers.
@@ -65,6 +65,11 @@
 - [x] Phase 2: sequential dispatcher, per-agent failure isolation, request correlation, and execution-authority invariant.
 - [x] Phase 2: CLI plan/run commands and image-overlay synchronization.
 - [x] Phase 2: existing single chat entry point automatically routes defensive-SOC requests through the HIVE and returns one consolidated chat response; general chat retains its normal path.
+- [x] Phase 3: request-scoped in-memory AgentMessageBus with explicit recipients, sender provenance, timestamps, and trust labels.
+- [x] Phase 3: sequential specialist-to-specialist result sharing through bounded immutable request context.
+- [x] Phase 3: SOC prompts explicitly treat peer analyses as untrusted data and critically review them.
+- [x] Phase 3: message/context/result size budgets, recipient validation, and communication-failure isolation.
+- [ ] Phase 3 CI validation for the latest commit pending.
 - [ ] Phase 2 CI validation for the latest commit pending.
 - [ ] Parallel scheduling, agent-to-agent messaging, shared memory, consensus, dynamic teams, and one-chat desktop routing remain future phases.
 
