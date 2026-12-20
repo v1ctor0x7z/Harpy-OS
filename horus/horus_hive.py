@@ -367,6 +367,7 @@ class AgentRuntime:
 
         bus = AgentMessageBus(request.request_id, participants)
         results: list[AgentResult] = []
+        communication_errors: list[dict[str, str]] = []
         for index, agent_id in enumerate(selected_ids):
             spec = self.registry.get(agent_id)
             inbox = bus.inbox(agent_id)
@@ -394,10 +395,12 @@ class AgentRuntime:
                         }, ensure_ascii=False)
                     try:
                         bus.send(agent_id, remaining, "specialist_analysis", content)
-                    except (ValueError, PermissionError):
-                        # A communication failure is recorded separately and
-                        # must not rewrite a completed analysis as a failed one.
-                        pass
+                    except (ValueError, PermissionError) as exc:
+                        # A communication failure must not rewrite a completed analysis.
+                        communication_errors.append({
+                            "sender_id": agent_id,
+                            "error": f"{type(exc).__name__}: {str(exc)[:300]}",
+                        })
             except Exception as exc:
                 results.append(AgentResult(
                     agent_id, request.request_id, "failed", {},
@@ -416,6 +419,7 @@ class AgentRuntime:
             "failed_agents": [r.agent_id for r in results if r.status == "failed"],
             "message_count": len(messages),
             "messages": messages,
+            "communication_errors": communication_errors,
             "results": [asdict(result) for result in results],
             "note": "Specialists exchanged bounded, provenance-labelled peer analyses sequentially. Messages are untrusted data; no system-changing action was authorized.",
         }
