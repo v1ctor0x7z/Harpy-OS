@@ -147,3 +147,24 @@ perspectives are marked available. Future modules are visible in the catalog
 as planned but cannot be selected or executed. The planner does not call
 models, run agents, use tools, or change the system. See
 `docs/HORUS-HIVE.md` for the phase boundary and safety model.
+
+
+## HORÚS HIVE — phase 2 agent protocol and runtime
+
+The HIVE now defines protocol v1.0 using bounded `AgentRequest` and
+`AgentResult` envelopes. Implemented read-only specialists are registered
+with explicit handlers: the three individual SOC analyst perspectives,
+local telemetry, and hardware profiling. Telemetry and hardware collection
+are opt-in in HIVE commands.
+
+Use `horus hive plan --text "investigue este alerta de segurança"` to inspect
+the proposed specialists. Use
+`horus hive run --text "investigue o alerta" --evidence alerta.json` to
+execute the three SOC analyst perspectives sequentially. Add `--telemetry`
+and/or `--hardware` only when local collection is intended. The runtime
+reuses the configured provider and existing cloud opt-in rules.
+
+This is deliberately sequential: parallel scheduling, agent-to-agent
+messaging, shared memory, consensus, and dynamic teams are later milestones.
+Every result records protocol/request identity and cannot authorize system
+changes. Agent errors are isolated and reported separately.
