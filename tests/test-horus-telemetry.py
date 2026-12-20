@@ -211,4 +211,41 @@ class TelemetryTests(unittest.TestCase):
    self.assertEqual(result["event_count"],0)
    self.assertEqual(result["source_warnings"][0]["source"],"threat_intel")
 
+
+ def test_optional_local_sigma_rules_match_telemetry(self):
+  import tempfile
+  from pathlib import Path
+  with tempfile.TemporaryDirectory() as directory:
+   rules=Path(directory)/"rules.yml"
+   rules.write_text("""title: Failed SSH login
+id: local-ssh-failure
+logsource:
+  product: auth
+detection:
+  selection:
+    action: failed
+  condition: selection
+""",encoding="utf-8")
+   event={"source":"auth","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,
+    "message":"Failed password for invalid user admin from 198.51.100.77 port 22"}
+   with patch.object(telemetry,"_journal",return_value=([],None)), patch.object(telemetry,"_auth",return_value=([event],None)), patch.object(telemetry,"_suricata",return_value=([],None)):
+    result=telemetry.collect_local_telemetry(source="all",limit=20,sigma_rules_file=rules)
+   self.assertEqual(result["correlations"]["sigma"]["finding_count"],1)
+   finding=result["correlations"]["sigma"]["findings"][0]
+   self.assertEqual(finding["rule_id"],"local-ssh-failure")
+   self.assertTrue(finding["human_review_required"])
+   self.assertFalse(finding["execution_authorized"])
+   self.assertFalse(result["execution_authorized"])
+
+ def test_invalid_optional_sigma_rules_warn_without_breaking_collection(self):
+  import tempfile
+  from pathlib import Path
+  with tempfile.TemporaryDirectory() as directory:
+   rules=Path(directory)/"bad.yml"
+   rules.write_text("title: [broken",encoding="utf-8")
+   with patch.object(telemetry,"_journal",return_value=([],None)), patch.object(telemetry,"_auth",return_value=([],None)), patch.object(telemetry,"_suricata",return_value=([],None)):
+    result=telemetry.collect_local_telemetry(source="all",limit=20,sigma_rules_file=rules)
+   self.assertEqual(result["event_count"],0)
+   self.assertEqual(result["source_warnings"][0]["source"],"sigma")
+
 if __name__=="__main__": unittest.main()
