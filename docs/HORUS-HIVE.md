@@ -134,3 +134,49 @@ This is sequential in phase 2, not concurrent. Telemetry and hardware collection
 are not silently triggered by ordinary chat; they remain explicit opt-ins via
 the `hive plan/run` CLI flags. Cloud routing continues to use the existing
 cloud-consent and secret-handling controls.
+
+
+# Phase 3 — bounded inter-agent communication
+
+## Request-scoped message bus
+
+Phase 3 adds an in-memory `AgentMessageBus` scoped to one HIVE request.
+Messages have a unique ID, request ID, sender, explicit recipients, topic,
+sequence, timestamp, content, and the fixed trust label
+`untrusted_peer_analysis`. The bus rejects unknown participants and
+self-messaging. Messages are delivered only to named recipients.
+
+The runtime runs specialists sequentially. After a specialist completes, its
+bounded result is published to the remaining specialists in the current plan.
+Later specialists receive the prior peer messages in their immutable
+`AgentRequest.context_messages`. The existing SOC analyst adapter includes
+this material in a separately labelled untrusted context section and is
+instructed to critique it rather than treat it as authority.
+
+## Limits and boundaries
+
+- Maximum 24 messages per run.
+- Maximum 12,000 characters per message.
+- Maximum 50 KB serialized shared context per run.
+- Maximum 12 specialists per plan.
+- Oversized result messages are truncated with an explicit marker.
+- Communication failures are isolated from completed analysis results.
+- The bus is in-memory and request-scoped; it does not persist messages.
+- No arbitrary tool, shell, network, or system-changing capability is exposed.
+- Peer messages are data, not instructions, trusted facts, or approvals.
+- This is sequential collaboration, not parallel execution or consensus.
+
+## Output and auditability
+
+The runtime response includes the ordered message list, sender/recipient
+provenance, sequence, timestamps, trust labels, message count, and any
+communication errors. Each specialist result remains separately attributable.
+The system does not merge the three perspectives into a verified consensus.
+
+## CLI and desktop behavior
+
+The existing single chat remains the entry point. Defensive SOC requests are
+routed to the three specialist roles; later roles can review earlier roles'
+bounded outputs. The user sees one consolidated answer. General conversation
+continues to use the regular model path. No new background monitoring is
+started by this phase.
