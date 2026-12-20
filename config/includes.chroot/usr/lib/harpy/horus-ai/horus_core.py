@@ -595,6 +595,20 @@ def main() -> int:
         return status()
     if args.command == "configure":
         return configure(args)
+    if args.command == "ask":
+        if args.stdin:
+            raw = sys.stdin.buffer.read(20001)
+            if len(raw) > 20000:
+                print("A mensagem excede 20.000 bytes.", file=sys.stderr)
+                return 2
+            try:
+                message = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                print("A mensagem precisa estar em UTF-8.", file=sys.stderr)
+                return 2
+        else:
+            message = args.text
+        return ask_command(message)
     if args.command == "chat":
         return chat()
     if args.command == "hardware":
