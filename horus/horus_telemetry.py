@@ -219,7 +219,13 @@ def correlate_auth_suricata(events, *, window_seconds=900, auth_threshold=3):
                 ip = str(ipaddress.ip_address(raw_ip))
             except ValueError:
                 continue
-            auth_by_ip.setdefault(ip, []).append((timestamp, ref))
+            raw_context = event.get("context")
+            context = {}
+            if isinstance(raw_context, dict):
+                context = {key: value for key, raw_value in raw_context.items()
+                           if key in {"host", "user", "process", "pid", "uid"}
+                           and (value := _safe_context_value(raw_value)) is not None}
+            auth_by_ip.setdefault(ip, []).append((timestamp, ref, context))
         elif event.get("source") == "suricata":
             try:
                 record = json.loads(message)
@@ -234,11 +240,11 @@ def correlate_auth_suricata(events, *, window_seconds=900, auth_threshold=3):
             alerts_by_ip.setdefault(ip, []).append((timestamp, ref, str((record.get("alert") or {}).get("signature", "Suricata alert"))[:240]))
     findings = []
     for ip in sorted(set(auth_by_ip) & set(alerts_by_ip)):
-        auth_records = sorted(auth_by_ip[ip])
+        auth_records = sorted(auth_by_ip[ip], key=lambda item: (item[0], item[1]))
         alert_records = sorted(alerts_by_ip[ip])
         best = None
         for alert_time, alert_ref, signature in alert_records:
-            matching = [(stamp, ref) for stamp, ref in auth_records
+            matching = [(stamp, ref, context) for stamp, ref, context in auth_records
                         if abs((stamp - alert_time).total_seconds()) <= window_seconds]
             if len(matching) >= auth_threshold:
                 candidate = (len(matching), alert_time, alert_ref, signature, matching)
@@ -247,6 +253,11 @@ def correlate_auth_suricata(events, *, window_seconds=900, auth_threshold=3):
         if best is None:
             continue
         count, alert_time, alert_ref, signature, matching = best
+        observed_context = {}
+        for _, _, context in matching:
+            if context:
+                signature_key = tuple(sorted(context.items()))
+                observed_context[signature_key] = context
         findings.append({
             "rule_id": "HORUS-XCORR-001",
             "title": "Falhas de autenticação correlacionadas com alerta Suricata",
@@ -256,7 +267,15 @@ def correlate_auth_suricata(events, *, window_seconds=900, auth_threshold=3):
             "auth_failure_count": count,
             "suricata_alert_signature": signature,
             "window_seconds": window_seconds,
-            "evidence_refs": sorted({ref for _, ref in matching} | {alert_ref}),
+            "evidence_refs": sorted({ref for _, ref, _ in matching} | {alert_ref}),
+            "observed_auth_context": sorted(
+                observed_context.values(),
+                key=lambda item: tuple(sorted(item.items()))
+            )[:10],
+            "context_interpretation": (
+                "Contexto extraído dos eventos auth correlacionados; não comprova identidade, "
+                "propriedade do processo nem autoria do tráfego."
+            ),
             "rationale": f"{count} falhas de autenticação e um alerta Suricata compartilham o IP de origem {ip} dentro da janela configurada.",
             "false_positive_checks": [
                 "Confirmar se o IP é compartilhado por NAT, VPN, proxy ou scanner autorizado.",
