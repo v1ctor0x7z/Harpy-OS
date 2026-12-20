@@ -1,0 +1,150 @@
+#!/usr/bin/python3
+"""HARPY Package Manager: guarded Debian-native APT frontend."""
+from __future__ import annotations
+import argparse, os, re, shutil, subprocess, sys
+from typing import Sequence
+
+VERSION = "0.1.0"
+PACKAGE_RE = re.compile(r"^[a-z0-9][a-z0-9+.-]*(?::[a-z0-9-]+)?$")
+QUERY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9+_.:/ -]{0,127}$")
+HPM_SOURCE = "/etc/apt/sources.list.d/harpy.sources"
+HPM_KEYRING = "/usr/share/keyrings/harpy-archive-keyring.gpg"
+
+class HPMError(Exception):
+    pass
+
+def run(argv: list[str]) -> int:
+    """Run a fixed executable/argument vector; never invoke a shell."""
+    try:
+        return subprocess.run(argv, check=False).returncode
+    except FileNotFoundError as exc:
+        raise HPMError(f"comando necessário não encontrado: {argv[0]}") from exc
+
+def require_root() -> None:
+    if os.geteuid() != 0:
+        raise HPMError("esta operação exige privilégios administrativos; execute com sudo.")
+
+def validate_package(value: str) -> str:
+    if not PACKAGE_RE.fullmatch(value):
+        raise HPMError(f"nome de pacote inválido: {value!r}")
+    return value
+
+def validate_query(value: str) -> str:
+    if not QUERY_RE.fullmatch(value) or value.startswith("-"):
+        raise HPMError("consulta inválida; use até 128 caracteres alfanuméricos.")
+    return value
+
+def confirm(action: str) -> bool:
+    print(f"\nO HPM vai executar: {action}")
+    print("Revise a simulação. Para autorizar, digite HPM:")
+    try:
+        return input("> ").strip() == "HPM"
+    except EOFError:
+        return False
+
+def package_action(operation: str, packages: Sequence[str]) -> int:
+    require_root()
+    safe = [validate_package(item) for item in packages]
+    if not safe:
+        raise HPMError("informe ao menos um pacote.")
+    if not shutil.which("apt-get"):
+        raise HPMError("apt-get não está disponível neste sistema.")
+    print("Simulação da operação:")
+    if run(["apt-get", "--simulate", operation, *safe]) != 0:
+        raise HPMError("a simulação falhou; nenhum pacote foi alterado.")
+    if not confirm(f"apt-get {operation} {' '.join(safe)}"):
+        print("Operação cancelada; nenhuma alteração foi solicitada.")
+        return 1
+    return run(["apt-get", "--yes", operation, *safe])
+
+def do_update() -> int:
+    require_root()
+    if not confirm("apt-get update (atualizar índices configurados)"):
+        print("Operação cancelada.")
+        return 1
+    return run(["apt-get", "update"])
+
+def do_upgrade() -> int:
+    require_root()
+    print("Simulação da atualização:")
+    if run(["apt-get", "--simulate", "upgrade"]) != 0:
+        raise HPMError("a simulação da atualização falhou.")
+    if not confirm("apt-get upgrade"):
+        print("Operação cancelada; pacotes não foram atualizados.")
+        return 1
+    return run(["apt-get", "--yes", "upgrade"])
+
+def do_search(query: str) -> int:
+    return run(["apt-cache", "search", validate_query(query)])
+
+def do_show(package: str) -> int:
+    return run(["apt-cache", "show", validate_package(package)])
+
+def do_list() -> int:
+    fmt = "-f=" + "$" + "{binary:Package}\t" + "$" + "{Version}\t" + "$" + "{db:Status-Status}\n"
+    return run(["dpkg-query", "-W", fmt])
+
+def do_repo_status() -> int:
+    source, key = os.path.isfile(HPM_SOURCE), os.path.isfile(HPM_KEYRING)
+    print("Repositório HARPY:")
+    print(f"  Fonte configurada: {'sim' if source else 'não'}")
+    print(f"  Chaveiro instalado: {'sim' if key else 'não'}")
+    if source != key:
+        print("  ATENÇÃO: configuração incompleta; revise fonte e keyring.")
+        return 2
+    if not source:
+        print("  Não configurado. URL e chave oficiais ainda não foram definidos.")
+    else:
+        print("  A validação criptográfica dos índices é realizada pelo APT.")
+    return 0
+
+def do_doctor() -> int:
+    missing = []
+    for tool in ("apt-get", "apt-cache", "dpkg-query"):
+        found = shutil.which(tool) is not None
+        print(f"{tool}: {'disponível' if found else 'ausente'}")
+        if not found:
+            missing.append(tool)
+    repo_status = do_repo_status()
+    return 1 if missing or repo_status else 0
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="hpm", description="HARPY Package Manager — frontend seguro para APT/DPKG.")
+    p.add_argument("--version", action="version", version=f"HPM {VERSION}")
+    sub = p.add_subparsers(dest="command", required=True)
+    sub.add_parser("update", help="atualizar índices dos repositórios")
+    sub.add_parser("upgrade", help="simular e atualizar pacotes")
+    for action, help_text in (("install", "simular e instalar pacotes"), ("remove", "simular e remover pacotes")):
+        cmd = sub.add_parser(action, help=help_text)
+        cmd.add_argument("packages", nargs="+")
+    search = sub.add_parser("search", help="pesquisar pacotes")
+    search.add_argument("query")
+    show = sub.add_parser("show", help="mostrar metadados de pacote")
+    show.add_argument("package")
+    sub.add_parser("list", help="listar pacotes instalados")
+    sub.add_parser("doctor", help="verificar ferramentas e repositório")
+    repo = sub.add_parser("repo", help="estado do repositório oficial HARPY")
+    repo.add_subparsers(dest="repo_command", required=True).add_parser("status")
+    return p
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        if args.command == "update": return do_update()
+        if args.command == "upgrade": return do_upgrade()
+        if args.command in ("install", "remove"): return package_action(args.command, args.packages)
+        if args.command == "search": return do_search(args.query)
+        if args.command == "show": return do_show(args.package)
+        if args.command == "list": return do_list()
+        if args.command == "doctor": return do_doctor()
+        if args.command == "repo" and args.repo_command == "status": return do_repo_status()
+        raise HPMError("comando não suportado.")
+    except HPMError as exc:
+        print(f"hpm: erro: {exc}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("\nOperação interrompida.", file=sys.stderr)
+        return 130
+
+if __name__ == "__main__":
+    raise SystemExit(main())

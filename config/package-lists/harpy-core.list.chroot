@@ -75,6 +75,7 @@ lsof
 pciutils
 procps
 psmisc
+python3-minimal
 strace
 usbutils
 vim-tiny

@@ -12,6 +12,10 @@ required=(
   "config/includes.chroot/etc/sysctl.d/70-harpy-baseline.conf"
   "config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules"
   "config/includes.chroot/usr/bin/harpyctl"
+  "config/includes.chroot/usr/bin/hpm"
+  "docs/HPM.md"
+  "config/hpm/harpy.sources.example"
+  "tests/test-hpm.py"
   "config/includes.chroot/usr/lib/harpy/harpy-core-health.sh"
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service"
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer"
@@ -46,6 +50,10 @@ grep -q 'policy accept' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass
 grep -q 'NoNewPrivileges=yes' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service" && pass "health service has NoNewPrivileges" || bad "health service privilege sandbox missing"
 grep -q 'OnUnitActiveSec=6h' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer" && pass "health timer repeats every six hours" || bad "health timer interval missing"
 ! grep -Eq '^-e[[:space:]]+2$' "$ROOT/config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules" && pass "audit rules remain editable" || bad "immutable audit flag unexpectedly enabled"
+
+if command -v python3 >/dev/null 2>&1; then
+  python3 "$ROOT/tests/test-hpm.py" && pass "HPM CLI unit tests" || bad "HPM CLI unit tests"
+fi
 
 if command -v nft >/dev/null 2>&1 && [[ "$(id -u)" -eq 0 ]]; then
   nft --check --file "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "nftables syntax checked" || bad "nftables syntax check failed"

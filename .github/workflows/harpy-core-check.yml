@@ -14,6 +14,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Check Python syntax and run HPM unit tests
+        run: |
+          python3 -m py_compile config/includes.chroot/usr/bin/hpm tests/test-hpm.py
+          python3 tests/test-hpm.py
+
       - name: Validate shell syntax
         run: bash tests/test-shell-scripts.sh
 
@@ -43,6 +48,7 @@ jobs:
               fi
               apt-get update
               apt-get install -y --no-install-recommends python3-sympy nftables python3-yaml cmake ninja-build g++ qt6-base-dev qt6-declarative-dev qt6-qpa-plugins live-build qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript
+              python3 /workspace/tests/test-hpm.py
               find /workspace/config/package-lists -type f -name "*.list.chroot" -print0 \
                 | xargs -0 -r cat \
                 | sed "s/#.*//" \

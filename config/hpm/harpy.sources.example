@@ -1,0 +1,7 @@
+# TEMPLATE ONLY — not installed or enabled by the HPM foundation.
+# Replace placeholders only after the official endpoint and archive key are approved.
+Types: deb
+URIs: https://REPLACE-WITH-APPROVED-HARPY-REPOSITORY/debian
+Suites: trixie
+Components: main
+Signed-By: /usr/share/keyrings/harpy-archive-keyring.gpg

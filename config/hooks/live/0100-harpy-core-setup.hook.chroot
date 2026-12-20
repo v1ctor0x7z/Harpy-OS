@@ -24,6 +24,9 @@ fi
 if [ -f /usr/bin/harpyctl ]; then
     chmod 0755 /usr/bin/harpyctl
 fi
+if [ -f /usr/bin/hpm ]; then
+    chmod 0755 /usr/bin/hpm
+fi
 if [ -f /usr/lib/harpy/harpy-core-health.sh ]; then
     chmod 0755 /usr/lib/harpy/harpy-core-health.sh
 fi

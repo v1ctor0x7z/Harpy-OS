@@ -17,7 +17,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **HARPY CORE:** Debian base, boot, services, networking, hardware support, security baseline, diagnostics, recovery.
 - **HARPY INSTALLER:** Calamares-based graphical installation, guided/manual partitioning, optional disk encryption, user and boot setup.
 - **HDE:** Native Wayland desktop shell based on Labwc, Qt 6, QML, and C++; XFCE remains the temporary recovery/live fallback until HDE passes VM tests.
-- **HPM:** package and repository management.
+- **HPM:** package-management CLI frontend for APT/DPKG, with simulated and confirmed package changes and a planned signed HARPY repository.
 - **SECURITY ARSENAL:** curated defensive security and research tools.
 - **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
 - **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
@@ -32,6 +32,13 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - Brazilian Portuguese locale, keyboard, and São Paulo timezone defaults.
 - Hardware, storage, network, security, update, and log diagnostics through `harpyctl`.
 - Periodic read-only system health report.
+
+## HARPY HPM initial source features
+- `hpm` CLI for search, show, list, install, remove, update, upgrade, and diagnostics.
+- APT simulation before install/remove/upgrade, followed by explicit operator confirmation.
+- Strict package-name validation and subprocess execution without a shell.
+- Signed-repository architecture documented; production source remains disabled until the official URL and public archive key are approved.
+- See [docs/HPM.md](docs/HPM.md) for trust model, commands, and release gates.
 
 ## HARPY INSTALLER source features
 - Calamares configuration maintained separately under `/etc/calamares`.

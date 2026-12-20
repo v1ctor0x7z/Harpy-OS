@@ -1,6 +1,6 @@
 # HARPY OS — Project Status
 
-**Last updated:** 2026-12-19  
+**Last updated:** 2026-12-20  
 **Phase:** 3 — HARPY HDE initial source implementation
 
 ## Repository foundation
@@ -20,6 +20,18 @@
 - [x] Periodic read-only systemd health report service and six-hour timer.
 - [x] Live-build configuration stages package lists, overlays, executable chroot hooks, and the native HDE source tree.
 - [x] Debian Trixie CI validates package availability/dependency resolution and nftables syntax.
+
+## HARPY HPM foundation implemented
+- [x] Python CLI frontend for APT/DPKG: search, show, list, install, remove, update, upgrade, doctor, and repository status.
+- [x] Install/remove/upgrade simulate changes before requesting an explicit typed confirmation.
+- [x] Mutating commands require root; package names are validated and subprocess calls never use a shell.
+- [x] Signed repository trust model and non-enabled deb822 template documented.
+- [ ] Official repository hostname, suite/component policy, and public archive key approved.
+- [ ] Dedicated public keyring package and repository publication/signing pipeline.
+- [ ] Key rotation/revocation procedure and independent signing-key custody.
+- [ ] End-to-end client signature verification and package installation from the official repository.
+- [ ] GUI application catalog and HORÚS permission-broker integration.
+- [ ] Disposable-VM package lifecycle and rollback/recovery validation.
 
 ## HARPY INSTALLER source implemented
 - [x] Debian Calamares package manifest in a separate installer package list.
@@ -78,7 +90,6 @@
 - [ ] Physical hardware compatibility is recorded.
 
 ## Not yet implemented
-- [ ] HARPY Package Manager (HPM) and signed repository.
 - [ ] Security Arsenal integration.
 - [x] HORÚS AI initial orchestration and read-only SOC triage source.
 - [ ] HORÚS AI runtime/model provisioning, retrieval connectors, and permission broker.

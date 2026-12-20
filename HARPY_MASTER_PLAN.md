@@ -23,7 +23,7 @@
 | HARPY CORE | Debian base, Linux kernel, systemd, GRUB, networking, audit, recovery | Planned |
 | Installer | Evaluate Calamares or another maintainable installer | Planned |
 | HDE | Labwc Wayland session, Qt 6/QML/C++ shell, read-only system bridge; D-Bus/PipeWire/Polkit integration staged | Initial source implementation; VM validation pending |
-| HPM | Frontend for APT/DPKG and signed HARPY repository | Planned |
+| HPM | APT/DPKG frontend, explicit operation approval, dedicated signed HARPY repository | Initial CLI source implementation; repository publication pending |
 | Security Arsenal | Curated defensive tools, each with licensing and compatibility review | Planned |
 | WINBRIDGE | Wine prefixes; QEMU/KVM for full Windows guests | Planned |
 | HORÚS AI | Local-first orchestrator; Ollama plus optional OpenAI/Anthropic/Gemini providers; SOC triage, deterministic math, explicit privacy and approval boundaries | Initial framework source; model weights/runtime and VM validation pending |
