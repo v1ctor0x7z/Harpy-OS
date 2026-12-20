@@ -110,7 +110,9 @@ def parse_sigma_yaml(raw_yaml):
     rules = parsed if isinstance(parsed, list) else [parsed]
     if not 1 <= len(rules) <= MAX_RULES:
         raise ValueError("YAML deve conter entre 1 e 500 regras.")
-    return [validate_sigma_rule(rule) for rule in rules]
+    for rule in rules:
+        validate_sigma_rule(rule)
+    return rules
 
 
 def validate_sigma_rule(rule):
