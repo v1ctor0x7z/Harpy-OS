@@ -3,7 +3,7 @@
 
 HorusChat::HorusChat(QObject *parent) : QObject(parent)
 {
-    connect(&m_process, &QProcess::finished, this,
+    connect(&m_process, &QProcess::started, this, [this]() {\n        m_process.write(m_pendingMessage);\n        m_process.closeWriteChannel();\n    });\n    connect(&m_process, &QProcess::finished, this,
             [this](int exitCode, QProcess::ExitStatus exitStatus) {
         const QString output = QString::fromUtf8(m_process.readAllStandardOutput()).trimmed();
         const QString error = QString::fromUtf8(m_process.readAllStandardError()).trimmed();
@@ -48,5 +48,5 @@ void HorusChat::sendMessage(const QString &message)
     emit busyChanged();
     m_status = QStringLiteral("HORÚS está pensando…");
     emit statusChanged();
-    m_process.start(program, {QStringLiteral("ask"), QStringLiteral("--text"), clean});
+    m_pendingMessage = clean.toUtf8();\n    m_process.start(program, {QStringLiteral("ask"), QStringLiteral("--stdin")});
 }
