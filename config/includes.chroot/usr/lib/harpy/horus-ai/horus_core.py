@@ -412,6 +412,51 @@ def status() -> int:
     print("Ações automáticas no sistema: desativadas.")
     return 0
 
+
+def chat() -> int:
+    try:
+        config = load_config()
+        if config.get("provider") not in PROVIDERS:
+            print("Configure primeiro um modelo com 'horus configure --help'.", file=sys.stderr)
+            return 2
+        if config["provider"] == "ollama":
+            model = str(config.get("model", "")).strip()
+            if not model:
+                print("Configure o ID de um modelo Ollama local antes de iniciar o chat.", file=sys.stderr)
+                return 2
+        print("HORÚS AI — sessão SOC. Digite /sair para encerrar ou /limpar para apagar o contexto local.")
+        history = []
+        while True:
+            try:
+                message = input("\nAnalista > ").strip()
+            except (EOFError, KeyboardInterrupt):
+                print("\nSessão encerrada.")
+                return 0
+            if not message:
+                continue
+            if message.lower() in {"/sair", "/exit", "sair", "exit"}:
+                print("Sessão encerrada.")
+                return 0
+            if message.lower() in {"/limpar", "/reset"}:
+                history.clear()
+                print("Contexto da conversa apagado.")
+                continue
+            if len(message) > 20000:
+                print("Mensagem muito longa: limite de 20.000 caracteres.")
+                continue
+            conversation = "\n".join(history[-12:] + [f"Analista: {message}"])
+            try:
+                answer = query_model(config, conversation)
+            except RuntimeError as exc:
+                print(f"Erro HORÚS: {exc}", file=sys.stderr)
+                continue
+            print(f"\nHORÚS >\n{answer}\n")
+            history.extend([f"Analista: {message}", f"HORÚS: {answer}"])
+            history = history[-12:]
+    except RuntimeError as exc:
+        print(f"Erro HORÚS: {exc}", file=sys.stderr)
+        return 2
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="horus",
@@ -426,19 +471,22 @@ def main() -> int:
     cfg.add_argument("--base-url", help="endpoint customizado; HTTPS obrigatório para nuvem")
     cfg.add_argument("--allow-cloud", action="store_true", help="consentir explicitamente com envio online")
     cfg.add_argument("--timeout", type=int, default=90)
-    analyze = sub.add_parser("analyze", help="analisar arquivo de alerta/log/JSON/PCAP exportado")
+    analyze = sub.add_parser("analyze", help="analisar alerta/log/JSON/CSV/texto; para PCAP, exporte metadados em texto/JSON com TShark")
     analyze.add_argument("file", help="caminho do arquivo ou '-' para stdin")
     math = sub.add_parser("math", help="cálculo simbólico seguro com SymPy")
     math.add_argument("operation", choices=["simplify", "factor", "diff", "integrate", "solve"])
     math.add_argument("expression", help="expressão matemática; use x, y ou z")
     math.add_argument("--variable", default="x", choices=["x", "y", "z"])
     sub.add_parser("soc", help="mostrar o fluxo de trabalho SOC e limites de segurança")
+    sub.add_parser("chat", help="abrir uma sessão interativa com HORÚS")
 
     args = parser.parse_args()
     if args.command in {None, "status"}:
         return status()
     if args.command == "configure":
         return configure(args)
+    if args.command == "chat":
+        return chat()
     if args.command == "soc":
         print("Fluxo HORÚS SOC: coletar evidência -> preservar original/hash -> analisar -> validar hipótese -> propor resposta -> aprovação humana.")
         print("HORÚS não executa comandos, não altera firewall, não isola hosts e não apaga/quarentena arquivos.")

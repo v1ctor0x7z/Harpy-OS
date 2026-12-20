@@ -27,12 +27,16 @@ For every event, HORÚS must distinguish observed evidence from inferences, assi
 ## Current commands
 ```bash
 horus status
+horus chat
 horus configure --provider ollama --model MODEL_ID
 horus configure --provider openai --model MODEL_ID --allow-cloud
 horus configure --provider anthropic --model MODEL_ID --allow-cloud
 horus configure --provider gemini --model MODEL_ID --allow-cloud
 horus analyze /path/to/alert-or-log.json
 cat alert.json | horus analyze -
+# Para PCAP: exporte primeiro os metadados em texto/JSON com TShark.
+tshark -r captura.pcap -T json > captura.json
+horus analyze captura.json
 horus soc
 horus math simplify "(x**2 - 1)/(x - 1)"
 horus math diff "x^3 + sin(x)" --variable x
