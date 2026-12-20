@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# HARPY PQC capability inventory. Read-only: no keys are generated and no
+# cryptographic operations, network connections, or policy changes are made.
+set -u
+export LC_ALL=C
+
+if ! command -v openssl >/dev/null 2>&1; then
+    printf '%s\n' '[ERRO] OpenSSL não está instalado.'
+    exit 2
+fi
+
+version="$(openssl version 2>&1 || true)"
+providers="$(openssl list -providers -provider default 2>&1 || true)"
+kem_algorithms="$(openssl list -kem-algorithms -provider default 2>&1 || true)"
+signature_algorithms="$(openssl list -signature-algorithms -provider default 2>&1 || true)"
+
+printf '%s\n' 'HARPY PQC — diagnóstico de capacidades'
+printf '%s\n' '======================================'
+printf 'OpenSSL: %s\n' "${version:-versão indisponível}"
+
+if printf '%s\n' "$providers" | grep -Eqi '(^|[[:space:]])default([[:space:]]|$)'; then
+    printf '%s\n' '[OK] Provider default anunciado.'
+else
+    printf '%s\n' '[ATENÇÃO] Não foi possível confirmar o provider default.'
+fi
+
+check_algorithm() {
+    label="$1"
+    listing="$2"
+    pattern="$3"
+    if printf '%s\n' "$listing" | grep -Eiq "$pattern"; then
+        printf '[DISPONÍVEL] %s\n' "$label"
+    else
+        printf '[NÃO DETECTADO] %s\n' "$label"
+    fi
+}
+
+check_algorithm 'ML-KEM-768 (NIST FIPS 203)' "$kem_algorithms" 'ML-KEM-768'
+check_algorithm 'ML-DSA-65 (NIST FIPS 204)' "$signature_algorithms" 'ML-DSA-65'
+check_algorithm 'SLH-DSA (NIST FIPS 205)' "$signature_algorithms" 'SLH-DSA'
+
+printf '\n%s\n' 'TLS híbrido: não verificado por este diagnóstico.'
+printf '%s\n' 'A listagem local não prova negociação X25519MLKEM768 com um servidor.'
+printf '%s\n' 'Consulte docs/HARPY-PQC.md antes de qualquer implantação.'
+
+printf '\n%s\n' 'Limites: inventário de capacidades, não teste de conformidade,'
+printf '%s\n' 'interoperabilidade, configuração TLS ou validação FIPS 140.'
+exit 0
