@@ -146,7 +146,7 @@ bool SystemInfo::launchApplication(const QString &appId)
         program = QStringLiteral("/usr/bin/foot");
         arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/harpyctl"),
                      QStringLiteral("status")};
-    } else if (appId == QStringLiteral("security")) {
+    } else if (appId == QStringLiteral("horus")) {\n        program = QStringLiteral("/usr/bin/harpy-horus-chat");\n    } else if (appId == QStringLiteral("security")) {
         program = QStringLiteral("/usr/bin/foot");
         arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/harpyctl"),
                      QStringLiteral("security")};
