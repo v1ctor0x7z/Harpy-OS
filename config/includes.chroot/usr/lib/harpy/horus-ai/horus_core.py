@@ -538,6 +538,7 @@ def ask_command(text: str) -> int:
         # requests are transparently routed through the HIVE specialists;
         # general conversation keeps the normal single-model path.
         from horus_hive import AgentRequest, AgentRuntime, HivePlanner, default_registry
+        from horus_agents import AnalystCouncil
         model_call = lambda system, user: query_model(
             config, user, system_prompt=system
         )
@@ -545,7 +546,10 @@ def ask_command(text: str) -> int:
         plan = HivePlanner(registry).plan(text)
         if plan["request_class"] == "defensive_soc":
             request = AgentRequest(objective=text, evidence=text)
-            result = AgentRuntime(registry).execute(request, plan)
+            reviewer = AnalystCouncil(model_call)
+        result = AgentRuntime(registry).execute(
+            request, plan, consensus_handler=reviewer.synthesize
+        )
             lines = ["HORÚS — análise coletiva HIVE (execução sequencial)"]
             for item in result["results"]:
                 if item["status"] == "completed":
@@ -653,7 +657,7 @@ def main() -> int:
     hive_plan.add_argument("--text", required=True, help="solicitação a classificar (máximo 20.000 caracteres)")
     hive_plan.add_argument("--telemetry", action="store_true", help="incluir coleta local de telemetria (somente leitura)")
     hive_plan.add_argument("--hardware", action="store_true", help="incluir diagnóstico local de hardware")
-    hive_run = hive_sub.add_parser("run", help="executar sequencialmente os especialistas existentes, somente leitura")
+    hive_run = hive_sub.add_parser("run", help="executar especialistas em paralelo com síntese crítica, somente leitura")
     hive_run.add_argument("--text", required=True, help="objetivo da análise")
     hive_run.add_argument("--evidence", required=True, help="arquivo de evidências ou '-' para stdin")
     hive_run.add_argument("--telemetry", action="store_true", help="incluir até 20 eventos locais de telemetria")
