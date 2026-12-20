@@ -379,14 +379,25 @@ class AgentRuntime:
                 if len(encoded) > MAX_RESULT_BYTES:
                     raise ValueError("Agent output exceeds the 1 MB protocol limit")
                 results.append(AgentResult(agent_id, request.request_id, "completed", output))
-                # Publish only to later specialists in this explicit run.
+                # Publish a bounded summary only to later specialists.
                 remaining = selected_ids[index + 1:]
                 if remaining:
                     content = json.dumps(
                         {"output": output, "source": "specialist_result"},
                         ensure_ascii=False, allow_nan=False,
                     )
-                    bus.send(agent_id, remaining, "specialist_analysis", content)
+                    if len(content) > MAX_MESSAGE_CHARS:
+                        content = json.dumps({
+                            "source": "specialist_result",
+                            "output_truncated": True,
+                            "preview": content[:MAX_MESSAGE_CHARS - 256],
+                        }, ensure_ascii=False)
+                    try:
+                        bus.send(agent_id, remaining, "specialist_analysis", content)
+                    except (ValueError, PermissionError):
+                        # A communication failure is recorded separately and
+                        # must not rewrite a completed analysis as a failed one.
+                        pass
             except Exception as exc:
                 results.append(AgentResult(
                     agent_id, request.request_id, "failed", {},
