@@ -78,7 +78,6 @@ jobs:
               QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software HARPY_HDE_SMOKE_TEST=1 /usr/bin/harpy-hde
               sh -n /workspace/config/hooks/live/0100-harpy-core-setup.hook.chroot
               sh -n /workspace/config/includes.chroot/usr/bin/antspy
-              sh -n /workspace/config/includes.chroot/usr/bin/winbridge
               sh -n /workspace/config/hooks/live/0200-harpy-installer-setup.hook.chroot
               sh -n /workspace/config/hooks/live/0300-harpy-hde-build.hook.chroot
               mkdir -p /tmp/harpy-live-source
