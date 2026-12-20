@@ -37,7 +37,7 @@ class MemoryStoreTests(unittest.TestCase):
     def test_secrets_are_redacted_before_storage(self):
         self.store.set_enabled(True)
         self.store.add("semantic", "password=SuperSecret123")
-        saved = self.store.search("semantic")[0]["content"]
+        saved = self.store.search("password", level="semantic")[0]["content"]
         self.assertIn("[REDACTED]", saved)
         self.assertNotIn("SuperSecret123", saved)
 
