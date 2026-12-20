@@ -69,11 +69,14 @@
 - [x] Phase 3: sequential specialist-to-specialist result sharing through bounded immutable request context.
 - [x] Phase 3: SOC prompts explicitly treat peer analyses as untrusted data and critically review them.
 - [x] Phase 3: message/context/result size budgets, recipient validation, and communication-failure isolation.
-- [ ] Phase 3 CI validation for the latest commit pending.
+- [x] Phase 3 source implementation complete; latest phase 3 CI failure was traced to and fixed in the HDE QML model syntax.
+- [ ] Phase 4 CI validation for the latest commit pending.
 - [ ] Phase 2 CI validation for the latest commit pending.
-- [ ] Parallel scheduling, agent-to-agent messaging, shared memory, consensus, dynamic teams, and one-chat desktop routing remain future phases.
+- [x] Phase 4: bounded parallel dependency-wave scheduler with priority ordering and a maximum of three concurrent specialists.
+- [x] Phase 4: failed-prerequisite skipping, unrelated-agent failure isolation, and deterministic result ordering.
+- [ ] Hard per-agent execution deadlines, process-level CPU/memory isolation, persistent memory, consensus, dynamic teams, and agent tool access remain future phases.
 
-## HARPY HDE initial source implemented
+## HORÚS HIVE phase 4 source implemented\n- [x] Independent specialists run concurrently in bounded waves (maximum three workers).\n- [x] Explicit priority and prerequisite metadata; SOC triage precedes evidence and response specialists, which may then run concurrently.\n- [x] Failed prerequisites skip dependent work; unrelated specialists remain isolated.\n- [x] Runtime synchronized into the live image overlay.\n- [ ] Exact phase 4 commit CI validation pending.\n\n## HARPY HDE initial source implemented
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
 - [x] Labwc Wayland session definition and desktop-shell autostart.
 - [x] Local read-only CPU, memory, root storage, uptime, nftables, and AppArmor status bridge.
