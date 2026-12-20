@@ -1,5 +1,6 @@
 #pragma once
-#include <QByteArray>\n#include <QObject>
+#include <QByteArray>
+#include <QObject>
 #include <QProcess>
 #include <QString>
 
@@ -19,7 +20,8 @@ signals:
     void responseReady(const QString &text);
     void requestFailed(const QString &message);
 private:
-    QProcess m_process;\n    QByteArray m_pendingMessage;
+    QProcess m_process;
+    QByteArray m_pendingMessage;
     bool m_busy = false;
     QString m_status = QStringLiteral("Pronto");
 };
