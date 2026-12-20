@@ -26,7 +26,7 @@ class TelemetryTests(unittest.TestCase):
  def test_secret_redaction(self): self.assertNotIn("topsecret",telemetry._redact("api_key=topsecret"))
 
  def test_correlates_repeated_auth_failures_with_evidence_refs(self):
-  events=[{"source":"auth","timestamp":f"2026-12-20T12:0{i}:00Z","message":f"Failed password for invalid user admin from 198.51.100.23 port 22"} for i in range(5)]
+  events=[{"source":"auth","timestamp":f"2026-12-20T12:0{i}:00Z","timestamp_observed":True,"message":f"Failed password for invalid user admin from 198.51.100.23 port 22"} for i in range(5)]
   result=telemetry.correlate_auth_failures(events)
   self.assertEqual(result["finding_count"],1)
   finding=result["findings"][0]
@@ -35,11 +35,11 @@ class TelemetryTests(unittest.TestCase):
   self.assertEqual(finding["evidence_refs"],["E0001","E0002","E0003","E0004","E0005"])
   self.assertFalse(finding["execution_authorized"])
  def test_correlator_ignores_untrusted_or_undated_events(self):
-  events=[{"source":"auth","timestamp":"2026-12-20T12:00:00","message":"Failed password from 198.51.100.23"} for _ in range(8)]
+  events=[{"source":"auth","timestamp":"2026-12-20T12:00:00","timestamp_observed":True,"message":"Failed password from 198.51.100.23"} for _ in range(8)]
   self.assertEqual(telemetry.correlate_auth_failures(events)["finding_count"],0)
  def test_correlator_rejects_invalid_parameters_and_ip(self):
   with self.assertRaises(ValueError): telemetry.correlate_auth_failures([],threshold=1)
-  events=[{"source":"auth","timestamp":"2026-12-20T12:00:00Z","message":"Failed password from not-an-ip"} for _ in range(8)]
+  events=[{"source":"auth","timestamp":"2026-12-20T12:00:00Z","timestamp_observed":True,"message":"Failed password from not-an-ip"} for _ in range(8)]
   self.assertEqual(telemetry.correlate_auth_failures(events)["finding_count"],0)
 
 if __name__=="__main__": unittest.main()

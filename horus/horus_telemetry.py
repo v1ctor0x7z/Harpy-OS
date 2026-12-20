@@ -12,7 +12,7 @@ def _redact(value):
     for pattern,replacement in SECRET_PATTERNS: value=pattern.sub(replacement,value)
     return value
 def _event(source,raw,timestamp=None):
-    return {"source":source,"timestamp":timestamp or datetime.now(timezone.utc).isoformat(),"message":_redact(raw[:MAX_LINE_BYTES])}
+    return {"source":source,"timestamp":timestamp or datetime.now(timezone.utc).isoformat(),"timestamp_observed":bool(timestamp),"message":_redact(raw[:MAX_LINE_BYTES])}
 def _journal(limit):
     executable=shutil.which("journalctl", path="/usr/bin:/bin")
     if not executable: return [],"journalctl não instalado"
@@ -90,7 +90,7 @@ def correlate_auth_failures(events, *, window_seconds=600, threshold=5):
         if not any(pattern.search(message) for pattern in AUTH_FAILURE_PATTERNS):
             continue
         match = SOURCE_IP_PATTERN.search(message)
-        timestamp = _parse_event_time(event.get("timestamp"))
+        timestamp = _parse_event_time(event.get("timestamp")) if event.get("timestamp_observed") is True else None
         if not match or not timestamp:
             continue
         ip = match.group(1).strip()
