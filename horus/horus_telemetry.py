@@ -415,6 +415,11 @@ def collect_local_telemetry(*,source="all",limit=200,threat_intel_feed=None,sigm
         if error: warnings.append({"source":name,"error":error})
     events=events[-MAX_EVENTS:]
     correlations={"authentication":correlate_auth_failures(events),"cross_source":correlate_auth_suricata(events),"multi_host_auth":correlate_multi_host_auth(events)}
+    try:
+        from horus_threat_hunt import hunt_auth_failure_then_success
+    except ModuleNotFoundError:
+        from horus.horus_threat_hunt import hunt_auth_failure_then_success
+    correlations["threat_hunt"] = hunt_auth_failure_then_success(events)
     if sigma_rules_file is not None:
         try:
             try:
