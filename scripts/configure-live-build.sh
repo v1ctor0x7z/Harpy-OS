@@ -99,6 +99,7 @@ HORUS_TARGET="$TARGET_CONFIG/includes.chroot/usr/lib/harpy/horus-ai"
 mkdir -p "$HORUS_TARGET"
 install -m 0644 "$ROOT/horus/horus_core.py" "$HORUS_TARGET/horus_core.py"
 install -m 0644 "$ROOT/horus/horus_policy.py" "$HORUS_TARGET/horus_policy.py"
+install -m 0644 "$ROOT/horus/horus_agents.py" "$HORUS_TARGET/horus_agents.py"
 install -m 0644 "$ROOT/horus/SOC_PLAYBOOKS.md" "$HORUS_TARGET/SOC_PLAYBOOKS.md"
 HORUS_LAUNCHER="$TARGET_CONFIG/includes.chroot/usr/bin/horus"
 if [[ -f "$HORUS_LAUNCHER" ]]; then chmod 0755 "$HORUS_LAUNCHER"; else
