@@ -46,7 +46,7 @@ The repository has two distinct validation paths:
 1. **Source/configuration CI** — shell syntax, CORE, INSTALLER, HDE, Security Arsenal and HORÚS tests; Debian Trixie package/dependency checks; nftables parser; Qt/CMake build and offscreen QML smoke test; and `lb config --validate` plus staging checks.
 2. **Experimental ISO build workflow** — a separate privileged Debian Trixie container workflow. It is configured for pushes to `main` affecting build inputs or manual dispatch. Feature-branch pushes do not automatically run this ISO build workflow.
 
-The source/configuration pipeline runs ISO build-path and documentation regression tests. The first isolated ISO attempt (run 50641947763) exposed a Docker workspace mount visibility issue before live-build started; the workflow is being changed to use an explicit volume mount with an in-container source check. The successful final run is [50641947234](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641947234) for commit `e1e40d1eeda1e826108fdb15a663f641925275d2`. It passed shell syntax, build-path checks, CORE, INSTALLER, HDE, SECURITY ARSENAL, HORÚS, Debian package/dependency checks, nftables parsing, Qt compilation/QML smoke test, and `lb config --validate`. It does **not** run the full `lb build` and does not prove that the ISO boots or installs.
+The source/configuration pipeline runs ISO build-path and documentation regression tests. Two isolated ISO attempts (runs 50641947763 and 50642502402) exposed a Docker workspace path disappearing after package installation, before live-build started. The next workflow revision removes shared mounts entirely: source is copied into the isolated container, and only artifacts/logs are copied back. The successful final run is [50641947234](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641947234) for commit `e1e40d1eeda1e826108fdb15a663f641925275d2`. It passed shell syntax, build-path checks, CORE, INSTALLER, HDE, SECURITY ARSENAL, HORÚS, Debian package/dependency checks, nftables parsing, Qt compilation/QML smoke test, and `lb config --validate`. It does **not** run the full `lb build` and does not prove that the ISO boots or installs.
 
 ## Security and operational boundaries
 
@@ -64,7 +64,7 @@ The source/configuration pipeline runs ISO build-path and documentation regressi
 | Repository inventory and branch baseline | Inspected |
 | Shell syntax workflow on baseline | Passed |
 | CORE/INSTALLER/HDE/Arsenal/HORÚS source tests | Passed in final integrated CI run 50641947234 |
-| Debian package/dependency, nftables, Qt build/QML smoke, live-build config validation | Passed in final integrated CI run 50641104395 |
+| Debian package/dependency, nftables, Qt build/QML smoke, live-build config validation | Passed in final integrated CI run 50641947234 |
 | HDE escaped-newline defect | Corrected; regression check added |
 | Full ISO generation | Not verified |
 | UEFI/BIOS boot and Secure Boot | Not verified |
@@ -81,10 +81,10 @@ The source/configuration pipeline runs ISO build-path and documentation regressi
 - [x] Regression test added for malformed escaped-newline source.
 - [x] Malformed Markdown lines in project status and roadmap corrected.
 - [x] ISO build-path and documentation regression tests added to source CI.
-- [x] Exact post-fix integrated CI run completes successfully (50641104395).
+- [x] Exact post-fix integrated CI run completes successfully (50641947234).
 - [x] CORE recovery diagnostics and recovery guide added with regression test.
 - [x] CORE source/CI milestone signed off.
-- [ ] Full ISO build and checksum verification (first attempt failed before live-build due to workspace mount visibility; retry pending).
+- [ ] Full ISO build and checksum verification (two attempts failed before live-build due to workspace path loss; copy-based retry pending).
 - [ ] Disposable UEFI VM boot, service/network/firewall tests, and recovery target tests.
 - [ ] Owner enables branch protection for `main`.
 

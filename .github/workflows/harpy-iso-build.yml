@@ -64,56 +64,59 @@ jobs:
           free -h
           docker version
 
-      - name: Configure and build in privileged Debian Trixie container
+      - name: Configure and build in isolated Debian Trixie container
         shell: bash
         run: |
           WORKSPACE="${{ github.workspace }}"
-          printf 'Binding checkout workspace: %s\n' "$WORKSPACE"
+          CONTAINER="harpy-iso-builder-${GITHUB_RUN_ID}"
+          cleanup() { docker rm -f "$CONTAINER" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+
           test -d "$WORKSPACE"
-          docker run --rm --privileged \
-            -e DEBIAN_FRONTEND=noninteractive \
-            --volume "$WORKSPACE:/workspace" \
-            -w /workspace \
-            debian:trixie \
-            bash -Eeuo pipefail -c '
-              test -d /workspace
-              test -s /workspace/README.md
-              echo "Verified mounted HARPY source workspace."
-              apt-get update
-              apt-get install -y --no-install-recommends \
-                ca-certificates sudo live-build debootstrap \
-                xorriso squashfs-tools \
-                grub-pc-bin grub-efi-amd64-bin \
-                grub-efi-amd64-signed shim-signed \
-                dosfstools mtools gdisk parted cryptsetup python3 python3-sympy
+          test -s "$WORKSPACE/README.md"
+          docker create --privileged --name "$CONTAINER" debian:trixie sleep infinity
+          docker start "$CONTAINER"
+          docker exec "$CONTAINER" mkdir -p /workspace
+          docker cp "$WORKSPACE/." "$CONTAINER:/workspace/"
 
-              # Match the mounted checkout owner so Actions can clean up .git
-              # after Docker exits. The builder gets the runner's UID/GID.
-              BUILD_UID="$(stat -c "%u" /workspace)"
-              BUILD_GID="$(stat -c "%g" /workspace)"
-              if ! getent group "$BUILD_GID" >/dev/null; then
-                groupadd --gid "$BUILD_GID" harpy-host
-              fi
-              if getent passwd "$BUILD_UID" >/dev/null; then
-                echo "Runner UID $BUILD_UID is already present in the build container." >&2
-                exit 1
-              fi
-              useradd --create-home --uid "$BUILD_UID" --gid "$BUILD_GID" --shell /bin/bash harpy-builder
-              printf "%s\n" "harpy-builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/harpy-builder
-              chmod 0440 /etc/sudoers.d/harpy-builder
-              visudo -cf /etc/sudoers.d/harpy-builder
+          set +e
+          docker exec "$CONTAINER" bash -Eeuo pipefail -c '
+            test -s /workspace/README.md
+            cd /workspace
+            apt-get update
+            apt-get install -y --no-install-recommends \
+              ca-certificates sudo live-build debootstrap \
+              xorriso squashfs-tools \
+              grub-pc-bin grub-efi-amd64-bin \
+              grub-efi-amd64-signed shim-signed \
+              dosfstools mtools gdisk parted cryptsetup python3 python3-sympy
 
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-shell-scripts.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-core.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-arsenal.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-horus.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-build.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/configure-live-build.sh trixie
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/build-iso.sh
+            useradd --create-home --shell /bin/bash harpy-builder
+            printf "%s\\n" "harpy-builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/harpy-builder
+            chmod 0440 /etc/sudoers.d/harpy-builder
+            visudo -cf /etc/sudoers.d/harpy-builder
+            chown -R harpy-builder:harpy-builder /workspace
 
-              echo "ISO outputs:"
-              find /workspace/build -maxdepth 1 -type f \( -name "*.iso" -o -name "*.iso.sha256" \) -printf "%f %s bytes\n"
-            '
+            runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-shell-scripts.sh
+            runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-core.sh
+            runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-arsenal.sh
+            runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-horus.sh
+            runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-build.sh
+            runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/configure-live-build.sh trixie
+            runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/build-iso.sh
+          '
+          BUILD_STATUS=$?
+          set -e
+
+          mkdir -p "$WORKSPACE/build" "$WORKSPACE/logs"
+          docker cp "$CONTAINER:/workspace/build/." "$WORKSPACE/build/" || true
+          docker cp "$CONTAINER:/workspace/logs/." "$WORKSPACE/logs/" || true
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            echo "ISO build failed inside the isolated container; copied logs are available as an Actions artifact." >&2
+            exit "$BUILD_STATUS"
+          fi
+          test -s "$WORKSPACE"/build/*.iso
+          test -s "$WORKSPACE"/build/*.iso.sha256
 
       - name: Upload experimental ISO and SHA-256
         uses: actions/upload-artifact@v4

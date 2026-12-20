@@ -1,12 +1,12 @@
 # HARPY OS — Validation Report
 
 **Validation date:** 2026-12-20  
-**Validated revision:** `e1e40d1eeda1e826108fdb15a663f641925275d2`  
+**Validated source/CI revision:** `e1e40d1eeda1e826108fdb15a663f641925275d2`  
 **Platform under test:** GitHub Actions; Debian 13 Trixie amd64 integration container
 
 ## Final integrated source/configuration result
 
-**PASS:** GitHub Actions run [50641947234](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641947234) completed successfully for commit `e1e40d1eeda1e826108fdb15a663f641925275d2`.
+**PASS:** GitHub Actions run [50641947234](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641947234) completed successfully.
 
 Passed:
 - Shell syntax and ISO build-path/documentation regression checks.
@@ -27,16 +27,16 @@ The CORE source/configuration milestone is accepted:
 - nftables syntax with default-deny inbound/forward policy and outbound allowance.
 - Conservative sysctl, auditd, AppArmor, persistent journal and health timer configuration.
 - Read-only `harpyctl` diagnostics.
-- Read-only `harpyctl recovery` diagnostics and documented GRUB/external-media recovery procedure.
-- Regression test for recovery diagnostics.
+- Read-only `harpyctl recovery` diagnostics, recovery guide packaged in the image overlay, and regression test.
 
 This is a source/CI sign-off, not runtime certification.
 
-## Full ISO build attempt
+## Full ISO build attempts
 
-Run [50641947763](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641947763) failed before the live-build process started. The Debian container installed its prerequisites, but the mounted checkout was not visible at `/workspace` when the build script queried its UID/GID. The workflow will be retried with an explicit Docker volume mount and a preflight check that verifies `README.md` is visible inside the container.
+- [Run 50641947763](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641947763): failed before live-build; after Debian packages were installed, `/workspace` was no longer visible.
+- [Run 50642502402](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50642502402): the same workspace disappearance occurred with Docker's `--volume` option.
 
-No ISO artifact or SHA-256 was produced by this attempt.
+Neither attempt produced an ISO or SHA-256. The next workflow revision avoids shared mounts entirely: it copies the source tree into a long-lived isolated Debian container, runs tests/configuration/build there, and copies build outputs and logs back to the runner.
 
 ## Runtime validation still open
 

@@ -132,5 +132,5 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-The final integrated source/configuration validation passed on commit `e1e40d1eeda1e826108fdb15a663f641925275d2`: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641947234. This verifies recovery diagnostics and regression tests, source suites, Debian package/dependency checks, nftables parsing, Qt compilation/QML smoke test, Calamares YAML, and `lb config --validate`. The first full ISO attempt failed at container workspace mounting; a corrected retry is being launched. No VM installation is claimed.
+The final integrated source/configuration validation passed on commit `e1e40d1eeda1e826108fdb15a663f641925275d2`: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641947234. This verifies recovery diagnostics and regression tests, source suites, Debian package/dependency checks, nftables parsing, Qt compilation/QML smoke test, Calamares YAML, and `lb config --validate`. Two ISO attempts (50641947763 and 50642502402) failed because the container workspace disappeared after package installation. The next retry removes shared mounts entirely and copies the source into the container. No ISO or VM installation is claimed yet.
 See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.
