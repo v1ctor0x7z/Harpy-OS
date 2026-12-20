@@ -554,6 +554,52 @@ def council_command(path_text: str) -> int:
         print(f"Erro no conselho HORÚS: {exc}", file=sys.stderr)
         return 2
 
+def hive_plan_command(request: str, *, include_telemetry: bool = False,
+                      include_hardware: bool = False) -> int:
+    try:
+        from horus_hive import HivePlanner, default_registry
+        registry = default_registry()
+        result = HivePlanner(registry).plan(
+            request, include_telemetry=include_telemetry,
+            include_hardware=include_hardware,
+        )
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    except (ValueError, TypeError, ImportError) as exc:
+        print(f"Erro no planejamento HORÚS HIVE: {exc}", file=sys.stderr)
+        return 2
+
+
+def hive_run_command(objective: str, evidence_path: str, *,
+                     include_telemetry: bool = False,
+                     include_hardware: bool = False) -> int:
+    try:
+        from horus_hive import AgentRequest, AgentRuntime, HivePlanner, default_registry
+        evidence = read_evidence(evidence_path)
+        config = load_config()
+        model_call = lambda system, user: query_model(
+            config, user, system_prompt=system
+        )
+        registry = default_registry(model_call)
+        planner = HivePlanner(registry)
+        plan = planner.plan(
+            objective, include_telemetry=include_telemetry,
+            include_hardware=include_hardware,
+        )
+        request = AgentRequest(
+            objective=objective, evidence=evidence,
+            include_telemetry=include_telemetry,
+            include_hardware=include_hardware,
+        )
+        result = AgentRuntime(registry).execute(request, plan)
+        print(json.dumps({"plan": plan, "execution": result},
+                         ensure_ascii=False, indent=2))
+        return 0 if result["completed_agents"] else 2
+    except (RuntimeError, ValueError, OSError, ImportError, TypeError) as exc:
+        print(f"Erro na execução HORÚS HIVE: {exc}", file=sys.stderr)
+        return 2
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="horus",
@@ -576,6 +622,17 @@ def main() -> int:
     ask_input.add_argument("--stdin", action="store_true", help="ler mensagem de stdin sem expô-la na lista de processos")
     council = sub.add_parser("council", help="executar três análises SOC independentes, somente leitura")
     council.add_argument("file", help="caminho do arquivo ou '-' para stdin (máximo 20.000 caracteres)")
+    hive = sub.add_parser("hive", help="coordenar especialistas HORÚS HIVE em uma única interface")
+    hive_sub = hive.add_subparsers(dest="hive_action", required=True)
+    hive_plan = hive_sub.add_parser("plan", help="gerar plano de especialistas sem executar")
+    hive_plan.add_argument("--text", required=True, help="solicitação a classificar (máximo 20.000 caracteres)")
+    hive_plan.add_argument("--telemetry", action="store_true", help="incluir coleta local de telemetria (somente leitura)")
+    hive_plan.add_argument("--hardware", action="store_true", help="incluir diagnóstico local de hardware")
+    hive_run = hive_sub.add_parser("run", help="executar sequencialmente os especialistas existentes, somente leitura")
+    hive_run.add_argument("--text", required=True, help="objetivo da análise")
+    hive_run.add_argument("--evidence", required=True, help="arquivo de evidências ou '-' para stdin")
+    hive_run.add_argument("--telemetry", action="store_true", help="incluir até 20 eventos locais de telemetria")
+    hive_run.add_argument("--hardware", action="store_true", help="incluir diagnóstico local de hardware")
     math = sub.add_parser("math", help="cálculo simbólico seguro com SymPy")
     math.add_argument("operation", choices=["simplify", "factor", "diff", "integrate", "solve"])
     math.add_argument("expression", help="expressão matemática; use x, y ou z")
@@ -644,6 +701,13 @@ def main() -> int:
             return 2
     if args.command == "council":
         return council_command(args.file)
+    if args.command == "hive" and args.hive_action == "plan":
+        return hive_plan_command(args.text, include_telemetry=args.telemetry,
+                                 include_hardware=args.hardware)
+    if args.command == "hive" and args.hive_action == "run":
+        return hive_run_command(args.text, args.evidence,
+                                include_telemetry=args.telemetry,
+                                include_hardware=args.hardware)
     if args.command == "analyze":
         try:
             config = load_config()
