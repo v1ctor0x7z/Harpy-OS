@@ -159,7 +159,7 @@ def extract_openai_text(data: dict) -> str:
         return "\n".join(parts)
     raise RuntimeError("A API OpenAI não retornou texto reconhecível.")
 
-def query_model(config: dict, user_text: str) -> str:
+def query_model(config: dict, user_text: str, *, system_prompt: str | None = None) -> str:
     # Redact common secrets from both file evidence and interactive chat.
     user_text = redact_secrets(user_text)
     provider = config["provider"]
@@ -180,7 +180,7 @@ def query_model(config: dict, user_text: str) -> str:
     if key_env and not api_key:
         raise RuntimeError(f"Credencial ausente. Defina {key_env} no ambiente; HORÚS não armazena chaves.")
 
-    system_prompt = build_system_prompt()
+    system_prompt = system_prompt or build_system_prompt()
     if provider == "ollama":
         data = http_json(endpoint + "/api/chat", {
             "model": model,
@@ -526,6 +526,34 @@ def hardware_command(as_json: bool = False) -> int:
         print(f"Erro no diagnóstico de hardware HORÚS: {exc}", file=sys.stderr)
         return 2
 
+def ask_command(text: str) -> int:
+    try:
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("A mensagem não pode estar vazia.")
+        if len(text) > 20000:
+            raise ValueError("A mensagem excede 20.000 caracteres.")
+        config = load_config()
+        answer = query_model(config, text)
+        print(answer)
+        return 0
+    except (RuntimeError, ValueError, OSError) as exc:
+        print(f"Erro HORÚS: {exc}", file=sys.stderr)
+        return 2
+
+
+def council_command(path_text: str) -> int:
+    try:
+        from horus_agents import AnalystCouncil
+        config = load_config()
+        evidence = read_evidence(path_text)
+        council = AnalystCouncil(lambda system, user: query_model(config, user, system_prompt=system))
+        result = council.analyze(evidence)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    except (RuntimeError, ValueError, OSError) as exc:
+        print(f"Erro no conselho HORÚS: {exc}", file=sys.stderr)
+        return 2
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="horus",
@@ -542,6 +570,8 @@ def main() -> int:
     cfg.add_argument("--timeout", type=int, default=90)
     analyze = sub.add_parser("analyze", help="analisar alerta/log/JSON/CSV/texto; para PCAP, exporte metadados em texto/JSON com TShark")
     analyze.add_argument("file", help="caminho do arquivo ou '-' para stdin")
+    ask = sub.add_parser("ask", help="enviar uma mensagem ao HORÚS e receber uma resposta")\n    ask.add_argument("--text", required=True, help="mensagem ou contexto da conversa (máximo 20.000 caracteres)")\n    council = sub.add_parser("council", help="executar três análises SOC independentes, somente leitura")
+    council.add_argument("file", help="caminho do arquivo ou '-' para stdin (máximo 20.000 caracteres)")
     math = sub.add_parser("math", help="cálculo simbólico seguro com SymPy")
     math.add_argument("operation", choices=["simplify", "factor", "diff", "integrate", "solve"])
     math.add_argument("expression", help="expressão matemática; use x, y ou z")
@@ -582,6 +612,8 @@ def main() -> int:
         except (RuntimeError, ValueError, SyntaxError, TypeError) as exc:
             print(f"Erro matemático: {exc}", file=sys.stderr)
             return 2
+    if args.command == "council":
+        return council_command(args.file)
     if args.command == "analyze":
         try:
             config = load_config()
