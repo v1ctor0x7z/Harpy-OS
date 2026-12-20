@@ -112,3 +112,20 @@ Partial failures are reported explicitly. The council does not claim a verified
 consensus, has no tools or execution path, and currently accepts up to 20,000
 characters per case. Three roles may mean three model requests; cloud mode
 therefore requires the existing explicit opt-in and may incur provider costs.
+
+
+## Desktop conversational client
+
+The HARPY HDE includes a standalone Qt 6 / QML HORÚS chat window. It provides
+a normal conversational interface with a message history, multiline composer,
+send action, busy state, and visible request errors. The desktop bridge starts
+only the fixed `/usr/bin/horus` executable and passes conversation text over
+stdin (not process arguments). The CLI accepts a bounded one-shot prompt and
+uses the configured provider, existing local-first default, cloud opt-in, and
+secret redaction path. The desktop client does not expose shell or arbitrary
+tool execution. Conversation context is held in the current UI session and is
+not automatically persisted to long-term memory.
+
+This is the first native chat client foundation; graphical runtime behavior,
+accessibility, streaming responses, conversation persistence, and live model
+integration still require validation in a disposable environment.
