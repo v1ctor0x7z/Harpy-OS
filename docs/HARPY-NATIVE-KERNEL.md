@@ -31,7 +31,7 @@ A from-scratch microkernel or alternative kernel architecture can be a separate 
 5. Keep the previous known-good kernel and a recovery boot entry after every update.
 6. Add architectures only after amd64 build, VM, hardware, and security gates pass.
 
-As of this design snapshot, kernel.org lists 6.18 as an LTS line with projected maintenance through December 2028. It is a candidate for evaluation, not an automatic choice: the exact Debian base, compiler, firmware, driver coverage, and maintenance horizon must be compared before freezing the native baseline. See https://www.kernel.org/releases.html.
+As of the Phase 2 baseline decision, HARPY has frozen upstream Linux 6.18.69 at stable commit `359caa91964a05083003897172d71d822cf93e98` as its authenticated engineering source. Its detached signature and SHA-256 were verified in GitHub Actions. Debian Trixie 6.12.122 remains the fallback. This is a build baseline, not a production adoption decision; config migration, driver coverage, immutable toolchain image, and runtime tests remain mandatory. See [the baseline record](../kernel/baseline/BASELINE-DECISION.md).
 
 ## 3. PQC threat model and algorithm placement
 

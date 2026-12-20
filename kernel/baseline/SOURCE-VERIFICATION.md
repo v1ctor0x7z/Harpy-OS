@@ -3,7 +3,7 @@
 **Candidate frozen for engineering:** Linux 6.18.69  
 **Release date:** 2026-12-19  
 **Stable-tree commit:** `359caa91964a05083003897172d71d822cf93e98`  
-**Verification result:** <span>PASS — GitHub Actions run 50570610047</span>
+**Verification result:** PASS — GitHub Actions run 50570610047
 
 ## Verified source identity
 
