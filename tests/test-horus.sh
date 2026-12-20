@@ -5,6 +5,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-memory.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-policy.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-agents.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-hive.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-telemetry.py"
 PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test-horus-hardware.py"
 for file in \
@@ -16,12 +17,15 @@ for file in \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_memory.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_policy.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_agents.py" \
+  "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_hive.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_telemetry.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_hardware.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/SOC_PLAYBOOKS.md" \
   "$ROOT/horus/SOC_PLAYBOOKS.md" \
   "$ROOT/horus/horus_policy.py" \
   "$ROOT/horus/horus_agents.py" \
+  "$ROOT/horus/horus_hive.py" \
+  "$ROOT/docs/HORUS-HIVE.md" \
   "$ROOT/docs/HORUS-AGENTS.md" \
   "$ROOT/docs/HORUS-POLICY.md" \
   "$ROOT/docs/HORUS-AI.md" \
