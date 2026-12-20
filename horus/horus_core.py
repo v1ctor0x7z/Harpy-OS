@@ -544,7 +544,7 @@ def ask_command(text: str) -> int:
             request = AgentRequest(objective=text, evidence=text)
             reviewer = AnalystCouncil(model_call)
             result = AgentRuntime(registry).execute(
-                request, plan, consensus_handler=reviewer.synthesize
+                request, plan, consensus_handler=lambda analyses: reviewer.synthesize_traceable(analyses, request.evidence)
             )
             lines = ["HORÚS — análise coletiva HIVE (paralelo + síntese crítica)"]
             for item in result["results"]:
@@ -622,7 +622,7 @@ def hive_run_command(objective: str, evidence_path: str, *,
         )
         reviewer = AnalystCouncil(model_call)
         result = AgentRuntime(registry).execute(
-            request, plan, consensus_handler=reviewer.synthesize
+            request, plan, consensus_handler=lambda analyses: reviewer.synthesize_traceable(analyses, request.evidence)
         )
         print(json.dumps({"plan": plan, "execution": result},
                          ensure_ascii=False, indent=2))
