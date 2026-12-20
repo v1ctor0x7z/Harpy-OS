@@ -41,6 +41,12 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - Branded launcher, LightDM live session, PolicyKit agent, and temporary XFCE graphical host.
 - Final installation confirmation; no custom background disk wipe or automatic physical-disk selection.
 
+## WINBRIDGE initial source features
+- Wine-first compatibility foundation with runtime discovery, PE candidate inspection, SHA-256 metadata, and per-application Wine prefixes.
+- Explicit user confirmation before execution; prefix separation is not represented as a security sandbox.
+- QEMU/KVM is the planned optional full-Windows guest path; VM provisioning and HDE integration remain under development.
+- See [docs/WINBRIDGE.md](docs/WINBRIDGE.md) for commands, boundaries, and current limitations.
+
 ## HORÚS AI initial source features
 - SOC-focused evidence triage with severity/confidence rationale, event timelines, false-positive checks, and conservative ATT&CK mapping.
 - Local-first model adapter architecture for Ollama and optional OpenAI, Anthropic, and Gemini APIs.
