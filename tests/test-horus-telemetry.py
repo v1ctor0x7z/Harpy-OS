@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-import importlib.util,json,unittest
+import importlib.util,json,sys,unittest
 from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
 from unittest.mock import patch
 MODULE=Path(__file__).resolve().parents[1]/"horus"/"horus_telemetry.py"
 spec=importlib.util.spec_from_file_location("horus_telemetry",MODULE); telemetry=importlib.util.module_from_spec(spec); spec.loader.exec_module(telemetry)
