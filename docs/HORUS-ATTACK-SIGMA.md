@@ -20,3 +20,14 @@ result = match_sigma_events(events, [preparsed_rule])
 
 ## Status
 Código e testes-fonte adicionados; validação CI deve concluir antes de declarar a fase aprovada. Catálogo ATT&CK completo/versionado e ingestão de arquivos YAML Sigma são trabalho futuro.
+
+## Integração com telemetria e incidentes
+
+A coleta local aplica `annotate_correlations` aos resultados determinísticos antes de
+chamar `build_incidents`. Assim, os findings e incidentes derivados carregam
+`attack_mapping` com o estado `candidate` ou `unmapped`, sem elevar o nível
+de severidade nem autorizar ações. A cópia instalada de telemetria e o módulo
+empacotado são sincronizados com os fontes em `horus/`.
+
+A anotação é metadado explicativo. Ela não altera os eventos originais, não
+cria evidências adicionais e não deve ser tratada como confirmação de técnica.
