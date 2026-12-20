@@ -281,5 +281,29 @@ class HorusTests(unittest.TestCase):
                 with patch("builtins.print"), patch("sys.stderr.write"):
                     self.assertEqual(horus.main(), 2)
 
+    def test_incidents_overview_cli_combines_stored_counts_and_recurrence(self):
+        import horus_incidents as incident_module
+        listed = {"incidents": [
+            {"status": "investigating", "severity": "high"},
+            {"status": "new", "severity": "medium"},
+        ]}
+        recurring = {"finding_count": 1, "findings": [{"rule_id": "HORUS-AUTH-001"}],
+                     "human_review_required": True, "execution_authorized": False}
+        with patch.object(incident_module, "IncidentStore") as store_class:
+            store_class.return_value.list_incidents.return_value = listed
+            store_class.return_value.recurrence.return_value = recurring
+            with patch.object(sys, "argv", ["horus", "incidents", "overview"]):
+                with patch("builtins.print") as output:
+                    self.assertEqual(horus.main(), 0)
+        store_class.return_value.list_incidents.assert_called_once_with(limit=100)
+        store_class.return_value.recurrence.assert_called_once_with(limit=50)
+        rendered = json.loads(output.call_args.args[0])
+        self.assertEqual(rendered["overview"]["status_counts"],
+                         {"investigating": 1, "new": 1})
+        self.assertEqual(rendered["overview"]["severity_counts"],
+                         {"high": 1, "medium": 1})
+        self.assertEqual(rendered["recurrence"], recurring)
+        self.assertFalse(rendered["execution_authorized"])
+
 if __name__ == "__main__":
     unittest.main()
