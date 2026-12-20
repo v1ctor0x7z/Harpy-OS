@@ -89,3 +89,13 @@ The four tiers are working, episodic, semantic, and procedural. The current
 milestone provides explicit local storage and retrieval; it does not silently
 learn from chats or automatically promote memories. Storage is owner-only,
 bounded, best-effort redacted, and never uploaded by the memory module.
+
+
+## Hardware-aware local model sizing
+
+Run `horus hardware` to inspect CPU, RAM, GPU/VRAM, root disk capacity,
+local Ollama availability, and a conservative model-size profile. Use
+`horus hardware --json` for automation. This is a read-only local diagnostic:
+it does not install runtimes, download models, change provider settings, or
+send hardware inventory to cloud services. Recommendations are estimates and
+must be checked against free VRAM, quantization, context size, and active apps.
