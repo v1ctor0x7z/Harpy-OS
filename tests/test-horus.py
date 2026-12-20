@@ -44,6 +44,11 @@ class HorusTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             horus.provider_endpoint(config)
 
+    def test_ollama_must_bind_to_loopback(self):
+        config = {"provider": "ollama", "base_url": "https://remote.example"}
+        with self.assertRaises(RuntimeError):
+            horus.provider_endpoint(config)
+
     @unittest.skipUnless(importlib.util.find_spec("sympy"), "SymPy is installed in Debian CI")
     def test_safe_math_simplify(self):
         import sympy

@@ -120,6 +120,8 @@ def provider_endpoint(config: dict) -> str:
         raise RuntimeError("Provedor não configurado. Use 'horus configure --help'.")
     endpoint = str(config.get("base_url") or PROVIDERS[provider]["base_url"]).rstrip("/")
     parsed = urllib.parse.urlparse(endpoint)
+    if provider == "ollama" and parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise RuntimeError("Ollama remoto não é permitido nesta versão; use somente loopback para manter a inferência local.")
     if parsed.scheme != "https" and not (provider == "ollama" and parsed.hostname in {"127.0.0.1", "localhost", "::1"}):
         raise RuntimeError("O endpoint precisa usar HTTPS; HTTP só é permitido para Ollama local.")
     return endpoint
@@ -393,8 +395,8 @@ def status() -> int:
     print(f"Modelo: {config.get('model') or '(não configurado)'}")
     print(f"Online habilitado: {'sim, com opt-in salvo' if config.get('allow_cloud') else 'não'}")
     if provider == "ollama":
-        endpoint = str(config.get("base_url") or PROVIDERS["ollama"]["base_url"]).rstrip("/")
         try:
+            endpoint = provider_endpoint(config)
             with urllib.request.urlopen(endpoint + "/api/tags", timeout=3) as response:
                 data = json.loads(response.read(500_000).decode("utf-8"))
             models = [item.get("name", "") for item in data.get("models", [])]
