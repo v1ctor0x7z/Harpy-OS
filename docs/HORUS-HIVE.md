@@ -469,3 +469,24 @@ This finding describes an authentication campaign observed across hosts. It
 does not claim lateral movement, host compromise, attribution, or causality.
 No host discovery, remote collection, network action, containment, or execution
 authority is added. The result remains human-review-only.
+
+
+# Phase 12 — offline threat intelligence and exact IOC matching
+
+HORÚS now provides a bounded offline IOC engine. Operators can supply a JSON
+feed containing IPv4/IPv6 addresses, domains, and SHA-256 hashes. The loader
+normalizes values, validates confidence and timezone-aware validity timestamps,
+discards expired indicators, deduplicates exact type/value pairs, and enforces
+feed-size and indicator-count limits.
+
+Matching is deliberately limited to exact values in structured Suricata fields:
+source/destination IP, DNS response name, HTTP hostname, TLS SNI, and fileinfo
+SHA-256. Findings retain the feed source/reference and event evidence reference.
+Only the first bounded telemetry window is inspected.
+
+The engine performs no network retrieval, DNS resolution, reputation lookup,
+blocking, containment, shell execution, or automatic remediation. A match is
+an investigative lead, not proof of malicious activity or compromise. Feed
+authenticity, freshness, licensing, and source trust remain operator
+responsibilities. ATT&CK technique attribution and Sigma rule execution are
+not claimed by this phase.
