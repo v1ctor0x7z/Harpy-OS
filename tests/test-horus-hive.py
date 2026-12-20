@@ -269,6 +269,45 @@ class HivePhaseTwoTests(unittest.TestCase):
         self.assertEqual(result["message_count"], 1)
         self.assertTrue(result["messages"][0]["content"])
 
+    def test_consensus_handler_receives_completed_soc_analyses(self):
+        registry = AgentRegistry()
+        for agent_id in ("soc_triage", "soc_evidence"):
+            registry.register(
+                AgentSpec(agent_id, agent_id, "test", (), (),
+                          status="implemented", enabled=True),
+                lambda request, name=agent_id: {"agent": name, "analysis": "finding"},
+            )
+        received = []
+        def synthesize(analyses):
+            received.extend(analyses)
+            return {"execution_authorized": False, "status": "review_required"}
+        plan = {"protocol_version": "1.0", "selected_agents": [
+            {"agent_id": "soc_triage"}, {"agent_id": "soc_evidence"}]}
+        result = AgentRuntime(registry).execute(
+            AgentRequest("security incident"), plan, consensus_handler=synthesize
+        )
+        self.assertEqual(len(received), 2)
+        self.assertEqual(result["consensus"]["status"], "review_required")
+        self.assertIsNone(result["consensus_error"])
+
+    def test_consensus_failure_does_not_erase_specialist_results(self):
+        registry = AgentRegistry()
+        for agent_id in ("soc_triage", "soc_evidence"):
+            registry.register(
+                AgentSpec(agent_id, agent_id, "test", (), (),
+                          status="implemented", enabled=True),
+                lambda request: {"analysis": "finding"},
+            )
+        plan = {"protocol_version": "1.0", "selected_agents": [
+            {"agent_id": "soc_triage"}, {"agent_id": "soc_evidence"}]}
+        result = AgentRuntime(registry).execute(
+            AgentRequest("security incident"), plan,
+            consensus_handler=lambda _: (_ for _ in ()).throw(RuntimeError("review unavailable")),
+        )
+        self.assertEqual(len(result["completed_agents"]), 2)
+        self.assertIsNone(result["consensus"])
+        self.assertIn("review unavailable", result["consensus_error"])
+
     def test_runtime_rejects_disabled_agents(self):
         registry = AgentRegistry([
             AgentSpec("planned_agent", "Planned", "test", (), (),
