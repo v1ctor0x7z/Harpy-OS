@@ -533,10 +533,35 @@ def ask_command(text: str) -> int:
         if len(text) > 20000:
             raise ValueError("A mensagem excede 20.000 caracteres.")
         config = load_config()
+
+        # The existing desktop and CLI chat both enter here. Defensive SOC
+        # requests are transparently routed through the HIVE specialists;
+        # general conversation keeps the normal single-model path.
+        from horus_hive import AgentRequest, AgentRuntime, HivePlanner, default_registry
+        model_call = lambda system, user: query_model(
+            config, user, system_prompt=system
+        )
+        registry = default_registry(model_call)
+        plan = HivePlanner(registry).plan(text)
+        if plan["request_class"] == "defensive_soc":
+            request = AgentRequest(objective=text, evidence=text)
+            result = AgentRuntime(registry).execute(request, plan)
+            lines = ["HORÚS — análise coletiva HIVE (execução sequencial)"]
+            for item in result["results"]:
+                if item["status"] == "completed":
+                    analysis = item["output"].get("analysis", "")
+                    lines.extend(["", "## " + item["agent_id"], str(analysis)])
+                else:
+                    lines.extend(["", "## " + item["agent_id"],
+                                  "Análise indisponível: " + str(item["error"])])
+            lines.extend(["", "As perspectivas são análises independentes, não um consenso verificado."])
+            print("\\n".join(lines))
+            return 0 if result["completed_agents"] else 2
+
         answer = query_model(config, text)
         print(answer)
         return 0
-    except (RuntimeError, ValueError, OSError) as exc:
+    except (RuntimeError, ValueError, OSError, ImportError, TypeError) as exc:
         print(f"Erro HORÚS: {exc}", file=sys.stderr)
         return 2
 
