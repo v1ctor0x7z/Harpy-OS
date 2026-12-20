@@ -27,5 +27,11 @@ fi
 if [ -f /usr/lib/harpy/harpy-core-health.sh ]; then
     chmod 0755 /usr/lib/harpy/harpy-core-health.sh
 fi
+if [ -f /usr/bin/antspy ]; then
+    chmod 0755 /usr/bin/antspy
+fi
+if [ -f /usr/lib/harpy/antspy/antspy_core.py ]; then
+    chmod 0755 /usr/lib/harpy/antspy/antspy_core.py
+fi
 
 echo "HARPY CORE post-package configuration completed."
