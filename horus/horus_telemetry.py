@@ -2,7 +2,7 @@
 """Bounded read-only local SOC telemetry collection for HORUS AI."""
 from __future__ import annotations
 import json, os, re, shutil, subprocess
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 MAX_EVENTS=500
 MAX_LINE_BYTES=32768
@@ -107,7 +107,7 @@ def correlate_auth_failures(events, *, window_seconds=600, threshold=5):
         best = []
         left = 0
         for right, (end, _) in enumerate(records):
-            while records[left][0] < end.timestamp() * 0 + end - __import__("datetime").timedelta(seconds=window_seconds):
+            while records[left][0] < end - timedelta(seconds=window_seconds):
                 left += 1
             current = records[left:right + 1]
             if len(current) > len(best):
