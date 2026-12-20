@@ -49,7 +49,7 @@ ativação automática de feeds ou execução de conteúdo YAML.
 ## Proveniência do mapeamento ATT&CK
 
 O candidato T1110 é referenciado ao catálogo Enterprise do MITRE ATT&CK,
-versão 2.8, com última modificação indicada em 2026-11-03. Cada anotação
+catálogo Enterprise v20.1; o objeto da técnica T1110 está na versão 2.8 e foi modificado em 03/11/2026. Cada anotação
 preserva a URL oficial e esses metadados para auditoria. A versão identifica
 a referência do catálogo, não uma confirmação da técnica no ambiente:
 os mapeamentos continuam com estado `candidate` e revisão humana obrigatória.
