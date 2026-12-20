@@ -37,7 +37,7 @@ The CI HDE source test and the full Debian Qt compile are the acceptance checks 
 
 ### Documentation consistency — corrected
 
-`docs/STATUS.md` contained a HORÚS HIVE phase-4 heading and checklist collapsed into one line with literal `\\n` text. The section was restored to normal Markdown lines.
+`docs/STATUS.md` contained a HORÚS HIVE phase-4 heading and checklist collapsed into one line with literal escaped-newline text. The section was restored to normal Markdown lines. `docs/ROADMAP.md` also had two checklist items collapsed into one line; those were separated.
 
 ## Build and validation architecture
 
@@ -46,7 +46,7 @@ The repository has two distinct validation paths:
 1. **Source/configuration CI** — shell syntax, CORE, INSTALLER, HDE, Security Arsenal and HORÚS tests; Debian Trixie package/dependency checks; nftables parser; Qt/CMake build and offscreen QML smoke test; and `lb config --validate` plus staging checks.
 2. **Experimental ISO build workflow** — a separate privileged Debian Trixie container workflow. It is configured for pushes to `main` affecting build inputs or manual dispatch. Feature-branch pushes do not automatically run this ISO build workflow.
 
-The source/configuration pipeline does **not** run the full `lb build` and does not prove that the ISO boots or installs. The ISO workflow must be run separately after the source checks are green.
+The source/configuration pipeline now also runs the ISO build-path and documentation regression tests. It does **not** run the full `lb build` and does not prove that the ISO boots or installs. The ISO workflow must be run separately after the source checks are green.
 
 ## Security and operational boundaries
 
@@ -79,7 +79,8 @@ The source/configuration pipeline does **not** run the full `lb build` and does 
 - [x] Main branch left untouched.
 - [x] Remaining malformed HDE source line break corrected.
 - [x] Regression test added for malformed escaped-newline source.
-- [x] Malformed Markdown line in project status corrected.
+- [x] Malformed Markdown lines in project status and roadmap corrected.
+- [x] ISO build-path and documentation regression tests added to source CI.
 - [ ] Exact post-fix CI run completes successfully.
 - [ ] Owner enables branch protection for `main`.
 

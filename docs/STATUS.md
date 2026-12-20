@@ -115,7 +115,7 @@
 
 ## Not yet implemented
 - [ ] HARPY Package Manager (HPM) and signed repository.
-- [ ] Security Arsenal integration.
+- [ ] Security Arsenal runtime validation and broader SIEM/EDR integration.
 - [x] HORÚS AI initial orchestration and read-only SOC triage source.
 - [ ] HORÚS AI runtime/model provisioning and retrieval connectors.
 - [ ] ANTSPY endpoint components.
@@ -129,7 +129,7 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. These do not prove a bootable ISO or a working graphical Wayland session. No full ISO build, successful disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
+At commit acf1f532d639da52eea03e0967723ee775038f68, shell syntax and repository-level CORE, INSTALLER, HDE, SECURITY ARSENAL, and HORÚS source tests passed in GitHub Actions. The Debian Trixie integration step was still running at the time of this update. Do not treat package/dependency resolution, nftables parsing, Qt compilation, offscreen QML smoke testing, or live-build configuration validation as complete until that job concludes. No full ISO build, successful disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed.
 
-Latest combined validation: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50554288262
+Latest source validation run: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50640567460
 See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.

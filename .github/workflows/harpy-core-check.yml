@@ -17,6 +17,9 @@ jobs:
       - name: Validate shell syntax
         run: bash tests/test-shell-scripts.sh
 
+      - name: Run ISO build-path and documentation regression tests
+        run: bash tests/test-harpy-build.sh
+
       - name: Run HARPY CORE static tests
         run: bash tests/test-harpy-core.sh
 

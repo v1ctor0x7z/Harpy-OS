@@ -28,4 +28,11 @@ grep -q 'horus/horus_core.py' "$ROOT/scripts/configure-live-build.sh"
 grep -q 'horus/SOC_PLAYBOOKS.md' "$ROOT/scripts/configure-live-build.sh"
 grep -q 'harpy-horus.list.chroot' "$ROOT/config/package-lists/harpy-horus.list.chroot"
 
+# Documentation must not contain literal escaped newlines that collapse checklist items.
+if grep -Fq '\n- [x]' "$ROOT/docs/ROADMAP.md" "$ROOT/docs/STATUS.md" || \
+   grep -Fq '\n- [ ]' "$ROOT/docs/ROADMAP.md" "$ROOT/docs/STATUS.md"; then
+    echo "Malformed escaped newline found in project status documentation." >&2
+    exit 1
+fi
+
 echo "HARPY ISO build-path checks passed."
