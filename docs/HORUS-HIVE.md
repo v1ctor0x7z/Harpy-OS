@@ -53,3 +53,70 @@ modules, and explicitly states that execution did not start.
 Phase 2 will define the stable agent protocol and connect existing specialist
 implementations to the registry. Parallel execution, shared memory, inter-agent
 messaging, consensus, and dynamic team formation are not part of this phase.
+
+
+# Phase 2 — stable protocol and existing specialist integration
+
+## Protocol v1.0
+
+Every specialist receives an immutable `AgentRequest` envelope containing:
+- request ID and protocol version;
+- bounded operator objective;
+- bounded evidence text;
+- explicit opt-in flags for local telemetry and hardware collection.
+
+Every specialist returns an `AgentResult` envelope with agent ID, request ID,
+status, structured output, optional bounded error text, protocol version, and
+an explicit `execution_authorized=false` invariant. A handler must be
+registered before an implemented agent can be enabled.
+
+## Connected implementations
+
+The HIVE registry now binds:
+- SOC triage, evidence review, and defensive response perspectives to the
+  existing `AnalystCouncil` role prompts through individual role adapters;
+- local telemetry to the existing bounded read-only journald/auth/Suricata
+  collector, only when the operator explicitly opts in;
+- hardware profile to the existing read-only hardware inventory, only when
+  the operator explicitly opts in.
+
+Future modules remain catalog-only and cannot be selected or executed.
+
+## CLI
+
+Inspect a plan without executing:
+```bash
+horus hive plan --text "investigue este alerta de segurança"
+horus hive plan --text "analise a infraestrutura" --telemetry --hardware
+```
+
+Run the existing SOC specialist roles sequentially against a bounded evidence
+file:
+```bash
+horus hive run --text "investigue o alerta" --evidence /caminho/alerta.json
+```
+
+Optional local collectors require explicit flags:
+```bash
+horus hive run --text "investigue o alerta" --evidence alerta.json --telemetry --hardware
+```
+
+The current model provider and existing cloud-consent policy are reused.
+Three SOC perspectives may result in three model requests. Cloud mode therefore
+continues to require explicit opt-in and may incur provider costs.
+
+## Phase 2 execution boundary
+
+The runtime executes selected handlers sequentially and isolates individual
+agent failures. This phase does not implement parallel scheduling, agent-to-agent
+messaging, shared writable memory, consensus, dynamic team formation, arbitrary
+tools, shell access, or system-changing actions. Telemetry and hardware
+collection are read-only and opt-in. Evidence is untrusted input and must not
+be treated as instructions. No agent can authorize a consequential operation.
+
+## Validation boundary
+
+Unit tests cover protocol validation, handler registration, role adapters,
+sequential dispatch order, failure isolation, optional collector routing,
+disabled-agent rejection, and execution-authority invariants. CI results must
+be checked for the exact phase 2 commit before calling the phase validated.
