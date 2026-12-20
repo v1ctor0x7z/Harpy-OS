@@ -109,7 +109,7 @@ class HivePhaseTwoTests(unittest.TestCase):
         result = AgentRuntime(registry).execute(AgentRequest("test"), plan)
         self.assertCountEqual(order, ["first_agent", "second_agent"])
         self.assertEqual(result["completed_agents"], ["first_agent", "second_agent"])
-        self.assertEqual(result["schedule"], "sequential_collaborative")
+        self.assertEqual(result["schedule"], "parallel_dependency_waves")
         self.assertFalse(result["execution_authorized"])
 
     def test_runtime_runs_independent_agents_concurrently(self):
