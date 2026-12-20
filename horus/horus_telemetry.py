@@ -474,6 +474,13 @@ def collect_local_telemetry(*,source="all",limit=200,threat_intel_feed=None,sigm
         store=IncidentStore()
         persistence=store.ingest(incidents["incidents"])
         persistence["enabled"]=True
+        try:
+            persistence["recurrence"] = store.recurrence()
+        except (OSError, sqlite3.Error, ValueError) as exc:
+            persistence["recurrence"] = {"enabled":False,"reason":str(exc)[:240],
+                "human_review_required":True,"execution_authorized":False}
     except (OSError, sqlite3.Error) as exc:
-        persistence={"enabled":False,"reason":str(exc)[:240]}
+        persistence={"enabled":False,"reason":str(exc)[:240],
+            "recurrence":{"enabled":False,"reason":"incident store unavailable",
+                "human_review_required":True,"execution_authorized":False}}
     return {"collector":"horus_local_read_only","collected_at":datetime.now(timezone.utc).isoformat(),"sources_requested":list(selected),"event_count":len(events),"events":events,"correlations":correlations,"incidents":incidents,"incident_persistence":persistence,"source_warnings":warnings,"execution_authorized":False,"limitations":["Coleta local somente leitura; fontes ausentes/permissões negadas são reportadas.","Não substitui SIEM, EDR, retenção centralizada ou monitoramento contínuo.","Horários auth.log/secure permanecem no texto bruto.","Redação de segredos é best-effort e exige revisão antes de compartilhamento."]}
