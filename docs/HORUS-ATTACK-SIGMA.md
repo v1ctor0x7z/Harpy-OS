@@ -45,3 +45,11 @@ simples observados (falha/sucesso). Regras inválidas geram aviso de origem
 `sigma` sem interromper a coleta. Os findings permanecem informativos,
 exigem revisão humana e nunca autorizam execução. Não há download remoto,
 ativação automática de feeds ou execução de conteúdo YAML.
+
+## Proveniência do mapeamento ATT&CK
+
+O candidato T1110 é referenciado ao catálogo Enterprise do MITRE ATT&CK,
+versão 2.8, com última modificação indicada em 2026-11-03. Cada anotação
+preserva a URL oficial e esses metadados para auditoria. A versão identifica
+a referência do catálogo, não uma confirmação da técnica no ambiente:
+os mapeamentos continuam com estado `candidate` e revisão humana obrigatória.
