@@ -278,4 +278,35 @@ detection:
    self.assertEqual(result["event_count"],0)
    self.assertEqual(result["source_warnings"][0]["source"],"sigma")
 
+
+ def test_cross_source_threat_hunt_flows_into_review_only_incident(self):
+  import json
+  import horus.horus_incidents as incident_module
+  events=[
+   {"source":"auth","timestamp":f"2026-12-20T12:0{i}:00Z","timestamp_observed":True,
+    "message":"Failed password for admin from 198.51.100.91 port 22"}
+   for i in range(3)
+  ]
+  events.append({"source":"auth","timestamp":"2026-12-20T12:03:00Z","timestamp_observed":True,
+   "message":"Accepted publickey for admin from 198.51.100.91 port 22"})
+  events.append({"source":"suricata","timestamp":"2026-12-20T12:04:00Z","timestamp_observed":True,
+   "message":json.dumps({"event_type":"alert","src_ip":"198.51.100.91",
+    "alert":{"signature":"ET POLICY test alert"}})})
+  with patch.object(telemetry,"_journal",return_value=([],None)), patch.object(telemetry,"_auth",return_value=(events[:4],None)), patch.object(telemetry,"_suricata",return_value=([events[4]],None)), patch.object(incident_module,"IncidentStore") as store_class:
+   store_class.return_value.ingest.return_value={"ingested":1,"execution_authorized":False}
+   result=telemetry.collect_local_telemetry(source="all",limit=20)
+  hunt=result["correlations"]["threat_hunt_cross_source"]
+  self.assertEqual(hunt["finding_count"],1)
+  finding=hunt["findings"][0]
+  self.assertEqual(finding["rule_id"],"HORUS-HUNT-XCORR-001")
+  self.assertEqual(finding["evidence_refs"],["E0001","E0002","E0003","E0004","E0005"])
+  self.assertTrue(finding["human_review_required"])
+  self.assertFalse(finding["execution_authorized"])
+  self.assertEqual(result["incidents"]["incident_count"],1)
+  incident=result["incidents"]["incidents"][0]
+  self.assertIn("HORUS-HUNT-XCORR-001",incident["rule_ids"])
+  self.assertTrue(incident["human_review_required"])
+  self.assertFalse(incident["execution_authorized"])
+  self.assertFalse(result["execution_authorized"])
+
 if __name__=="__main__": unittest.main()
