@@ -47,7 +47,7 @@
 - [x] Evidence size cap and best-effort redaction for common secret patterns.
 - [x] SymPy deterministic math interface behind a restricted AST parser; arbitrary Python execution is not permitted.
 - [x] Read-only analysis interface: no shell execution or autonomous response actions.\n- [x] Opt-in four-tier local memory substrate (working, episodic, semantic, procedural), JSONL storage, redaction, bounded files, and audit events.\n- [x] HORÚS CLI memory management commands; memory disabled by default and stored locally only.
-- [ ] Debian Trixie package/dependency validation, build staging, and unit CI pass (memory tests added; CI execution pending).
+- [ ] Debian Trixie package/dependency validation, build staging, and unit CI pass (hardware and memory tests added; CI execution pending).
 - [ ] Runtime integration with a local model runtime and verified model weights.
 - [ ] Cloud provider credentials/configuration and privacy review.
 - [ ] MITRE ATT&CK/Sigma retrieval index and SIEM event-source connectors.
