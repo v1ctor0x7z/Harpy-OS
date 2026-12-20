@@ -365,7 +365,8 @@ def correlate_multi_host_auth(events, *, window_seconds=1800, host_threshold=2, 
                             "Somente eventos auth com timestamp observado e fuso explícito são usados."]}
 
 
-def collect_local_telemetry(*,source="all",limit=200):
+def collect_local_telemetry(*,source="all",limit=200,threat_intel_feed=None):
+    """Collect local telemetry with an optional operator-supplied IOC feed."""
     if source not in {"all","journal","auth","suricata"}: raise ValueError("Fonte inválida.")
     if not isinstance(limit,int) or isinstance(limit,bool) or not 1<=limit<=MAX_EVENTS: raise ValueError(f"limit deve ficar entre 1 e {MAX_EVENTS}.")
     selected=("journal","auth","suricata") if source=="all" else (source,)
@@ -375,6 +376,19 @@ def collect_local_telemetry(*,source="all",limit=200):
         if error: warnings.append({"source":name,"error":error})
     events=events[-MAX_EVENTS:]
     correlations={"authentication":correlate_auth_failures(events),"cross_source":correlate_auth_suricata(events),"multi_host_auth":correlate_multi_host_auth(events)}
+    if threat_intel_feed is not None:
+        try:
+            from horus_threat_intel import load_feed, match_events, MAX_FEED_BYTES
+        except ModuleNotFoundError:
+            from horus.horus_threat_intel import load_feed, match_events, MAX_FEED_BYTES
+        try:
+            feed_path = Path(threat_intel_feed)
+            if not feed_path.is_file() or feed_path.stat().st_size > MAX_FEED_BYTES:
+                raise ValueError("Feed IOC ausente ou acima do limite de tamanho.")
+            intelligence = load_feed(feed_path.read_bytes())
+            correlations["threat_intel"] = match_events(events, intelligence)
+        except (OSError, ValueError) as exc:
+            warnings.append({"source":"threat_intel","error":str(exc)[:240]})
     try:
         from horus_incidents import build_incidents, IncidentStore
     except ModuleNotFoundError:
