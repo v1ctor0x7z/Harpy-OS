@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -35,8 +36,7 @@ class IncidentAggregationTests(unittest.TestCase):
             {"rule_id": "B", "severity": "high", "source_ip": "198.51.100.1", "evidence_refs": ["E2"]},
             {"rule_id": "C", "severity": "low", "source_ip": "198.51.100.2", "evidence_refs": ["E1"]},
         ]
-        result = incidents.build_incidents({"x": {"findings": findings}})
-        self.assertEqual(result["incident_count"], 3)
+        self.assertEqual(incidents.build_incidents({"x": {"findings": findings}})["incident_count"], 3)
 
     def test_incident_id_is_stable_and_order_independent(self):
         a = {"findings": [{"rule_id": "A", "severity": "high", "source_ip": "203.0.113.1",
@@ -52,6 +52,48 @@ class IncidentAggregationTests(unittest.TestCase):
         result = incidents.build_incidents({"empty": {"findings": []}})
         self.assertEqual(result["incident_count"], 0)
         self.assertFalse(result["execution_authorized"])
+
+
+class IncidentStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = incidents.IncidentStore(Path(self.tmp.name) / "incidents.db")
+        self.item = {"incident_id": "HINC-ABC123", "status": "new", "severity": "high",
+                     "source_ip": "198.51.100.9", "title": "Teste", "evidence_refs": ["E1"],
+                     "execution_authorized": False}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_ingest_persists_and_deduplicates_same_id(self):
+        self.assertEqual(self.store.ingest([self.item])["ingested"], 1)
+        self.store.ingest([dict(self.item, severity="critical")])
+        listed = self.store.list_incidents()["incidents"]
+        self.assertEqual(len(listed), 1)
+        self.assertEqual(listed[0]["severity"], "critical")
+        self.assertEqual(listed[0]["status"], "new")
+        self.assertEqual(len(self.store.history("HINC-ABC123")["history"]), 1)
+
+    def test_status_transition_is_validated_and_audited(self):
+        self.store.ingest([self.item])
+        result = self.store.transition("HINC-ABC123", "acknowledged", actor="analyst", note="Reviewed")
+        self.assertEqual(result["status"], "acknowledged")
+        self.store.transition("HINC-ABC123", "investigating", actor="analyst")
+        self.assertEqual(len(self.store.history("HINC-ABC123")["history"]), 3)
+        with self.assertRaises(ValueError):
+            self.store.transition("HINC-ABC123", "new", actor="analyst")
+
+    def test_unknown_incident_and_invalid_status_are_rejected(self):
+        with self.assertRaises(KeyError):
+            self.store.transition("HINC-MISSING", "closed", actor="analyst")
+        with self.assertRaises(ValueError):
+            self.store.list_incidents(status="deleted")
+
+    def test_ingest_does_not_overwrite_operator_status(self):
+        self.store.ingest([self.item])
+        self.store.transition("HINC-ABC123", "acknowledged", actor="analyst")
+        self.store.ingest([self.item])
+        self.assertEqual(self.store.list_incidents()["incidents"][0]["status"], "acknowledged")
 
 
 if __name__ == "__main__":

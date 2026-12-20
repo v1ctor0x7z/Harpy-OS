@@ -1,19 +1,19 @@
-# HORÚS AI — Local SOC telemetry and incident aggregation
+# HORÚS AI — Telemetria, correlação e ciclo de vida de incidentes
 
-The local telemetry connector provides bounded, read-only collection from journald, authentication logs (`/var/log/auth.log` or `/var/log/secure`), and Suricata EVE (`/var/log/suricata/eve.json`).
+O conector local fornece coleta limitada e somente leitura de journald, logs de autenticação (`/var/log/auth.log` ou `/var/log/secure`) e Suricata EVE (`/var/log/suricata/eve.json`). Execute `horus telemetry`, `horus telemetry --source journal --limit 100` ou `horus telemetry --source suricata`.
 
-Run `horus telemetry`, `horus telemetry --source journal --limit 100`, or `horus telemetry --source suricata`.
+A coleta não aceita comandos, executáveis, hosts ou caminhos arbitrários fornecidos pelo usuário. Não invoca shell, não varre redes, não altera políticas e não executa respostas. Fontes ausentes e erros de permissão são reportados; saída é limitada e padrões comuns de segredos são redigidos de forma best-effort.
 
-The collector never accepts a command, executable path, host, or arbitrary file path from the user. It does not invoke a shell, scan networks, change policy, or execute response actions. Missing sources and permission errors are reported. Output is bounded and common secret patterns are redacted best-effort.
+## Correlação determinística
 
-## Deterministic correlation
+Cinco ou mais falhas de autenticação do mesmo IP validado em dez minutos geram um finding de severidade média; dez ou mais, alta; vinte ou mais, crítica. Uma segunda regra correlaciona pelo menos três falhas observadas com um alerta Suricata do mesmo IP em quinze minutos. São pistas investigativas, não prova de brute force, causalidade ou comprometimento.
 
-The collector attaches leads for repeated authentication failures: at least five failed logins from one validated source IP within ten minutes produces a medium-severity finding; ten or more is high, and twenty or more is critical. A second rule correlates at least three observed authentication failures with a Suricata alert sharing the source IP inside a fifteen-minute window. Findings include evidence references, rationale, severity, confidence, and false-positive checks. These are investigative leads, not proof of brute force, causality, or compromise.
+Somente timestamps ISO com fuso explícito e efetivamente observados participam da correlação temporal. Horários fallback são excluídos. Linhas syslog tradicionais sem ano/fuso permanecem como evidência, mas não entram na correlação temporal.
 
-Only explicitly observed, timezone-aware ISO timestamps are eligible for time correlation. Collector-generated fallback timestamps are excluded. Traditional syslog auth.log lines without a year and timezone remain available as evidence but are not used for time correlation. ISO-prefixed auth records can participate in cross-source correlation.
+## Agregação e persistência
 
-## Incident aggregation
+O agregador combina findings com IP de origem e pelo menos uma referência de evidência em comum, cria um ID determinístico e exige revisão humana. A persistência SQLite mantém status, severidade, snapshot do finding, primeira/última observação e histórico append-only de transições.
 
-The incident aggregator combines findings only when they share a validated source-IP field and at least one evidence reference. It produces a deterministic incident identifier, preserves the source findings and evidence references, selects the highest input severity, and requires human review. It does not infer attribution, create response authorization, persist incident state, or execute containment. Its output is a snapshot for downstream display and analyst review.
+Estados suportados: `new`, `acknowledged`, `investigating`, `resolved` e `closed`. Transições inválidas são recusadas. Novas coletas atualizam o snapshot, mas preservam o status definido pelo analista. Cada transição registra ator, nota e horário UTC. O caminho padrão é `/var/lib/harpy/horus-ai/incidents.db`; o processo precisa de permissões adequadas nesse diretório.
 
-This is a local snapshot collector, not continuous monitoring, a SIEM, EDR, or an incident-detection guarantee. Continuous monitoring, durable incident lifecycle, authenticated source connectors, normalized host identity, and a separately reviewed approval-gated response executor remain future milestones. Cloud inference remains governed by existing opt-in.
+A persistência deduplica por `incident_id` idêntico. Como as referências de eventos podem variar entre snapshots, isso ainda não equivale a correlação semântica durável entre coletas independentes. O ciclo de vida é local; não há sincronização remota nem execução de contenção. Todas as respostas continuam sem autorização automática.
