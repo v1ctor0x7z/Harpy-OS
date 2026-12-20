@@ -420,6 +420,11 @@ def collect_local_telemetry(*,source="all",limit=200,threat_intel_feed=None,sigm
     except ModuleNotFoundError:
         from horus.horus_threat_hunt import hunt_auth_failure_then_success
     correlations["threat_hunt"] = hunt_auth_failure_then_success(events)
+    try:
+        from horus_threat_hunt import correlate_auth_sequence_suricata
+    except ModuleNotFoundError:
+        from horus.horus_threat_hunt import correlate_auth_sequence_suricata
+    correlations["threat_hunt_cross_source"] = correlate_auth_sequence_suricata(events)
     if sigma_rules_file is not None:
         try:
             try:
