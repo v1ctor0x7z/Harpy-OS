@@ -40,10 +40,6 @@ normalize "$CANDIDATE" > "$TMP/candidate"
 
 comm -23 "$TMP/candidate" "$TMP/base" > "$TMP/added"
 comm -13 "$TMP/candidate" "$TMP/base" > "$TMP/removed"
-join -t '=' -j 1 "$TMP/base" "$TMP/candidate" 2>/dev/null \
-    | awk -F ' ' '$2 != $3 { print $1 "=" $2 " -> " $3 }' > "$TMP/changed"
-
-# join's default field separator is whitespace; use a deterministic keyed pass
 awk -F= '
     FNR==NR { old[$1]=$2; next }
     ($1 in old) && old[$1] != $2 { print $1 "=" old[$1] " -> " $2 }
