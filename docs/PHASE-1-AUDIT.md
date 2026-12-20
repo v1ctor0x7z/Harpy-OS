@@ -46,7 +46,7 @@ The repository has two distinct validation paths:
 1. **Source/configuration CI** — shell syntax, CORE, INSTALLER, HDE, Security Arsenal and HORÚS tests; Debian Trixie package/dependency checks; nftables parser; Qt/CMake build and offscreen QML smoke test; and `lb config --validate` plus staging checks.
 2. **Experimental ISO build workflow** — a separate privileged Debian Trixie container workflow. It is configured for pushes to `main` affecting build inputs or manual dispatch. Feature-branch pushes do not automatically run this ISO build workflow.
 
-The source/configuration pipeline now also runs the ISO build-path and documentation regression tests. It does **not** run the full `lb build` and does not prove that the ISO boots or installs. The ISO workflow must be run separately after the source checks are green.
+The source/configuration pipeline now also runs the ISO build-path and documentation regression tests. The first execution exposed an obsolete self-referential assertion for the HORÚS package-list filename; the test is corrected to validate the actual manifest and the generic package-list staging behavior. It does **not** run the full `lb build` and does not prove that the ISO boots or installs. The ISO workflow must be run separately after the source checks are green.
 
 ## Security and operational boundaries
 

@@ -26,7 +26,10 @@ grep -q 'harpy-arsenal-soc.list.chroot' "$ROOT/config/package-lists/harpy-arsena
 grep -q 'harpy-arsenal' "$ROOT/config/includes.chroot/usr/bin/harpy-arsenal"
 grep -q 'horus/horus_core.py' "$ROOT/scripts/configure-live-build.sh"
 grep -q 'horus/SOC_PLAYBOOKS.md' "$ROOT/scripts/configure-live-build.sh"
-grep -q 'harpy-horus.list.chroot' "$ROOT/config/package-lists/harpy-horus.list.chroot"
+test -s "$ROOT/config/package-lists/harpy-horus.list.chroot"
+grep -qx 'python3' "$ROOT/config/package-lists/harpy-horus.list.chroot"
+grep -qx 'python3-sympy' "$ROOT/config/package-lists/harpy-horus.list.chroot"
+grep -q 'cp -a "$SOURCE_CONFIG/package-lists/\."' "$ROOT/scripts/configure-live-build.sh"
 
 # Documentation must not contain literal escaped newlines that collapse checklist items.
 if grep -Fq '\n- [x]' "$ROOT/docs/ROADMAP.md" "$ROOT/docs/STATUS.md" || \
