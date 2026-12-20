@@ -46,11 +46,14 @@
 - [x] Defensive SOC triage prompt and local SOC knowledge pack for IDS, Windows/Linux events, cloud identity, severity, and evidence handling.
 - [x] Evidence size cap and best-effort redaction for common secret patterns.
 - [x] SymPy deterministic math interface behind a restricted AST parser; arbitrary Python execution is not permitted.
-- [x] Read-only analysis interface: no shell execution or autonomous response actions.\n- [x] Opt-in four-tier local memory substrate (working, episodic, semantic, procedural), JSONL storage, redaction, bounded files, and audit events.\n- [x] HORÚS CLI memory management commands; memory disabled by default and stored locally only.
+- [x] Read-only analysis interface: no shell execution or autonomous response actions.
+- [x] Opt-in four-tier local memory substrate (working, episodic, semantic, procedural), JSONL storage, redaction, bounded files, and audit events.
+- [x] HORÚS CLI memory management commands; memory disabled by default and stored locally only.
 - [ ] Debian Trixie package/dependency validation and complete HORÚS source CI pass for the latest council integration.
 - [ ] Runtime integration with a local model runtime and verified model weights; end-to-end desktop chat runtime validation.
 - [ ] Cloud provider credentials/configuration and privacy review.
 - [ ] MITRE ATT&CK/Sigma retrieval index and SIEM event-source connectors.
+- [x] Local read-only SOC telemetry collector source for journald, auth logs, and Suricata EVE; bounded, redacted, fixed-source, no shell execution.
 - [x] Non-executing local approval broker foundation: digest-bound proposals, explicit operator confirmation, expiry, duplicate-decision rejection, owner-only ledger, and tests.
 - [ ] Approval UI, authenticated operator identity, privileged executor (separate design/review), signed audit events, independent multi-model council, streaming chat, persistent conversation management, and SOC benchmark suite.
 
