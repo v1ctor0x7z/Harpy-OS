@@ -84,7 +84,9 @@ if [[ -f "$HARPY_INSTALLER" ]]; then
     chmod 0755 "$HARPY_INSTALLER"
 fi
 for hook in "$TARGET_HOOKS"/*.hook.chroot; do
-    [[ -f "$hook" ]] && chmod 0755 "$hook"
+    # live-build also creates symlinks to its own system hooks; never chmod
+    # those package-owned targets as the unprivileged builder.
+    [[ -f "$hook" && ! -L "$hook" ]] && chmod 0755 "$hook"
 done
 
 # Enable baseline services in the staged root filesystem. Their package unit

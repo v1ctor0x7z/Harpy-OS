@@ -47,12 +47,22 @@ jobs:
                 grub-efi-amd64-signed shim-signed \
                 dosfstools mtools gdisk parted cryptsetup
 
-              useradd --create-home --shell /bin/bash harpy-builder
+              # Match the mounted checkout owner so Actions can clean up .git
+              # after Docker exits. The builder gets the runner's UID/GID.
+              BUILD_UID="$(stat -c "%u" /workspace)"
+              BUILD_GID="$(stat -c "%g" /workspace)"
+              if ! getent group "$BUILD_GID" >/dev/null; then
+                groupadd --gid "$BUILD_GID" harpy-host
+              fi
+              if getent passwd "$BUILD_UID" >/dev/null; then
+                echo "Runner UID $BUILD_UID is already present in the build container." >&2
+                exit 1
+              fi
+              useradd --create-home --uid "$BUILD_UID" --gid "$BUILD_GID" --shell /bin/bash harpy-builder
               printf "%s\n" "harpy-builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/harpy-builder
               chmod 0440 /etc/sudoers.d/harpy-builder
               visudo -cf /etc/sudoers.d/harpy-builder
 
-              chown -R harpy-builder:harpy-builder /workspace
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-shell-scripts.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-core.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-build.sh

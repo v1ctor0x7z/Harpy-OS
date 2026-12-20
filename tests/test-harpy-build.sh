@@ -13,6 +13,7 @@ done
 grep -q 'command -v sudo' "$BUILD"
 grep -q 'sudo lb build' "$BUILD"
 grep -q 'sudo chown -R --no-dereference' "$BUILD"
+grep -q '! -L "$hook"' "$ROOT/scripts/configure-live-build.sh"
 grep -q '30 \* 1024 \* 1024' "$BUILD"
 grep -q 'sha256sum' "$BUILD"
 grep -q 'timeout-minutes: 240' "$WORKFLOW"
