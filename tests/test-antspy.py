@@ -39,7 +39,9 @@ class AntspyTests(unittest.TestCase):
             before_audit = store.audit_path.read_text(encoding="utf-8")
             result = store.purge_older_than(3650, confirm=True)
             self.assertEqual(result["removed"], 0)
-            self.assertEqual(store.audit_path.read_text(encoding="utf-8"), before_audit + "")
+            after_audit = store.audit_path.read_text(encoding="utf-8")
+            self.assertTrue(after_audit.startswith(before_audit))
+            self.assertGreater(len(after_audit), len(before_audit))
             self.assertTrue(store.verify(store.events_path)["valid"])
             self.assertTrue(store.verify(store.audit_path)["valid"])
             audit_records = [json.loads(line) for line in store.audit_path.read_text().splitlines()]
