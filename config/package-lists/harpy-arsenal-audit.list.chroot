@@ -1,0 +1,9 @@
+# HARPY SECURITY ARSENAL — host hardening and integrity auditing.
+lynis
+rkhunter
+chkrootkit
+aide
+debsums
+debsecan
+needrestart
+fail2ban

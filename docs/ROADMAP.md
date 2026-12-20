@@ -41,6 +41,9 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [ ] Replace temporary XFCE default only after HDE runtime and fallback validation
 
 ## Phase 4 — Security platform
+- [x] Initial preinstalled SECURITY ARSENAL profiles for SOC, DFIR, host auditing, and authorized AppSec
+- [ ] Validate Arsenal package closure and runtime behavior in disposable VM
+- [ ] Wazuh/OpenSearch-style centralized SIEM integration design, manager enrollment, and retention model
 - [ ] Arsenal catalog with license and compatibility matrix
 - [ ] Safe launch profiles and isolated labs
 - [ ] ANTSPY prototype and audit/evidence model

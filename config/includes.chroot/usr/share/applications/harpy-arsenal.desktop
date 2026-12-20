@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=HARPY Security Arsenal
+GenericName=Security Operations Toolkit
+Comment=SOC, network visibility, incident response and forensics tools
+Exec=harpy-arsenal
+Icon=security-high
+Terminal=true
+Categories=System;Security;
+StartupNotify=false

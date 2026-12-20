@@ -26,6 +26,9 @@ jobs:
       - name: Run HARPY HDE source tests
         run: bash tests/test-harpy-hde.sh
 
+      - name: Run HARPY SECURITY ARSENAL tests
+        run: bash tests/test-harpy-arsenal.sh
+
       - name: Validate Debian Trixie packages, Calamares YAML, and nftables
         run: |
           docker run --rm --cap-add=NET_ADMIN \

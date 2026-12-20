@@ -1,0 +1,6 @@
+# HARPY SECURITY ARSENAL — authorized asset and application assessment.
+# These are installed tools, not permission to test systems without authorization.
+nikto
+sqlmap
+dirb
+whatweb

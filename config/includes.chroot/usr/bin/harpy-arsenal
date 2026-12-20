@@ -1,0 +1,131 @@
+#!/usr/bin/python3
+"""HARPY SECURITY ARSENAL launcher and safe local workflows."""
+from __future__ import annotations
+import argparse
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+TOOLS = {
+    "SOC / REDE": [
+        ("Suricata IDS", "suricata"), ("Suricata rule manager", "suricata-update"),
+        ("Wireshark GUI", "wireshark"), ("TShark", "tshark"),
+        ("tcpdump", "tcpdump"), ("netsniff-ng", "netsniff-ng"),
+        ("ngrep", "ngrep"), ("p0f", "p0f"), ("arpwatch", "arpwatch"),
+        ("Nmap", "nmap"), ("nfdump", "nfdump"), ("Logwatch", "logwatch"),
+    ],
+    "DFIR / FORENSE": [
+        ("Sleuth Kit (fls)", "fls"), ("EWF tools", "ewfinfo"),
+        ("dc3dd", "dc3dd"), ("Foremost", "foremost"), ("TestDisk", "testdisk"),
+        ("YARA", "yara"), ("ClamAV", "clamscan"), ("Binwalk", "binwalk"),
+        ("ExifTool", "exiftool"),
+    ],
+    "AUDITORIA DO HOST": [
+        ("Lynis", "lynis"), ("Rootkit Hunter", "rkhunter"),
+        ("Chkrootkit", "chkrootkit"), ("AIDE", "aide"),
+        ("Debsums", "debsums"), ("Debsecan", "debsecan"),
+        ("Fail2ban", "fail2ban-client"),
+    ],
+    "APPSEC AUTORIZADO": [
+        ("Nikto", "nikto"), ("SQLMap", "sqlmap"),
+        ("DIRB", "dirb"), ("WhatWeb", "whatweb"),
+    ],
+}
+
+def run(command: list[str]) -> int:
+    try:
+        return subprocess.run(command, check=False).returncode
+    except FileNotFoundError:
+        print(f"Comando não encontrado: {command[0]}", file=sys.stderr)
+        return 127
+
+def show_status() -> int:
+    missing = 0
+    for category, entries in TOOLS.items():
+        print(f"\n{category}")
+        for label, binary in entries:
+            path = shutil.which(binary)
+            if path:
+                print(f"  [OK]    {label:<26} {path}")
+            else:
+                print(f"  [FALTA] {label:<26} comando: {binary}")
+                missing += 1
+    print(f"\nFerramentas ausentes: {missing}")
+    print("Sensores de rede não são iniciados automaticamente.")
+    return 1 if missing else 0
+
+def show_soc() -> int:
+    print("""HARPY SOC — fluxo rápido
+1. Interfaces: ip -br link
+2. Sensor: sudo systemctl status suricata
+3. Validar: sudo suricata -T -c /etc/suricata/suricata.yaml
+4. Atualizar regras: sudo suricata-update
+5. Analisar PCAP: tshark -r captura.pcap
+6. Capturar tráfego autorizado:
+   sudo tcpdump -i INTERFACE -w captura.pcap
+   sudo tshark -i INTERFACE
+7. Eventos Suricata: /var/log/suricata/eve.json
+A captura ao vivo e a ativação do sensor são manuais para evitar consumo
+desnecessário de CPU, captura inesperada e exposição de dados do usuário.
+""")
+    return 0
+
+def scan_file(path_text: str) -> int:
+    path = Path(path_text).expanduser()
+    if not path.exists():
+        print(f"Caminho não encontrado: {path}", file=sys.stderr)
+        return 2
+    if not shutil.which("clamscan"):
+        print("ClamAV não está instalado.", file=sys.stderr)
+        return 127
+    print("Análise sem quarentena e sem exclusão automática.")
+    return run(["clamscan", "--recursive", "--infected", "--no-summary", str(path)])
+
+def audit_host() -> int:
+    if not shutil.which("lynis"):
+        print("Lynis não está instalado.", file=sys.stderr)
+        return 127
+    print("A auditoria local será iniciada. Revise o relatório antes de aplicar correções.")
+    return run(["sudo", "lynis", "audit", "system"])
+
+def update_rules() -> int:
+    if not shutil.which("suricata-update"):
+        print("suricata-update não está instalado.", file=sys.stderr)
+        return 127
+    print("Atualizando regras gerenciadas pelo suricata-update.")
+    return run(["sudo", "suricata-update"])
+
+def suricata_test() -> int:
+    return run(["sudo", "suricata", "-T", "-c", "/etc/suricata/suricata.yaml", "-v"])
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="HARPY SECURITY ARSENAL — inventário e rotinas locais de defesa."
+    )
+    sub = parser.add_subparsers(dest="action")
+    sub.add_parser("status", help="mostrar ferramentas instaladas")
+    sub.add_parser("soc", help="mostrar fluxo operacional SOC")
+    scan = sub.add_parser("scan-file", help="verificar arquivo/diretório com ClamAV sem apagar")
+    scan.add_argument("path")
+    sub.add_parser("audit-host", help="executar auditoria local com Lynis")
+    sub.add_parser("update-rules", help="atualizar regras do Suricata")
+    sub.add_parser("suricata-test", help="validar configuração do Suricata")
+    args = parser.parse_args()
+    if args.action in (None, "status"):
+        return show_status()
+    if args.action == "soc":
+        return show_soc()
+    if args.action == "scan-file":
+        return scan_file(args.path)
+    if args.action == "audit-host":
+        return audit_host()
+    if args.action == "update-rules":
+        return update_rules()
+    if args.action == "suricata-test":
+        return suricata_test()
+    parser.print_help()
+    return 2
+
+if __name__ == "__main__":
+    raise SystemExit(main())

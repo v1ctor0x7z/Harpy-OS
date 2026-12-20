@@ -32,6 +32,14 @@
 - [x] Calamares YAML, branding SVGs, package availability, and dependency simulation pass in combined CI.
 - [x] Latest combined CORE/INSTALLER/HDE validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
 
+## HARPY SECURITY ARSENAL initial source implemented
+- [x] Curated Debian-native SOC/network visibility, DFIR/malware triage, host audit, and authorized AppSec package manifests.
+- [x] Preinstalled `harpy-arsenal` CLI and desktop application entry.
+- [x] SOC workflows for Suricata rule updates/config validation, packet analysis, local ClamAV scanning, and Lynis audit.
+- [ ] Package availability/dependency closure validation for all Arsenal manifests in Debian Trixie CI.
+- [ ] Runtime validation of Suricata, PCAP capture permissions, ClamAV signatures, and DFIR workflow in disposable VM.
+- [ ] Centralized SIEM/EDR enrollment integration and resource/retention testing.
+
 ## HARPY HDE initial source implemented
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
 - [x] Labwc Wayland session definition and desktop-shell autostart.

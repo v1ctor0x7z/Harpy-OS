@@ -1,0 +1,13 @@
+# HARPY SECURITY ARSENAL — DFIR and malware/file triage.
+# These tools do not automatically modify or delete evidence.
+sleuthkit
+ewf-tools
+dc3dd
+foremost
+testdisk
+yara
+clamav
+clamav-daemon
+clamav-freshclam
+binwalk
+libimage-exiftool-perl

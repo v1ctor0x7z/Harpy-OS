@@ -1,0 +1,18 @@
+# HARPY SECURITY ARSENAL — SOC / network visibility (Debian 13 Trixie).
+# Installed by default; sensor daemons are not forced on at boot.
+# Use packet-capture privileges only when needed and authorized.
+suricata
+suricata-update
+wireshark
+tshark
+tcpdump
+netsniff-ng
+ngrep
+p0f
+arpwatch
+fping
+nmap
+nfdump
+whois
+rsyslog
+logwatch

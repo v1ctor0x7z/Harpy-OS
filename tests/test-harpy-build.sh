@@ -22,5 +22,7 @@ grep -q 'github.workspace' "$WORKFLOW"
 grep -q '30 \* 1024 \* 1024' "$WORKFLOW"
 grep -q 'actions/upload-artifact@v4' "$WORKFLOW"
 grep -q '30 GiB' "$DOCS"
+grep -q 'harpy-arsenal-soc.list.chroot' "$ROOT/config/package-lists/harpy-arsenal-soc.list.chroot"
+grep -q 'harpy-arsenal' "$ROOT/config/includes.chroot/usr/bin/harpy-arsenal"
 
 echo "HARPY ISO build-path checks passed."
