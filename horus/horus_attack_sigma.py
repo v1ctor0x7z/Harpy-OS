@@ -21,6 +21,9 @@ ATTACK_CANDIDATES = {
         "mapping_status": "candidate",
         "rationale": "Repeated authentication failures are consistent with brute-force activity, but may have benign causes.",
         "source": "MITRE ATT&CK Enterprise technique catalog",
+        "catalog_version": "2.8",
+        "catalog_last_modified": "2026-11-03",
+        "catalog_url": "https://attack.mitre.org/techniques/T1110/",
     },
     "HORUS-MHOST-AUTH-001": {
         "technique_id": "T1110",
@@ -28,6 +31,9 @@ ATTACK_CANDIDATES = {
         "mapping_status": "candidate",
         "rationale": "Repeated authentication failures across observed hosts may be consistent with brute-force activity; this does not establish lateral movement.",
         "source": "MITRE ATT&CK Enterprise technique catalog",
+        "catalog_version": "2.8",
+        "catalog_last_modified": "2026-11-03",
+        "catalog_url": "https://attack.mitre.org/techniques/T1110/",
     },
 }
 
