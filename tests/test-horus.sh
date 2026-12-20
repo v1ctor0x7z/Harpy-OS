@@ -24,6 +24,6 @@ for file in \
   "$ROOT/docs/HORUS-MEMORY.md"; do
   test -s "$file" || { echo "Missing HORÚS file: $file" >&2; exit 1; }
 done
-grep -q 'Exec=x-terminal-emulator -e /usr/bin/horus chat' "$ROOT/config/includes.chroot/usr/share/applications/horus-ai.desktop"
+grep -q 'Exec=/usr/bin/harpy-horus-chat' "$ROOT/config/includes.chroot/usr/share/applications/horus-ai.desktop"
 grep -q 'provider = "none"' "$ROOT/config/includes.chroot/etc/harpy/horus.toml"
 echo "HORÚS image integration checks passed."
