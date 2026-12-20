@@ -37,10 +37,17 @@ def _tail_lines(path,limit):
             handle.seek(0,os.SEEK_END); handle.seek(max(0,handle.tell()-MAX_FILE_BYTES)); raw=handle.read(MAX_FILE_BYTES)
     except OSError: return []
     return [line.decode("utf-8",errors="replace")[:MAX_LINE_BYTES] for line in raw.splitlines()[-limit:]]
+AUTH_LOG_ISO_PREFIX = re.compile(r"^(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:?\\d{2}))\\s+(.*)$")
+
 def _auth(limit):
     for path in (Path("/var/log/auth.log"),Path("/var/log/secure")):
         lines=_tail_lines(path,limit)
-        if lines: return [_event("auth",line) for line in lines],None
+        if lines:
+            events=[]
+            for line in lines:
+                match=AUTH_LOG_ISO_PREFIX.match(line)
+                events.append(_event("auth",match.group(2),match.group(1)) if match else _event("auth",line))
+            return events,None
     return [],"nenhum arquivo auth.log/secure legível; use journald quando disponível"
 def _suricata(limit):
     lines=_tail_lines(Path("/var/log/suricata/eve.json"),limit)
