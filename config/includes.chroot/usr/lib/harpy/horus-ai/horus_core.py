@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 MAX_INPUT_BYTES = 1_000_000
 DEFAULT_CONFIG = Path("/etc/harpy/horus.toml")
 USER_CONFIG = Path.home() / ".config" / "harpy" / "horus.toml"
@@ -467,6 +467,33 @@ def chat() -> int:
         print(f"Erro HORÚS: {exc}", file=sys.stderr)
         return 2
 
+
+def memory_command(args) -> int:
+    try:
+        from horus_memory import MemoryStore
+        store = MemoryStore()
+        action = args.memory_action
+        if action == "status":
+            print(json.dumps(store.status(), ensure_ascii=False, indent=2))
+        elif action == "enable":
+            store.set_enabled(True)
+            print("Memória local habilitada. Nenhum dado foi enviado à nuvem.")
+        elif action == "disable":
+            store.set_enabled(False)
+            print("Memória desabilitada. Os registros existentes foram preservados.")
+        elif action == "add":
+            record_id = store.add(args.level, " ".join(args.text))
+            print(f"Memória salva ({args.level}; id={record_id}).")
+        elif action == "search":
+            print(json.dumps(store.search(" ".join(args.text or []), level=args.level), ensure_ascii=False, indent=2))
+        elif action == "clear":
+            store.clear(args.level)
+            print(f"Camada {args.level} limpa.")
+        return 0
+    except (ImportError, OSError, RuntimeError, ValueError, PermissionError) as exc:
+        print(f"Erro de memória HORÚS: {exc}", file=sys.stderr)
+        return 2
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         prog="horus",
@@ -489,6 +516,10 @@ def main() -> int:
     math.add_argument("--variable", default="x", choices=["x", "y", "z"])
     sub.add_parser("soc", help="mostrar o fluxo de trabalho SOC e limites de segurança")
     sub.add_parser("chat", help="abrir uma sessão interativa com HORÚS")
+    memory = sub.add_parser("memory", help="gerenciar as quatro camadas de memória local e opcional")
+    memory.add_argument("memory_action", choices=["status", "enable", "disable", "add", "search", "clear"])
+    memory.add_argument("--level", choices=["working", "episodic", "semantic", "procedural"])
+    memory.add_argument("--text", nargs="+", help="conteúdo para add ou termos para search")
 
     args = parser.parse_args()
     if args.command in {None, "status"}:
@@ -497,6 +528,12 @@ def main() -> int:
         return configure(args)
     if args.command == "chat":
         return chat()
+    if args.command == "memory":
+        if args.memory_action in {"add", "clear"} and not args.level:
+            parser.error("esta ação exige --level")
+        if args.memory_action == "add" and not args.text:
+            parser.error("memory add exige --text")
+        return memory_command(args)
     if args.command == "soc":
         print("Fluxo HORÚS SOC: coletar evidência -> preservar original/hash -> analisar -> validar hipótese -> propor resposta -> aprovação humana.")
         print("HORÚS não executa comandos, não altera firewall, não isola hosts e não apaga/quarentena arquivos.")
