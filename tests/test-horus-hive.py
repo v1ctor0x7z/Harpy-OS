@@ -131,6 +131,18 @@ class HivePhaseTwoTests(unittest.TestCase):
         self.assertEqual(result["failed_agents"], ["failing_agent"])
         self.assertEqual(result["completed_agents"], ["healthy_agent"])
 
+    def test_runtime_rejects_oversized_agent_output(self):
+        registry = AgentRegistry()
+        registry.register(
+            AgentSpec("large_agent", "Large", "test", (), (),
+                      status="implemented", enabled=True),
+            lambda request: {"payload": "x" * 1_000_001},
+        )
+        plan = {"protocol_version": "1.0",
+                "selected_agents": [{"agent_id": "large_agent"}]}
+        result = AgentRuntime(registry).execute(AgentRequest("test"), plan)
+        self.assertEqual(result["failed_agents"], ["large_agent"])
+        self.assertIn("1 MB", result["results"][0]["error"])
     def test_runtime_rejects_disabled_agents(self):
         registry = AgentRegistry([
             AgentSpec("planned_agent", "Planned", "test", (), (),
