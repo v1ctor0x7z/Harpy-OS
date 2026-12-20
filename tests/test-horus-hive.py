@@ -52,7 +52,7 @@ class HivePhaseTwoTests(unittest.TestCase):
             {a["agent_id"] for a in result["selected_agents"]},
             {"soc_triage", "soc_evidence", "soc_response"},
         )
-        self.assertEqual(result["schedule"], "sequential_collaborative")
+        self.assertEqual(result["schedule"], "parallel_dependency_waves")
         self.assertFalse(result["execution_started"])
 
     def test_optional_local_collectors_are_opt_in(self):
@@ -107,10 +107,41 @@ class HivePhaseTwoTests(unittest.TestCase):
             "selected_agents": [{"agent_id": "first_agent"}, {"agent_id": "second_agent"}],
         }
         result = AgentRuntime(registry).execute(AgentRequest("test"), plan)
-        self.assertEqual(order, ["first_agent", "second_agent"])
+        self.assertCountEqual(order, ["first_agent", "second_agent"])
         self.assertEqual(result["completed_agents"], ["first_agent", "second_agent"])
         self.assertEqual(result["schedule"], "sequential_collaborative")
         self.assertFalse(result["execution_authorized"])
+
+    def test_runtime_runs_independent_agents_concurrently(self):
+        from threading import Barrier
+        barrier = Barrier(2, timeout=3)
+        registry = AgentRegistry()
+        def worker(request):
+            barrier.wait()
+            return {"parallel": True}
+        for agent_id in ("parallel_one", "parallel_two"):
+            registry.register(
+                AgentSpec(agent_id, agent_id, "test", (), (),
+                          status="implemented", enabled=True), worker,
+            )
+        plan = {"protocol_version": "1.0", "selected_agents": [
+            {"agent_id": "parallel_one"}, {"agent_id": "parallel_two"}]}
+        result = AgentRuntime(registry, max_workers=2).execute(AgentRequest("test"), plan)
+        self.assertCountEqual(result["completed_agents"], ["parallel_one", "parallel_two"])
+        self.assertEqual(result["max_parallel_agents"], 2)
+
+    def test_runtime_rejects_dependency_cycle(self):
+        registry = AgentRegistry()
+        for agent_id, dependency in (("cycle_one", "cycle_two"), ("cycle_two", "cycle_one")):
+            registry.register(
+                AgentSpec(agent_id, agent_id, "test", (), (), depends_on=(dependency,),
+                          status="implemented", enabled=True),
+                lambda request: {"ok": True},
+            )
+        plan = {"protocol_version": "1.0", "selected_agents": [
+            {"agent_id": "cycle_one"}, {"agent_id": "cycle_two"}]}
+        with self.assertRaisesRegex(ValueError, "Dependency cycle"):
+            AgentRuntime(registry).execute(AgentRequest("test"), plan)
 
     def test_runtime_isolates_agent_failure(self):
         registry = AgentRegistry()
@@ -185,7 +216,7 @@ class HivePhaseTwoTests(unittest.TestCase):
             return {"reviewed": len(request.context_messages)}
         registry.register(
             AgentSpec("second_agent", "Second", "test", (), (),
-                      status="implemented", enabled=True), second,
+                      depends_on=("first_agent",), status="implemented", enabled=True), second,
         )
         plan = {"protocol_version": "1.0",
                 "selected_agents": [{"agent_id": "first_agent"},
@@ -208,7 +239,7 @@ class HivePhaseTwoTests(unittest.TestCase):
         )
         registry.register(
             AgentSpec("second_agent", "Second", "test", (), (),
-                      status="implemented", enabled=True),
+                      depends_on=("first_agent",), status="implemented", enabled=True),
             lambda request: {"ok": True},
         )
         plan = {"protocol_version": "1.0",
