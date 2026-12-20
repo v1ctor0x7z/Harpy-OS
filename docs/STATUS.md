@@ -1,7 +1,7 @@
 # HARPY OS — Project Status
 
 **Last updated:** 2026-12-20  
-**Phase:** 3 — HARPY HDE initial source implementation
+**Phase:** 1 — HARPY CORE source and integrated CI sign-off (ISO/VM runtime acceptance remains open)
 
 ## Repository foundation
 - [x] Project overview, master architecture, staged roadmap, and security principles.
@@ -16,10 +16,13 @@
 - [x] Persistent, compressed, size-bounded systemd journal configuration.
 - [x] Editable audit watch rules for identities, privilege configuration, and SSH configuration.
 - [x] AppArmor and auditd package/service integration in the staged image.
-- [x] Read-only harpyctl commands for version, status, doctor, security, hardware, storage, network, updates, and logs.
+- [x] Read-only harpyctl commands for version, status, doctor, security, hardware, storage, network, updates, logs, and recovery diagnostics.
+- [x] Recovery guide for GRUB rescue/emergency boot, external live media, data preservation, and safe service diagnosis.
 - [x] Periodic read-only systemd health report service and six-hour timer.
 - [x] Live-build configuration stages package lists, overlays, executable chroot hooks, and the native HDE source tree.
 - [x] Debian Trixie CI validates package availability/dependency resolution and nftables syntax.
+- [x] Integrated source/configuration CI passed on commit `32ff55cf4af81365f77f7287abcff0e02fcf006a` (run 50641104395): CORE, INSTALLER, HDE, Arsenal, HORÚS, Qt build/QML smoke, nftables, Calamares YAML, and `lb config --validate`.
+- [ ] Full ISO generation, UEFI/BIOS VM boot, Secure Boot, runtime service/network tests, and physical hardware validation.
 
 ## HARPY INSTALLER source implemented
 - [x] Debian Calamares package manifest in a separate installer package list.
@@ -129,7 +132,5 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-At commit acf1f532d639da52eea03e0967723ee775038f68, shell syntax and repository-level CORE, INSTALLER, HDE, SECURITY ARSENAL, and HORÚS source tests passed in GitHub Actions. The Debian Trixie integration step was still running at the time of this update. Do not treat package/dependency resolution, nftables parsing, Qt compilation, offscreen QML smoke testing, or live-build configuration validation as complete until that job concludes. No full ISO build, successful disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed.
-
-Latest source validation run: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50640567460
+The final integrated source/configuration validation passed on commit `32ff55cf4af81365f77f7287abcff0e02fcf006a`: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641104395. This verifies source tests, Debian package/dependency checks, nftables parsing, Qt compilation/QML smoke test, Calamares YAML, and `lb config --validate`. It does not verify a full ISO build or VM installation.
 See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.

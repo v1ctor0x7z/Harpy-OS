@@ -7,7 +7,7 @@
 
 ## Executive result
 
-The repository has a substantial source foundation, but it is **not yet a complete or runtime-validated operating system**. This phase establishes a verified baseline and fixes an HDE source-integrity defect. It does not certify a bootable ISO, a successful disk installation, Secure Boot, or a physical-hardware experience.
+The HARPY CORE source/configuration milestone is **CI-validated and signed off**, including read-only recovery diagnostics. This is not release certification: full ISO generation, boot, Secure Boot, installation, runtime firewall/service behavior, and physical hardware remain separate acceptance gates.
 
 ## Repository inventory
 
@@ -46,7 +46,7 @@ The repository has two distinct validation paths:
 1. **Source/configuration CI** — shell syntax, CORE, INSTALLER, HDE, Security Arsenal and HORÚS tests; Debian Trixie package/dependency checks; nftables parser; Qt/CMake build and offscreen QML smoke test; and `lb config --validate` plus staging checks.
 2. **Experimental ISO build workflow** — a separate privileged Debian Trixie container workflow. It is configured for pushes to `main` affecting build inputs or manual dispatch. Feature-branch pushes do not automatically run this ISO build workflow.
 
-The source/configuration pipeline now also runs the ISO build-path and documentation regression tests. The first execution exposed an obsolete self-referential assertions for package-list filenames and the Arsenal launcher label; the test is corrected to validate actual manifest contents, CLI entry points, and generic package-list staging behavior. It does **not** run the full `lb build` and does not prove that the ISO boots or installs. The ISO workflow must be run separately after the source checks are green.
+The source/configuration pipeline runs ISO build-path and documentation regression tests. The successful final run is [50641104395](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50641104395) for commit `32ff55cf4af81365f77f7287abcff0e02fcf006a`. It passed shell syntax, build-path checks, CORE, INSTALLER, HDE, SECURITY ARSENAL, HORÚS, Debian package/dependency checks, nftables parsing, Qt compilation/QML smoke test, and `lb config --validate`. It does **not** run the full `lb build` and does not prove that the ISO boots or installs.
 
 ## Security and operational boundaries
 
@@ -63,8 +63,8 @@ The source/configuration pipeline now also runs the ISO build-path and documenta
 |---|---|
 | Repository inventory and branch baseline | Inspected |
 | Shell syntax workflow on baseline | Passed |
-| CORE/INSTALLER/HDE/HORÚS source test steps on baseline | Passed in CI before Debian container integration step completed |
-| Debian package/dependency, nftables, Qt build, live-build config validation | Pending at audit snapshot |
+| CORE/INSTALLER/HDE/Arsenal/HORÚS source tests | Passed in final integrated CI run 50641104395 |
+| Debian package/dependency, nftables, Qt build/QML smoke, live-build config validation | Passed in final integrated CI run 50641104395 |
 | HDE escaped-newline defect | Corrected; regression check added |
 | Full ISO generation | Not verified |
 | UEFI/BIOS boot and Secure Boot | Not verified |
@@ -81,7 +81,11 @@ The source/configuration pipeline now also runs the ISO build-path and documenta
 - [x] Regression test added for malformed escaped-newline source.
 - [x] Malformed Markdown lines in project status and roadmap corrected.
 - [x] ISO build-path and documentation regression tests added to source CI.
-- [ ] Exact post-fix CI run completes successfully.
+- [x] Exact post-fix integrated CI run completes successfully (50641104395).
+- [x] CORE recovery diagnostics and recovery guide added with regression test.
+- [x] CORE source/CI milestone signed off.
+- [ ] Full ISO build and checksum verification.
+- [ ] Disposable UEFI VM boot, service/network/firewall tests, and recovery target tests.
 - [ ] Owner enables branch protection for `main`.
 
-Phase 1 is complete only when the post-fix CI result is recorded. Branch protection is an owner-side repository setting and remains an explicit follow-up.
+**Phase 1 sign-off:** HARPY CORE source and integrated CI acceptance are complete. Runtime ISO/VM acceptance remains open and must not be represented as tested until evidence exists. Branch protection is an owner-side repository setting.

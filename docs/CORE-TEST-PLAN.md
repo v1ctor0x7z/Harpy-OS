@@ -3,14 +3,14 @@
 Run tests in disposable virtual machines first. Never use the main workstation disk as a partitioning target.
 
 ## Source and CI checks
-- [ ] Shell syntax workflow passes.
-- [ ] HARPY CORE static tests pass.
-- [ ] Every Debian Trixie package name is available.
-- [ ] APT dependency simulation resolves the complete CORE manifest.
-- [ ] nftables parser accepts the firewall configuration.
+- [x] Shell syntax workflow passes.
+- [x] HARPY CORE static tests pass.
+- [x] Every Debian Trixie package name is available.
+- [x] APT dependency simulation resolves the combined CORE/INSTALLER/HDE/Arsenal manifests.
+- [x] nftables parser accepts the firewall configuration (GitHub Actions run 50641104395, commit `32ff55cf4af81365f77f7287abcff0e02fcf006a`).
 
 ## Build and boot
-- [ ] Configure against Debian 13 Trixie.
+- [x] Configure against Debian 13 Trixie; `lb config --validate` passed.
 - [ ] Build an ISO from a clean workspace.
 - [ ] Verify generated SHA-256 checksum.
 - [ ] Boot UEFI mode.
@@ -41,7 +41,7 @@ Run tests in disposable virtual machines first. Never use the main workstation d
 - [ ] Verify filesystem tools and cryptsetup availability without modifying a physical disk.
 
 ## Diagnostics
-- [ ] Run `harpyctl version`, `status`, `doctor`, `security`, `hardware`, `storage`, `network`, `updates`, and `logs`.
+- [ ] Run `harpyctl version`, `status`, `doctor`, `security`, `hardware`, `storage`, `network`, `updates`, `logs`, and `recovery`.
 - [ ] Verify diagnostics do not change system configuration.
 - [ ] Confirm non-root users receive sensible permission warnings.
 

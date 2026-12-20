@@ -1,0 +1,16 @@
+name: HARPY Phase 1 isolated ISO build
+
+on:
+  push:
+    branches: [feature/horus-hive-phase6]
+    paths:
+      - "docs/PHASE-1-ISO-BUILD-TRIGGER.md"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/harpy-iso-build.yml
+    permissions:
+      contents: read

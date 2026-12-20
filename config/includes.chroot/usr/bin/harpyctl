@@ -1,17 +1,12 @@
 #!/usr/bin/env bash
 # HARPY CORE command interface. Every subcommand is read-only.
 set -Eeuo pipefail
-
 VERSION_FILE="/usr/share/harpy/version"
 VERSION="unknown"
-if [[ -r "$VERSION_FILE" ]]; then
-    IFS= read -r VERSION < "$VERSION_FILE"
-fi
-
+if [[ -r "$VERSION_FILE" ]]; then IFS= read -r VERSION < "$VERSION_FILE"; fi
 usage() {
-    cat <<'USAGE'
+cat <<'USAGE'
 HARPY OS — harpyctl
-
 Usage:
   harpyctl version       Show HARPY release, base OS, and kernel
   harpyctl status        Show uptime, hostname, and system state
@@ -22,164 +17,82 @@ Usage:
   harpyctl network       Show interfaces, routes, DNS, and NetworkManager state
   harpyctl updates       List available package updates (does not install)
   harpyctl logs          Show recent boot errors and warnings
+  harpyctl recovery      Collect read-only boot and recovery diagnostics
   harpyctl help          Show this help
-
 All commands are read-only. No command installs packages, changes firewall
 rules, modifies users, changes disks, or applies system configuration.
 USAGE
 }
-
 need_cmd() { command -v "$1" >/dev/null 2>&1; }
 heading() { printf '\n== %s ==\n' "$1"; }
-run_if_available() {
-    local cmd="$1"
-    shift
-    if need_cmd "$cmd"; then
-        "$cmd" "$@" || true
-    else
-        printf '[INFO] %s is not installed.\n' "$cmd"
-    fi
-}
-
+run_if_available() { local cmd="$1"; shift; if need_cmd "$cmd"; then "$cmd" "$@" || true; else printf '[INFO] %s is not installed.\n' "$cmd"; fi; }
 version() {
-    printf 'HARPY OS %s\n' "$VERSION"
-    if [[ -r /etc/os-release ]]; then
-        . /etc/os-release
-        printf 'Base: %s\n' "${PRETTY_NAME:-unknown}"
-    else
-        printf 'Base: unknown\n'
-    fi
-    printf 'Kernel: %s\n' "$(uname -r)"
-    printf 'Architecture: %s\n' "$(uname -m)"
+ printf 'HARPY OS %s\n' "$VERSION"
+ if [[ -r /etc/os-release ]]; then . /etc/os-release; printf 'Base: %s\n' "${PRETTY_NAME:-unknown}"; else printf 'Base: unknown\n'; fi
+ printf 'Kernel: %s\n' "$(uname -r)"; printf 'Architecture: %s\n' "$(uname -m)"
 }
-
 status() {
-    version
-    printf 'Hostname: %s\n' "$(hostname 2>/dev/null || printf unknown)"
-    run_if_available uptime -p
-    if need_cmd systemctl; then
-        local system_state
-        system_state="$(systemctl is-system-running 2>/dev/null || true)"
-        printf 'System state: %s\n' "${system_state:-unknown}"
-    fi
-    if need_cmd timedatectl; then
-        timedatectl status 2>/dev/null || true
-    fi
+ version; printf 'Hostname: %s\n' "$(hostname 2>/dev/null || printf unknown)"; run_if_available uptime -p
+ if need_cmd systemctl; then local system_state; system_state="$(systemctl is-system-running 2>/dev/null || true)"; printf 'System state: %s\n' "${system_state:-unknown}"; fi
+ if need_cmd timedatectl; then timedatectl status 2>/dev/null || true; fi
 }
-
 doctor() {
-    local failed=0 unit state cmd
-    heading "HARPY CORE diagnostic"
-    for unit in NetworkManager.service nftables.service apparmor.service auditd.service systemd-timesyncd.service; do
-        state="$(systemctl is-active "$unit" 2>/dev/null || true)"
-        if [[ "$state" == active ]]; then
-            printf '[OK]      %s\n' "$unit"
-        else
-            printf '[WARN]    %s (%s)\n' "$unit" "${state:-unknown}"
-            failed=1
-        fi
-    done
-    for cmd in ip nft aa-status auditctl findmnt lsblk; do
-        if need_cmd "$cmd"; then
-            printf '[OK]      command: %s\n' "$cmd"
-        else
-            printf '[MISSING] command: %s\n' "$cmd"
-            failed=1
-        fi
-    done
-    if need_cmd df; then df -hP /; fi
-    if need_cmd free; then free -h; fi
-    return "$failed"
+ local failed=0 unit state cmd; heading "HARPY CORE diagnostic"
+ for unit in NetworkManager.service nftables.service apparmor.service auditd.service systemd-timesyncd.service; do
+  state="$(systemctl is-active "$unit" 2>/dev/null || true)"
+  if [[ "$state" == active ]]; then printf '[OK]      %s\n' "$unit"; else printf '[WARN]    %s (%s)\n' "$unit" "${state:-unknown}"; failed=1; fi
+ done
+ for cmd in ip nft aa-status auditctl findmnt lsblk; do
+  if need_cmd "$cmd"; then printf '[OK]      command: %s\n' "$cmd"; else printf '[MISSING] command: %s\n' "$cmd"; failed=1; fi
+ done
+ if need_cmd df; then df -hP /; fi; if need_cmd free; then free -h; fi; return "$failed"
 }
-
 security() {
-    heading "Firewall"
-    if need_cmd nft; then
-        nft list ruleset 2>&1 || printf '[WARN] Could not read ruleset; root privileges may be required.\n'
-    else
-        printf '[WARN] nft command is not installed.\n'
-    fi
-    heading "AppArmor"
-    if need_cmd aa-status; then aa-status 2>&1 || true; else printf '[WARN] aa-status unavailable.\n'; fi
-    heading "Linux Audit"
-    if need_cmd auditctl; then auditctl -s 2>&1 || true; else printf '[WARN] auditctl unavailable.\n'; fi
+ heading "Firewall"; if need_cmd nft; then nft list ruleset 2>&1 || printf '[WARN] Could not read ruleset; root privileges may be required.\n'; else printf '[WARN] nft command is not installed.\n'; fi
+ heading "AppArmor"; if need_cmd aa-status; then aa-status 2>&1 || true; else printf '[WARN] aa-status unavailable.\n'; fi
+ heading "Linux Audit"; if need_cmd auditctl; then auditctl -s 2>&1 || true; else printf '[WARN] auditctl unavailable.\n'; fi
 }
-
 hardware() {
-    heading "CPU"
-    run_if_available lscpu
-    heading "Memory"
-    run_if_available free -h
-    heading "PCI devices"
-    run_if_available lspci -nn
-    heading "USB devices"
-    run_if_available lsusb
-    heading "Sensors"
-    run_if_available sensors
+ heading "CPU"; run_if_available lscpu; heading "Memory"; run_if_available free -h
+ heading "PCI devices"; run_if_available lspci -nn; heading "USB devices"; run_if_available lsusb; heading "Sensors"; run_if_available sensors
 }
-
 storage() {
-    heading "Block devices"
-    run_if_available lsblk -e 7 -o NAME,TYPE,SIZE,FSTYPE,FSVER,LABEL,UUID,MOUNTPOINTS,MODEL
-    heading "Mounted filesystems"
-    run_if_available findmnt --real
-    heading "Disk space"
-    run_if_available df -hT
-    heading "NVMe health"
-    if need_cmd nvme; then
-        nvme list 2>&1 || true
-    else
-        printf '[INFO] nvme-cli is not installed.\n'
-    fi
+ heading "Block devices"; run_if_available lsblk -e 7 -o NAME,TYPE,SIZE,FSTYPE,FSVER,LABEL,UUID,MOUNTPOINTS,MODEL
+ heading "Mounted filesystems"; run_if_available findmnt --real; heading "Disk space"; run_if_available df -hT
+ heading "NVMe health"; if need_cmd nvme; then nvme list 2>&1 || true; else printf '[INFO] nvme-cli is not installed.\n'; fi
 }
-
 network() {
-    heading "NetworkManager"
-    run_if_available nmcli general status
-    run_if_available nmcli device status
-    heading "Addresses"
-    run_if_available ip -brief address
-    heading "Routes"
-    run_if_available ip route show table all
-    heading "IPv6 routes"
-    run_if_available ip -6 route show
-    heading "DNS"
-    if need_cmd resolvectl; then
-        resolvectl status 2>&1 || true
-    elif [[ -r /etc/resolv.conf ]]; then
-        cat /etc/resolv.conf
-    fi
+ heading "NetworkManager"; run_if_available nmcli general status; run_if_available nmcli device status
+ heading "Addresses"; run_if_available ip -brief address; heading "Routes"; run_if_available ip route show table all
+ heading "IPv6 routes"; run_if_available ip -6 route show
+ heading "DNS"; if need_cmd resolvectl; then resolvectl status 2>&1 || true; elif [[ -r /etc/resolv.conf ]]; then cat /etc/resolv.conf; fi
 }
-
 updates() {
-    heading "Available package updates"
-    if need_cmd apt; then
-        apt list --upgradable 2>/dev/null || true
-        printf '\nThis command only lists updates; it does not install them.\n'
-    else
-        printf '[WARN] APT is not available.\n'
-    fi
+ heading "Available package updates"; if need_cmd apt; then apt list --upgradable 2>/dev/null || true; printf '\nThis command only lists updates; it does not install them.\n'; else printf '[WARN] APT is not available.\n'; fi
 }
-
 logs() {
-    heading "Recent boot errors and warnings"
-    if need_cmd journalctl; then
-        journalctl -b -p warning..alert -n 80 --no-pager 2>&1 || true
-    else
-        printf '[WARN] journalctl is unavailable.\n'
-    fi
+ heading "Recent boot errors and warnings"; if need_cmd journalctl; then journalctl -b -p warning..alert -n 80 --no-pager 2>&1 || true; else printf '[WARN] journalctl is unavailable.\n'; fi
 }
-
+recovery() {
+ heading "Read-only recovery diagnostics"
+ printf 'This command only collects state. It does not repair disks or change services.\n'
+ if need_cmd systemctl; then
+  printf '\n-- Failed systemd units --\n'; systemctl --failed --no-legend --no-pager 2>&1 || true
+  printf '\n-- Default boot target --\n'; systemctl get-default 2>&1 || true
+ else printf '[INFO] systemctl is unavailable.\n'; fi
+ if need_cmd journalctl; then
+  printf '\n-- Current boot errors --\n'; journalctl -b -p err..alert -n 100 --no-pager 2>&1 || true
+  printf '\n-- Previous boot errors (if retained) --\n'; journalctl -b -1 -p err..alert -n 60 --no-pager 2>&1 || true
+ fi
+ if need_cmd findmnt; then printf '\n-- Root filesystem mount --\n'; findmnt -n -o SOURCE,FSTYPE,OPTIONS / 2>&1 || true; fi
+ if need_cmd lsblk; then printf '\n-- Block-device inventory (read-only) --\n'; lsblk -f 2>&1 || true; fi
+ if need_cmd efibootmgr; then printf '\n-- UEFI boot entries (if supported) --\n'; efibootmgr -v 2>&1 || true; fi
+ printf '\nRecovery guidance: see /usr/share/doc/harpy/CORE-RECOVERY.md or the project docs.\n'
+ printf 'GRUB one-time rescue: append systemd.unit=rescue.target to the kernel line.\n'
+ printf 'For emergency shell, use systemd.unit=emergency.target. Remove the parameter after recovery.\n'
+ printf 'Do not run filesystem repair against a mounted filesystem. Back up data before repair.\n'
+}
 case "${1:-help}" in
-    version) version ;;
-    status) status ;;
-    doctor) doctor ;;
-    security) security ;;
-    hardware) hardware ;;
-    storage) storage ;;
-    network) network ;;
-    updates) updates ;;
-    logs) logs ;;
-    help|-h|--help) usage ;;
-    *) printf 'Unknown command: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
+ version) version ;; status) status ;; doctor) doctor ;; security) security ;; hardware) hardware ;; storage) storage ;; network) network ;; updates) updates ;; logs) logs ;; recovery) recovery ;; help|-h|--help) usage ;;
+ *) printf 'Unknown command: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
 esac

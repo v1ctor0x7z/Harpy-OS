@@ -12,6 +12,8 @@ required=(
   "config/includes.chroot/etc/sysctl.d/70-harpy-baseline.conf"
   "config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules"
   "config/includes.chroot/usr/bin/harpyctl"
+  "docs/CORE-RECOVERY.md"
+  "tests/test-harpy-recovery.sh"
   "config/includes.chroot/usr/lib/harpy/harpy-core-health.sh"
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service"
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer"
@@ -52,5 +54,7 @@ if command -v nft >/dev/null 2>&1 && [[ "$(id -u)" -eq 0 ]]; then
 else
   printf '[INFO] nftables parser check is delegated to the Debian CI job.\n'
 fi
+bash "$ROOT/tests/test-harpy-recovery.sh" || bad "harpyctl recovery diagnostics test"
+
 if (( fail != 0 )); then echo "HARPY CORE checks failed." >&2; exit 1; fi
 echo "HARPY CORE static checks passed."
