@@ -69,10 +69,11 @@
 - [x] Architecture baseline for NIST FIPS 203 ML-KEM-768, FIPS 204 ML-DSA-65, and FIPS 205 SLH-DSA.
 - [x] Read-only OpenSSL capability inventory.
 - [x] Ephemeral operation smoke-test source for ML-KEM KEM agreement and ML-DSA / SLH-DSA signature verification and tamper rejection.
+- [x] Local TLS 1.3 smoke-test source forcing X25519MLKEM768 and rejecting a classical-only peer under strict hybrid-only policy.
 - [x] Threat model covering key custody, hybrid downgrade, boot-chain trust, kernel confidentiality/integrity, and release gates.
-- [ ] Execute PQC operation smoke tests in Debian Trixie CI and inspect results.
+- [ ] Execute updated PQC operation and TLS smoke tests in Debian Trixie CI and inspect results.
 - [ ] Independent implementation interoperability and official NIST vector coverage.
-- [ ] TLS 1.3 hybrid negotiation tests with negotiated-group and downgrade evidence.
+- [ ] TLS 1.3 hybrid interoperability against independent controlled peers.
 - [ ] Key-custody architecture, lifecycle, recovery, revocation, and hardware-backed storage review.
 - [ ] Signed package/update/artifact trust-chain design and rollback protection.
 - [ ] Secure Boot, bootloader, initramfs, kernel, and module-signature compatibility research.

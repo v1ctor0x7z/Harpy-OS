@@ -22,7 +22,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
 - **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
 - **ANTSPY:** endpoint monitoring and privacy controls.
-- **HARPY PQC:** standardized post-quantum cryptography foundation using the maintained Debian OpenSSL provider, with operation smoke tests and a separate boot/key-custody security track.
+- **HARPY PQC:** standardized post-quantum cryptography foundation using the maintained Debian OpenSSL provider, with KEM/signature operation checks, local hybrid TLS negotiation tests, and a separate boot/key-custody security track.
 - **NATIVE KERNEL RESEARCH:** parallel research track; not a release blocker.
 
 ## HARPY CORE source features
@@ -35,7 +35,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - OpenSSL 3.5 series and HARPY PQC capability / ephemeral operation diagnostics.
 
 ## HARPY PQC
-See [docs/HARPY-PQC.md](docs/HARPY-PQC.md) and [docs/HARPY-PQC-THREAT-MODEL.md](docs/HARPY-PQC-THREAT-MODEL.md). The current code performs ephemeral algorithm-operation smoke tests only. Persistent key custody, hybrid TLS deployment, signed updates, Secure Boot migration, and kernel integration are not yet enabled.
+See [docs/HARPY-PQC.md](docs/HARPY-PQC.md) and [docs/HARPY-PQC-THREAT-MODEL.md](docs/HARPY-PQC-THREAT-MODEL.md). The current self-test verifies ephemeral KEM/signature operations and a local TLS 1.3 X25519MLKEM768 handshake with strict classical-only downgrade rejection. It is not a production TLS policy or independent interoperability proof. Persistent key custody, signed updates, Secure Boot migration, and kernel integration are not yet enabled.
 
 ## HARPY INSTALLER source features
 - Calamares configuration maintained separately under /etc/calamares.

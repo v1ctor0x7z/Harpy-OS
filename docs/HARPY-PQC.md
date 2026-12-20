@@ -47,8 +47,9 @@ The existing LUKS/dm-crypt disk-encryption design remains a separate concern. Do
 Prefer a maintained distribution-provided OpenSSL build with native support for final NIST algorithms. Debian Trixie provides the OpenSSL 3.5 series; HARPY must still test the exact package and provider in the image.
 
 - harpy-pqc-doctor inventories OpenSSL version and advertised default-provider algorithms. It is read-only and does not prove operations work.
-- harpy-pqc-self-test performs ephemeral ML-KEM-768 encapsulation/decapsulation and ML-DSA-65 / SLH-DSA-SHA2-128s signature tests, including rejection of altered messages. Test keys are confined to tmpfs and removed on exit.
-- The self-test is a smoke test, not a conformance suite, a FIPS 140 validation, an independent interoperability test, a key vault, or a TLS test.
+- harpy-pqc-self-test performs ephemeral ML-KEM-768 encapsulation/decapsulation and ML-DSA-65 / SLH-DSA-SHA2-128s signature tests, including rejection of altered messages.
+- The self-test also performs a local TLS 1.3 handshake forcing X25519MLKEM768 and confirms a strict hybrid-only client rejects a classical-only peer. It binds only to loopback; the temporary RSA certificate is classical and only authenticates the test endpoint.
+- Test keys and certificates are confined to tmpfs and removed on exit. This is a smoke test, not a conformance suite, FIPS 140 validation, independent interoperability test, production TLS policy, key vault, or kernel integration.
 
 Do not add an alternate provider or third-party cryptographic library to the base image until its provenance, maintenance, licensing, API compatibility, and security review are documented. Do not implement cryptographic primitives in HARPY code.
 
@@ -65,9 +66,9 @@ See docs/HARPY-PQC-THREAT-MODEL.md for the threat model and release gates.
 ## Release and migration gates
 
 1. Inventory OpenSSL version, providers, and algorithm availability on each supported image.
-2. Run ephemeral operation smoke tests in Debian Trixie CI.
+2. Run ephemeral KEM, signature, hybrid TLS, and strict downgrade-rejection smoke tests in Debian Trixie CI.
 3. Verify interoperability with an independent implementation and published NIST test vectors.
-4. Test TLS 1.3 hybrid negotiation against controlled peers; record the negotiated group and test downgrade behavior.
+4. Test TLS 1.3 hybrid negotiation against independent controlled peers; record the negotiated group and test downgrade behavior.
 5. Define key storage and access controls; private keys must never enter Git, logs, model prompts, or ordinary configuration files.
 6. Define certificate, package, boot, and artifact-signing formats and a migration/rollback plan.
 7. Add reproducible tests, SBOM entries, provenance, and release documentation.

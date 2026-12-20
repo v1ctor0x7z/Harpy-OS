@@ -28,7 +28,15 @@ minimum_version="$(printf '%s\n' 3.5 "$openssl_version" | sort -V | head -n 1)"
 
 WORKDIR="$(mktemp -d /dev/shm/harpy-pqc-selftest.XXXXXX)" || fail "Não foi possível criar diretório temporário em tmpfs."
 chmod 0700 "$WORKDIR"
-trap 'rm -rf -- "$WORKDIR"' EXIT HUP INT TERM
+SERVER_PID=""
+cleanup() {
+    if [ -n "$SERVER_PID" ]; then
+        kill "$SERVER_PID" 2>/dev/null || true
+        wait "$SERVER_PID" 2>/dev/null || true
+    fi
+    rm -rf -- "$WORKDIR"
+}
+trap cleanup EXIT HUP INT TERM
 ulimit -c 0 2>/dev/null || true
 
 printf '%s\n' 'HARPY PQC — teste criptográfico efêmero'
@@ -83,6 +91,66 @@ test_signature() {
 test_signature "ML-DSA-65" "ML-DSA-65 (FIPS 204)"
 test_signature "SLH-DSA-SHA2-128s" "SLH-DSA-SHA2-128s (FIPS 205)"
 
+# Exercise actual TLS 1.3 negotiation over loopback, forcing the hybrid group.
+# The temporary RSA certificate only authenticates this local test endpoint;
+# it does not make the TLS authentication signature post-quantum.
+openssl req -provider default -x509 -newkey rsa:2048 -nodes \
+    -keyout "$WORKDIR/tls-server.key" -out "$WORKDIR/tls-server.crt" \
+    -subj "/CN=localhost" -days 1 >/dev/null 2>&1 \
+    || fail "Certificado temporário para teste TLS não pôde ser criado."
+
+start_tls_server() {
+    server_groups="$1"
+    server_log="$2"
+    for attempt in 1 2 3 4 5; do
+        TLS_PORT=$((40000 + RANDOM % 20000))
+        openssl s_server -provider default -accept "127.0.0.1:$TLS_PORT" \
+            -cert "$WORKDIR/tls-server.crt" -key "$WORKDIR/tls-server.key" \
+            -tls1_3 -groups "$server_groups" -quiet -naccept 1 \
+            >"$server_log" 2>&1 &
+        SERVER_PID=$!
+        sleep 0.2
+        if kill -0 "$SERVER_PID" 2>/dev/null; then
+            return 0
+        fi
+        wait "$SERVER_PID" 2>/dev/null || true
+        SERVER_PID=""
+    done
+    fail "Não foi possível iniciar servidor TLS de teste em loopback."
+}
+
+start_tls_server "X25519MLKEM768" "$WORKDIR/tls-hybrid-server.log"
+if ! printf '%s\n' 'HARPY PQC loopback handshake' | timeout 10 openssl s_client \
+    -provider default -connect "127.0.0.1:$TLS_PORT" -tls1_3 \
+    -groups X25519MLKEM768 -brief -verify_return_error \
+    -CAfile "$WORKDIR/tls-server.crt" -servername localhost \
+    >"$WORKDIR/tls-hybrid-client.log" 2>&1; then
+    cat "$WORKDIR/tls-hybrid-client.log" >&2
+    fail "TLS 1.3 híbrido não foi estabelecido."
+fi
+grep -Fq 'Negotiated TLS1.3 group: X25519MLKEM768' "$WORKDIR/tls-hybrid-client.log" \
+    || fail "TLS conectou, mas o grupo híbrido esperado não foi negociado."
+wait "$SERVER_PID" 2>/dev/null || true
+SERVER_PID=""
+pass "TLS 1.3: grupo híbrido X25519MLKEM768 negociado em loopback."
+
+# A strict hybrid-only client must reject a classical-only peer, not silently
+# fall back to X25519. This is a local policy test, not a global system policy.
+start_tls_server "X25519" "$WORKDIR/tls-classical-server.log"
+if printf '%s\n' 'HARPY PQC downgrade test' | timeout 10 openssl s_client \
+    -provider default -connect "127.0.0.1:$TLS_PORT" -tls1_3 \
+    -groups X25519MLKEM768 -brief -verify_return_error \
+    -CAfile "$WORKDIR/tls-server.crt" -servername localhost \
+    >"$WORKDIR/tls-downgrade-client.log" 2>&1; then
+    fail "Cliente com política híbrida estrita aceitou peer clássico-only."
+fi
+grep -Eqi 'handshake failure|no suitable key share|no shared groups' "$WORKDIR/tls-downgrade-client.log" \
+    || fail "A tentativa de downgrade falhou por motivo não reconhecido; revise o log local."
+wait "$SERVER_PID" 2>/dev/null || true
+SERVER_PID=""
+pass "TLS 1.3: downgrade para peer clássico-only rejeitado sob política híbrida estrita."
+
 printf '\n%s\n' 'RESULTADO: operações locais básicas concluídas.'
 printf '%s\n' 'Limites: não valida certificação FIPS 140, vetores oficiais completos,'
-printf '%s\n' 'TLS híbrido, armazenamento de chaves, boot seguro ou segurança do kernel.'
+printf '%s\n' 'interoperabilidade independente, armazenamento de chaves, boot seguro'
+printf '%s\n' 'ou segurança do kernel. TLS testado somente contra OpenSSL local.'

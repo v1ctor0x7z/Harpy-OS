@@ -76,7 +76,7 @@ Before persistent key generation or use is enabled, specify and review:
 
 ## Current implementation boundary
 
-The initial harpy-pqc-self-test creates disposable test keys only in a tmpfs directory, verifies ML-KEM-768 shared-secret agreement, verifies ML-DSA-65 and SLH-DSA signatures, and checks rejection of altered messages. It is a smoke test, not a conformance suite, certification, key vault, TLS deployment, or kernel integration.
+The initial harpy-pqc-self-test creates disposable test keys only in a tmpfs directory, verifies ML-KEM-768 shared-secret agreement, verifies ML-DSA-65 and SLH-DSA signatures, and checks rejection of altered messages. It also starts a temporary TLS 1.3 server bound exclusively to loopback, forces X25519MLKEM768, checks the actual negotiated group, and confirms a hybrid-only client rejects a classical-only server. The temporary RSA certificate authenticates only the local test server; it is not a PQC signature. This is a smoke test, not a conformance suite, certification, independent peer interoperability, production TLS policy, key vault, or kernel integration.
 
 The temporary test files are removed on exit. This is not a cryptographic erasure guarantee: tmpfs may be swapped, snapshotted, or captured by privileged host instrumentation. The command refuses to fall back to an ordinary disk-backed temporary directory.
 

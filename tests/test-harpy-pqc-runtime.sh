@@ -9,6 +9,8 @@ OUTPUT="$(bash "$SELFTEST")"
 grep -Fq 'ML-KEM-768: encapsulamento/decapsulamento e segredo compartilhado coincidem.' <<<"$OUTPUT"
 grep -Fq 'ML-DSA-65 (FIPS 204): assinatura válida aceita e mensagem alterada rejeitada.' <<<"$OUTPUT"
 grep -Fq 'SLH-DSA-SHA2-128s (FIPS 205): assinatura válida aceita e mensagem alterada rejeitada.' <<<"$OUTPUT"
+grep -Fq 'TLS 1.3: grupo híbrido X25519MLKEM768 negociado em loopback.' <<<"$OUTPUT"
+grep -Fq 'TLS 1.3: downgrade para peer clássico-only rejeitado sob política híbrida estrita.' <<<"$OUTPUT"
 grep -Fq 'não valida certificação FIPS 140' <<<"$OUTPUT"
 printf '%s\n' "$OUTPUT"
 printf '%s\n' 'HARPY PQC runtime tests: PASS'
