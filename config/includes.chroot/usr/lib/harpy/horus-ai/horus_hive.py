@@ -497,6 +497,8 @@ class AgentRuntime:
                 raise PermissionError("Hardware collection requires explicit request opt-in")
             if agent_id == "soc_incident_history" and not request.include_incidents:
                 raise PermissionError("Incident history requires explicit request opt-in")
+            if agent_id == "soc_investigative_context" and not request.include_investigative_context:
+                raise PermissionError("Investigative context requires explicit request opt-in")
             dependencies = tuple(spec.depends_on)
             if any(dep not in selected_ids for dep in dependencies):
                 raise ValueError(f"Missing dependency for {agent_id}")
