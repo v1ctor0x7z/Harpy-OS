@@ -244,3 +244,8 @@ O hash não é assinatura digital nem certificação de cadeia de custódia.
 `horus incidents response-plan HINC-<id>` produz recomendações defensivas
 explicáveis, pré-condições, riscos, reversão e aprovadores necessários.
 Nenhum comando é emitido ou executado; todas as ações exigem aprovação humana.
+
+
+## Fase 26 — proveniência do plano de resposta
+
+O plano de resposta agora inclui `dossier_sha256`, calculado sobre a representação JSON canônica do dossiê de entrada (chaves ordenadas, sem espaços variáveis e com valores não finitos rejeitados). A entrada é limitada a 1 MiB e deve ser JSON compatível. O digest permite comparar exatamente o dossiê que fundamentou o plano; não é assinatura digital, autenticação de origem nem prova de cadeia de custódia. Nenhuma ação é executada.
