@@ -555,3 +555,36 @@ horus hive run --text "investigue este incidente SOC" --evidence alerta.log --in
 
 Validation covers exact IP overlap, non-matching observables, forensic source
 references, evidence bounds, opt-in enforcement, and no-execution invariants.
+
+
+## Phase 24 — incident case dossier
+
+The read-only case dossier combines one persisted incident snapshot, its
+bounded lifecycle timeline, and recurrence findings that match the incident's
+source IP and, when present, its rule IDs. It includes a SHA-256 digest of the
+canonical incident snapshot and a generation timestamp.
+
+```bash
+horus incidents dossier HINC-<id> --timeline-limit 200 --recurrence-limit 50
+```
+
+The digest is an integrity reference, not a digital signature, verified
+acquisition record, or certified chain of custody. Dossier generation does not
+collect telemetry or change incident state.
+
+## Phase 25 — defensive response plan
+
+Generate a deterministic, explainable response recommendation plan from the
+dossier:
+
+```bash
+horus incidents response-plan HINC-<id>
+```
+
+Recommendations may include evidence preservation, scope validation, network
+containment review, account protection review, and endpoint isolation review
+when the stored incident explicitly contains relevant context. Each proposal
+includes rationale, preconditions, risks, rollback considerations, and required
+approvers. Plans contain no commands, do not execute actions, and require
+human approval. An observed IP or asset is not proof of maliciousness or
+compromise.
