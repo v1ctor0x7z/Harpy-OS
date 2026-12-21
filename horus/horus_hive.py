@@ -389,7 +389,7 @@ class HivePlanner:
         if is_soc:
             selected.extend(a for a in self.registry.available()
                             if a.agent_id.startswith("soc_")
-                            and a.agent_id != "soc_telemetry")
+                            and a.agent_id not in {"soc_telemetry", "soc_incident_history"})
         if is_forensic:
             selected.extend(a for a in self.registry.available()
                             if a.agent_id == "digital_forensics")
