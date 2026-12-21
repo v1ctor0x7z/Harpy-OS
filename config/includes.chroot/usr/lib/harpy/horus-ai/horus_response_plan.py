@@ -57,6 +57,8 @@ def _validate_bounded_json(value) -> None:
                 raise ValueError("Incident dossier exceeds the 1 MiB input limit")
             text_bytes += len(current.encode("utf-8"))
         elif isinstance(current, dict):
+            if len(current) > MAX_DOSSIER_NODES - nodes:
+                raise ValueError("Incident dossier exceeds the JSON node limit")
             for key, item in current.items():
                 if not isinstance(key, str):
                     raise ValueError("Dossier object keys must be strings")
@@ -65,7 +67,10 @@ def _validate_bounded_json(value) -> None:
                 text_bytes += len(key.encode("utf-8"))
                 stack.append((item, depth + 1))
         elif isinstance(current, (list, tuple)):
-            stack.extend((item, depth + 1) for item in current)
+            if len(current) > MAX_DOSSIER_NODES - nodes:
+                raise ValueError("Incident dossier exceeds the JSON node limit")
+            for item in current:
+                stack.append((item, depth + 1))
         elif current is None or isinstance(current, (bool, int, float)):
             pass
         else:
