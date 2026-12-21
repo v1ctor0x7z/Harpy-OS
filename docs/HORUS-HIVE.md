@@ -603,3 +603,6 @@ The read-only response planner validates incident identifiers against the dossie
 ## Phase 26 — response-plan provenance
 
 The defensive response plan now carries a SHA-256 digest of its canonical JSON dossier input. Canonicalization sorts object keys, rejects non-finite/non-JSON values, and enforces a 1 MiB input limit. The digest ties the plan to the exact input representation for comparison; it is not a digital signature, source authentication, or certified chain-of-custody proof. The planner remains recommendation-only and does not execute actions.
+
+
+The dossier preflight now enforces a maximum nesting depth of 32, 100,000 JSON nodes, and 1 MiB of accumulated text before canonical serialization. This bounds traversal and avoids serializing oversized or deeply nested Python objects first.
