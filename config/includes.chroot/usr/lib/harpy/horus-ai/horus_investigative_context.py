@@ -73,12 +73,23 @@ def build_investigative_context(evidence: str, incident_result: dict,
         for finding in findings[:100] if isinstance(findings, list) else []:
             if not isinstance(finding, dict):
                 continue
-            if finding.get("correlation") == "threat_intel" or finding.get("source") == "threat_intel":
+            if (finding.get("indicator_type") == "ip"
+                    and finding.get("observed_field") == "src_ip"
+                    and isinstance(finding.get("indicator"), str)):
+                try:
+                    finding_ip = str(ipaddress.ip_address(finding["indicator"]))
+                except ValueError:
+                    continue
+                if finding_ip != normalized_ip:
+                    continue
                 stored_ioc_context.append({
                     "incident_id": str(incident.get("incident_id", ""))[:64],
                     "source_ip": normalized_ip,
+                    "indicator": finding_ip,
                     "finding_ref": str(finding.get("rule_id", "stored_ioc"))[:80],
+                    "event_ref": str(finding.get("event_ref", ""))[:32],
                     "evidence_refs": refs,
+                    "match_basis": "exact_ip_ioc_observed_in_src_ip",
                 })
     recurrence = recurrence_result.get("findings", [])
     recurrence_matches = []
