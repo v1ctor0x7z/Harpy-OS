@@ -470,7 +470,7 @@ class IncidentStore:
             },
             "provenance": {
                 "incident_payload_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
-                "timeline_event_count": len(timeline.get("events", [])),
+                "timeline_event_count": len(timeline.get("timeline", [])),
                 "source": "local_incident_store",
                 "generated_at": datetime.now(timezone.utc).isoformat(),
                 "hash_is_integrity_reference_not_signature": True,
