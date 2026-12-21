@@ -77,6 +77,17 @@ class ResponsePlanTests(unittest.TestCase):
         oversized["operator_note"] = "x" * (1024 * 1024)
         with self.assertRaises(ValueError):
             build_response_plan(oversized)
+        too_deep = dossier()
+        nested = too_deep
+        for _ in range(34):
+            nested["next"] = {}
+            nested = nested["next"]
+        with self.assertRaises(ValueError):
+            build_response_plan(too_deep)
+        too_many_nodes = dossier()
+        too_many_nodes["items"] = [None] * 100001
+        with self.assertRaises(ValueError):
+            build_response_plan(too_many_nodes)
         invalid_json = dossier()
         invalid_json["operator_note"] = object()
         with self.assertRaises(ValueError):
