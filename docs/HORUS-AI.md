@@ -249,3 +249,6 @@ Nenhum comando é emitido ou executado; todas as ações exigem aprovação huma
 ## Fase 26 — proveniência do plano de resposta
 
 O plano de resposta agora inclui `dossier_sha256`, calculado sobre a representação JSON canônica do dossiê de entrada (chaves ordenadas, sem espaços variáveis e com valores não finitos rejeitados). A entrada é limitada a 1 MiB e deve ser JSON compatível. O digest permite comparar exatamente o dossiê que fundamentou o plano; não é assinatura digital, autenticação de origem nem prova de cadeia de custódia. Nenhuma ação é executada.
+
+
+A validação de entrada do dossiê também faz uma pré-verificação iterativa antes da serialização: profundidade máxima de 32 níveis, até 100.000 nós e até 1 MiB de texto acumulado. Isso evita serializar primeiro uma estrutura excessivamente profunda ou volumosa. Tuplas e objetos Python não JSON são rejeitados quando incompatíveis com o formato esperado; a saída continua limitada a JSON canônico.
