@@ -311,7 +311,7 @@ class HorusTests(unittest.TestCase):
             with patch("builtins.print") as output:
                 self.assertEqual(horus.main(), 0)
         report = json.loads(output.call_args.args[0])
-        self.assertEqual(report["summary"]["available_agents"], 7)
+        self.assertEqual(report["summary"]["available_agents"], 8)
         self.assertGreater(report["summary"]["planned_agents"], 0)
         self.assertTrue(all(item["available"] for item in report["available_agents"]))
         self.assertTrue(all(not item["enabled"] for item in report["planned_agents"]))
