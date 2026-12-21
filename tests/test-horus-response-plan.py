@@ -47,6 +47,26 @@ class ResponsePlanTests(unittest.TestCase):
         self.assertNotIn("review_network_containment",
                          {item["action_type"] for item in invalid_ip["actions"]})
 
+
+    def test_rejects_malformed_incident_ids_and_handles_untrusted_severity_types(self):
+        invalid = dossier()
+        invalid["incident"]["incident_id"] = "HINC-../../etc/passwd"
+        with self.assertRaises(ValueError):
+            build_response_plan(invalid)
+        result = build_response_plan(dossier(["unexpected", "severity"]))
+        self.assertEqual(result["incident_severity"], "informational")
+        self.assertEqual(result["response_tier"], "monitoring_review")
+
+    def test_bounds_untrusted_rule_and_asset_collections(self):
+        result = build_response_plan(dossier(
+            "high", source_ip=None,
+            rule_ids=["OTHER"] * 10000,
+            assets=[{"asset": f"host-{index}"} for index in range(10000)],
+        ))
+        kinds = {item["action_type"] for item in result["actions"]}
+        self.assertIn("review_endpoint_isolation", kinds)
+        self.assertLessEqual(result["action_count"], 12)
+
     def test_rejects_invalid_dossiers_and_unknown_severity_falls_back(self):
         with self.assertRaises(ValueError):
             build_response_plan({})
