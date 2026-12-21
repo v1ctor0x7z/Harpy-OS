@@ -505,3 +505,21 @@ No feed is loaded implicitly and no remote source is contacted. A missing,
 oversized, unreadable, or invalid feed produces a bounded source warning while
 ordinary telemetry collection continues. The feature is opt-in per call;
 operators remain responsible for feed provenance and freshness.
+
+
+# Phase 7 — opt-in persisted SOC incident history
+
+The registry includes `soc_incident_history`, a read-only specialist that
+returns a bounded snapshot of up to 50 persisted incidents and 25 recurrence
+patterns from the local IncidentStore. It is not selected during ordinary SOC
+routing. Operators must explicitly request it with `--incidents`:
+
+```bash
+horus hive plan --text "investigue este incidente" --incidents
+horus hive run --text "investigue este incidente" --evidence alerta.json --incidents
+```
+
+The request envelope carries an explicit opt-in flag, and the runtime rejects
+a plan that selects this specialist without that flag. The specialist does not
+collect fresh telemetry, change incident status, or authorize response actions.
+Its output is historical context and remains subject to human review.
