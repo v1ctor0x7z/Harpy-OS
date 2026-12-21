@@ -8,6 +8,7 @@ import json
 import re
 
 MAX_ACTIONS = 12
+MAX_DOSSIER_BYTES = 1024 * 1024
 SEVERITY_TIER = {
     "critical": "urgent_review",
     "high": "priority_review",
@@ -41,6 +42,16 @@ def build_response_plan(dossier: dict) -> dict:
     """Build bounded, explainable recommendations from one validated incident dossier."""
     if not isinstance(dossier, dict) or dossier.get("schema_version") != "1.0":
         raise ValueError("Unsupported or invalid incident dossier")
+    try:
+        canonical_dossier = json.dumps(
+            dossier, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=False, allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError, RecursionError) as exc:
+        raise ValueError("Dossier must contain finite JSON-compatible values") from exc
+    if len(canonical_dossier) > MAX_DOSSIER_BYTES:
+        raise ValueError("Incident dossier exceeds the 1 MiB input limit")
+    dossier_sha256 = hashlib.sha256(canonical_dossier).hexdigest()
     incident = dossier.get("incident")
     if not isinstance(incident, dict):
         raise ValueError("Dossier incident payload is missing")
@@ -121,6 +132,8 @@ def build_response_plan(dossier: dict) -> dict:
         "schema_version": "1.0",
         "plan_id": "HRP-" + hashlib.sha256(incident_id.encode("utf-8")).hexdigest()[:20].upper(),
         "incident_id": incident_id,
+        "dossier_sha256": dossier_sha256,
+        "dossier_integrity_reference": "SHA-256 of canonical input dossier; not a signature or chain-of-custody proof",
         "response_tier": SEVERITY_TIER[severity],
         "incident_severity": severity,
         "actions": actions,
