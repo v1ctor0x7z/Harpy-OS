@@ -105,6 +105,7 @@ class AgentRequest:
     request_id: str = ""
     include_telemetry: bool = False
     include_hardware: bool = False
+    include_incidents: bool = False
     context_messages: tuple[AgentMessage, ...] = ()
     protocol_version: str = "1.0"
 
@@ -115,7 +116,7 @@ class AgentRequest:
             raise ValueError("Objective exceeds the 20,000 character limit")
         if not isinstance(self.evidence, str) or len(self.evidence) > MAX_EVIDENCE_CHARS:
             raise ValueError("Evidence exceeds the 20,000 character limit")
-        if not isinstance(self.include_telemetry, bool) or not isinstance(self.include_hardware, bool):
+        if any(not isinstance(flag, bool) for flag in (self.include_telemetry, self.include_hardware, self.include_incidents)):
             raise ValueError("Optional collection flags must be boolean")
         if len(self.context_messages) > MAX_MESSAGES_PER_RUN:
             raise ValueError("Too many shared context messages")
@@ -296,6 +297,28 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
         lambda request: hardware_report(),
     )
 
+    def incident_history(request):
+        from horus_incidents import IncidentStore
+        store = IncidentStore()
+        incidents = store.list_incidents(limit=50)
+        recurrence = store.recurrence(limit=25)
+        return {
+            "incidents": incidents,
+            "recurrence": recurrence,
+            "data_scope": "Somente histórico persistido; nenhuma coleta nova ou alteração de estado.",
+            "human_review_required": True,
+            "execution_authorized": False,
+        }
+
+    registry.register(
+        AgentSpec("soc_incident_history", "SOC Incident History",
+                  "Read-only context from persisted incidents and recurrence.",
+                  ("incident_history", "recurrence_patterns"),
+                  ("incident_history", "historical_incidents"),
+                  priority=25, status="implemented", enabled=True),
+        incident_history,
+    )
+
     planned = [
         ("mirror", "MIRROR", "Infrastructure digital twin.", ("asset_graph", "dependency_analysis")),
         ("oracle", "ORACLE", "Risk and scenario analysis.", ("risk_forecasting", "scenario_analysis")),
@@ -346,12 +369,12 @@ class HivePlanner:
         self.registry = registry or default_registry()
 
     def plan(self, request: str, *, include_telemetry: bool = False,
-             include_hardware: bool = False) -> dict:
+             include_hardware: bool = False, include_incidents: bool = False) -> dict:
         if not isinstance(request, str) or not request.strip():
             raise ValueError("Request must be non-empty text")
         if len(request) > MAX_REQUEST_CHARS:
             raise ValueError(f"Request exceeds {MAX_REQUEST_CHARS} characters")
-        if not isinstance(include_telemetry, bool) or not isinstance(include_hardware, bool):
+        if any(not isinstance(flag, bool) for flag in (include_telemetry, include_hardware, include_incidents)):
             raise ValueError("Optional collection flags must be boolean")
         normalized = request.casefold()
         is_forensic = any(
@@ -376,6 +399,9 @@ class HivePlanner:
         if include_hardware:
             selected.extend(a for a in self.registry.available()
                             if a.agent_id == "hardware_profile")
+        if include_incidents:
+            selected.extend(a for a in self.registry.available()
+                            if a.agent_id == "soc_incident_history")
         selected = selected[:MAX_AGENTS_PER_PLAN]
         return {
             "protocol_version": "1.0",
@@ -439,6 +465,8 @@ class AgentRuntime:
                 raise PermissionError("Local telemetry requires explicit request opt-in")
             if agent_id == "hardware_profile" and not request.include_hardware:
                 raise PermissionError("Hardware collection requires explicit request opt-in")
+            if agent_id == "soc_incident_history" and not request.include_incidents:
+                raise PermissionError("Incident history requires explicit request opt-in")
             dependencies = tuple(spec.depends_on)
             if any(dep not in selected_ids for dep in dependencies):
                 raise ValueError(f"Missing dependency for {agent_id}")
