@@ -182,6 +182,15 @@ class IncidentStoreTests(unittest.TestCase):
         self.assertTrue(dossier["human_review_required"])
         self.assertFalse(dossier["execution_authorized"])
 
+    def test_case_dossier_preserves_recurrence_scan_truncation_flag(self):
+        self.store.ingest([self.item])
+        self.store.recurrence = lambda **kwargs: {
+            "findings": [], "observation_scan_truncated": True,
+            "human_review_required": True, "execution_authorized": False,
+        }
+        dossier = self.store.case_dossier("HINC-ABC123")
+        self.assertTrue(dossier["recurrence_context"]["scan_truncated"])
+
     def test_case_dossier_rejects_unknown_id_and_invalid_limits(self):
         with self.assertRaises(KeyError):
             self.store.case_dossier("HINC-MISSING")
