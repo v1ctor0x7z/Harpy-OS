@@ -34,6 +34,11 @@ class ResponsePlanTests(unittest.TestCase):
         self.assertTrue(all(item["status"] == "proposed_not_executed" for item in result["actions"]))
         self.assertTrue(all(item["required_approvals"] for item in result["actions"]))
         self.assertFalse(result["execution_authorized"])
+        self.assertEqual(len(result["dossier_sha256"]), 64)
+        self.assertEqual(result["dossier_sha256"], build_response_plan(dossier())["dossier_sha256"])
+        changed = dossier()
+        changed["incident"]["severity"] = "medium"
+        self.assertNotEqual(result["dossier_sha256"], build_response_plan(changed)["dossier_sha256"])
         self.assertTrue(result["approval_policy"]["all_actions_require_human_approval"])
 
     def test_no_unfounded_network_or_endpoint_actions(self):
@@ -66,6 +71,16 @@ class ResponsePlanTests(unittest.TestCase):
         kinds = {item["action_type"] for item in result["actions"]}
         self.assertIn("review_endpoint_isolation", kinds)
         self.assertLessEqual(result["action_count"], 12)
+
+    def test_rejects_oversized_or_non_json_dossiers(self):
+        oversized = dossier()
+        oversized["operator_note"] = "x" * (1024 * 1024)
+        with self.assertRaises(ValueError):
+            build_response_plan(oversized)
+        invalid_json = dossier()
+        invalid_json["operator_note"] = object()
+        with self.assertRaises(ValueError):
+            build_response_plan(invalid_json)
 
     def test_rejects_invalid_dossiers_and_unknown_severity_falls_back(self):
         with self.assertRaises(ValueError):
