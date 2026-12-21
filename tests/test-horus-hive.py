@@ -132,11 +132,14 @@ class HivePhaseTwoTests(unittest.TestCase):
             {"agent_id": "soc_investigative_context"}]}
         with self.assertRaisesRegex(PermissionError, "explicit request opt-in"):
             AgentRuntime(registry).execute(AgentRequest("investigue", evidence="log"), agent_plan)
-        with self.assertRaisesRegex(ValueError, "requires operator-supplied evidence"):
-            AgentRuntime(registry).execute(
-                AgentRequest("investigue", include_investigative_context=True),
-                agent_plan,
-            )
+        missing_evidence = AgentRuntime(registry).execute(
+            AgentRequest("investigue", include_investigative_context=True),
+            agent_plan,
+        )
+        failed = next(item for item in missing_evidence["results"]
+                      if item["agent_id"] == "soc_investigative_context")
+        self.assertEqual(failed["status"], "failed")
+        self.assertIn("requires operator-supplied evidence", failed["error"])
 \n    def test_planned_agents_are_never_selected(self):
         registry = default_registry(lambda system, user: "analysis")
         result = HivePlanner(registry).plan(
