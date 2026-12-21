@@ -305,6 +305,36 @@ class HorusTests(unittest.TestCase):
         self.assertEqual(rendered["recurrence"], recurring)
         self.assertFalse(rendered["execution_authorized"])
 
+
+    def test_incident_dossier_cli_uses_bounded_read_only_store(self):
+        import horus_incidents as incident_module
+        dossier = {"schema_version": "1.0", "incident": {"incident_id": "HINC-ABC123"},
+                   "human_review_required": True, "execution_authorized": False}
+        with patch.object(incident_module, "IncidentStore") as store_class:
+            store_class.return_value.case_dossier.return_value = dossier
+            with patch.object(sys, "argv", ["horus", "incidents", "dossier", "HINC-ABC123",
+                                            "--timeline-limit", "40", "--recurrence-limit", "12"]):
+                with patch("builtins.print") as output:
+                    self.assertEqual(horus.main(), 0)
+        store_class.return_value.case_dossier.assert_called_once_with(
+            "HINC-ABC123", timeline_limit=40, recurrence_limit=12
+        )
+        self.assertEqual(json.loads(output.call_args.args[0]), dossier)
+
+    def test_incident_response_plan_cli_is_review_only(self):
+        import horus_incidents as incident_module
+        import horus_response_plan as response_module
+        dossier = {"schema_version": "1.0", "incident": {"incident_id": "HINC-ABC123"}}
+        plan = {"plan_id": "HRP-ABC", "actions": [], "execution_authorized": False}
+        with patch.object(incident_module, "IncidentStore") as store_class, \\
+             patch.object(response_module, "build_response_plan", return_value=plan) as builder:
+            store_class.return_value.case_dossier.return_value = dossier
+            with patch.object(sys, "argv", ["horus", "incidents", "response-plan", "HINC-ABC123"]):
+                with patch("builtins.print") as output:
+                    self.assertEqual(horus.main(), 0)
+        builder.assert_called_once_with(dossier)
+        self.assertEqual(json.loads(output.call_args.args[0]), plan)
+
     def test_hive_status_cli_reports_available_and_planned_agents_read_only(self):
         import horus_hive
         with patch.object(sys, "argv", ["horus", "hive", "status"]):
