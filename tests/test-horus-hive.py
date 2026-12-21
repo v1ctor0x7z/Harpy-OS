@@ -20,7 +20,8 @@ class HivePhaseTwoTests(unittest.TestCase):
         self.assertEqual(
             {a.agent_id for a in registry.available()},
             {"soc_triage", "soc_evidence", "soc_response",
-             "soc_telemetry", "hardware_profile", "digital_forensics"},
+             "soc_telemetry", "hardware_profile", "digital_forensics",
+             "soc_incident_history"},
         )
         self.assertEqual(registry.get("mirror").status, "planned")
         self.assertFalse(registry.get("mirror").enabled)
