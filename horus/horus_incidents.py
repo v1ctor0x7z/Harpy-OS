@@ -2,8 +2,10 @@
 """Local SQLite incident lifecycle for HORUS AI; no response-action execution."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
