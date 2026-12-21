@@ -16,12 +16,12 @@ from horus_hive import (
 class HivePhaseTwoTests(unittest.TestCase):
     def test_registry_binds_existing_specialists_and_future_catalog(self):
         registry = default_registry(lambda system, user: "analysis")
-        self.assertEqual(len(registry.available()), 7)
+        self.assertEqual(len(registry.available()), 8)
         self.assertEqual(
             {a.agent_id for a in registry.available()},
             {"soc_triage", "soc_evidence", "soc_response",
              "soc_telemetry", "hardware_profile", "digital_forensics",
-             "soc_incident_history"},
+             "soc_incident_history", "soc_investigative_context"},
         )
         self.assertEqual(registry.get("mirror").status, "planned")
         self.assertFalse(registry.get("mirror").enabled)
@@ -114,7 +114,30 @@ class HivePhaseTwoTests(unittest.TestCase):
         self.assertFalse(output["execution_authorized"])
         self.assertFalse(result["execution_authorized"])
 
-    def test_planned_agents_are_never_selected(self):
+
+    def test_investigative_context_is_opt_in_and_requires_supplied_evidence(self):
+        registry = default_registry(lambda system, user: "analysis")
+        planner = HivePlanner(registry)
+        default = planner.plan("investigue este incidente de segurança")
+        self.assertNotIn("soc_investigative_context",
+                         {item["agent_id"] for item in default["selected_agents"]})
+        opted_in = planner.plan(
+            "investigue este incidente de segurança",
+            include_investigative_context=True,
+        )
+        self.assertIn("soc_investigative_context",
+                      {item["agent_id"] for item in opted_in["selected_agents"]})
+        agent_plan = {"protocol_version": "1.0", "selected_agents": [
+            {"agent_id": "soc_triage"}, {"agent_id": "soc_evidence"},
+            {"agent_id": "soc_investigative_context"}]}
+        with self.assertRaisesRegex(PermissionError, "explicit request opt-in"):
+            AgentRuntime(registry).execute(AgentRequest("investigue", evidence="log"), agent_plan)
+        with self.assertRaisesRegex(ValueError, "requires operator-supplied evidence"):
+            AgentRuntime(registry).execute(
+                AgentRequest("investigue", include_investigative_context=True),
+                agent_plan,
+            )
+\n    def test_planned_agents_are_never_selected(self):
         registry = default_registry(lambda system, user: "analysis")
         result = HivePlanner(registry).plan(
             "Analise a infraestrutura e os riscos de segurança"
