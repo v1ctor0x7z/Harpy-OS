@@ -523,3 +523,35 @@ The request envelope carries an explicit opt-in flag, and the runtime rejects
 a plan that selects this specialist without that flag. The specialist does not
 collect fresh telemetry, change incident status, or authorize response actions.
 Its output is historical context and remains subject to human review.
+
+
+# Phase 23 — opt-in investigative context correlation
+
+The HIVE registry now includes the read-only `soc_investigative_context`
+specialist. It is opt-in through `--investigative-context` and requires
+operator-supplied evidence text. The specialist creates the existing
+deterministic forensic evidence manifest, then joins validated IP addresses
+explicitly present in that evidence against up to 50 persisted incident
+snapshots and 25 recurrence findings.
+
+Exact overlaps retain generated forensic source references (E###). Stored
+threat-intelligence context is surfaced only when a persisted finding is
+explicitly labelled as threat intelligence; this phase does not load a new IOC
+feed, contact external services, or infer a missing match. It does not infer
+causality, compromise, attribution, or maliciousness from an IP overlap.
+
+The specialist is selected only when requested, and the runtime independently
+enforces the opt-in flag. It is read-only, bounded, requires human review, and
+always returns `execution_authorized=false`. The forensic manifest hashes
+operator-supplied text but does not verify acquisition authenticity or provide
+a certified chain of custody.
+
+CLI examples:
+
+```bash
+horus hive plan --text "investigue este incidente SOC" --investigative-context
+horus hive run --text "investigue este incidente SOC" --evidence alerta.log --investigative-context
+```
+
+Validation covers exact IP overlap, non-matching observables, forensic source
+references, evidence bounds, opt-in enforcement, and no-execution invariants.
