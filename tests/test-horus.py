@@ -305,5 +305,19 @@ class HorusTests(unittest.TestCase):
         self.assertEqual(rendered["recurrence"], recurring)
         self.assertFalse(rendered["execution_authorized"])
 
+    def test_hive_status_cli_reports_available_and_planned_agents_read_only(self):
+        import horus_hive
+        with patch.object(sys, "argv", ["horus", "hive", "status"]):
+            with patch("builtins.print") as output:
+                self.assertEqual(horus.main(), 0)
+        report = json.loads(output.call_args.args[0])
+        self.assertEqual(report["summary"]["available_agents"], 6)
+        self.assertGreater(report["summary"]["planned_agents"], 0)
+        self.assertTrue(all(item["available"] for item in report["available_agents"]))
+        self.assertTrue(all(not item["enabled"] for item in report["planned_agents"]))
+        self.assertTrue(report["human_review_required"])
+        self.assertFalse(report["execution_authorized"])
+        self.assertIn("nenhuma análise ou coleta", report["data_scope"])
+
 if __name__ == "__main__":
     unittest.main()
