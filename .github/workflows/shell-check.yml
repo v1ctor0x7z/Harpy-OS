@@ -8,12 +8,6 @@ permissions:
   contents: read
 
 jobs:
-  runner-probe:
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Confirm hosted runner startup
-        run: echo "GitHub-hosted Ubuntu 22.04 runner started successfully."
-
   bash-syntax:
     runs-on: ubuntu-24.04
     steps:
