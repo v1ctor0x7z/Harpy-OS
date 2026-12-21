@@ -768,6 +768,27 @@ def incidents_dossier_command(incident_id: str, *, timeline_limit: int = 200,
         print(f"Erro ao gerar dossiê HORÚS: {exc}", file=sys.stderr)
         return 2
 
+
+def incidents_response_plan_command(incident_id: str, *, timeline_limit: int = 200,
+                                    recurrence_limit: int = 50) -> int:
+    """Create a human-approved defensive recommendation plan; never execute actions."""
+    try:
+        from horus_incidents import IncidentStore
+        from horus_response_plan import build_response_plan
+        dossier = IncidentStore().case_dossier(
+            incident_id, timeline_limit=timeline_limit,
+            recurrence_limit=recurrence_limit,
+        )
+        result = build_response_plan(dossier)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    except KeyError:
+        print("Incidente HORÚS não encontrado.", file=sys.stderr)
+        return 2
+    except (RuntimeError, ValueError, OSError, sqlite3.Error, ImportError, TypeError) as exc:
+        print(f"Erro ao gerar plano de resposta HORÚS: {exc}", file=sys.stderr)
+        return 2
+
 def incidents_overview_command(*, limit: int = 100, recurrence_limit: int = 50) -> int:
     """Summarize stored incident state and recurrence without collecting or mutating data."""
     try:
@@ -863,6 +884,10 @@ def main() -> int:
     incidents_show = incidents_sub.add_parser("show", help="mostrar incidente e linha do tempo")
     incidents_show.add_argument("incident_id")
     incidents_show.add_argument("--timeline-limit", type=int, default=200)
+    incidents_response = incidents_sub.add_parser("response-plan", help="gerar recomendações de resposta sujeitas a aprovação humana")
+    incidents_response.add_argument("incident_id")
+    incidents_response.add_argument("--timeline-limit", type=int, default=200)
+    incidents_response.add_argument("--recurrence-limit", type=int, default=50)
     incidents_dossier = incidents_sub.add_parser("dossier", help="exportar dossiê de incidente com proveniência, somente leitura")
     incidents_dossier.add_argument("incident_id")
     incidents_dossier.add_argument("--timeline-limit", type=int, default=200)
@@ -925,6 +950,9 @@ def main() -> int:
         return incidents_list_command(status=args.status, limit=args.limit)
     if args.command == "incidents" and args.incidents_action == "show":
         return incidents_show_command(args.incident_id, timeline_limit=args.timeline_limit)
+    if args.command == "incidents" and args.incidents_action == "response-plan":
+        return incidents_response_plan_command(args.incident_id, timeline_limit=args.timeline_limit,
+                                               recurrence_limit=args.recurrence_limit)
     if args.command == "incidents" and args.incidents_action == "dossier":
         return incidents_dossier_command(args.incident_id, timeline_limit=args.timeline_limit,
                                          recurrence_limit=args.recurrence_limit)
