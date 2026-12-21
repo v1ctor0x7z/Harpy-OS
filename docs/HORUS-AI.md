@@ -196,3 +196,13 @@ and enforces per-message, per-run, and specialist-count limits. The runtime
 remains sequential. Messages are not persisted, do not authorize actions, and
 do not create a consensus. General chat behavior and explicit cloud opt-in
 remain unchanged.
+
+
+## HORÚS HIVE — operator capability status
+
+Run `horus hive status` to inspect the current specialist catalog without
+starting an analysis, collecting telemetry, or contacting a model provider.
+The JSON report separates registered handlers that are available from
+catalog-only planned agents, lists their declared capabilities and execution
+mode, and marks human review as required. Planned agents remain disabled;
+this command is informational and never authorizes execution.
