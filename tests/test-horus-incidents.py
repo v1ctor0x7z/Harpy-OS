@@ -56,6 +56,33 @@ class IncidentAggregationTests(unittest.TestCase):
         self.assertTrue(item["human_review_required"])
         self.assertFalse(item["execution_authorized"])
 
+    def test_normalizes_ip_addresses_before_cross_finding_merge(self):
+        findings = {
+            "source_a": {"findings": [{
+                "rule_id": "A", "severity": "medium",
+                "source_ip": "2001:0db8:0:0::1", "evidence_refs": ["E1"],
+            }]},
+            "source_b": {"findings": [{
+                "rule_id": "B", "severity": "high",
+                "source_ip": "2001:db8::1", "evidence_refs": ["E1"],
+            }]},
+        }
+        result = incidents.build_incidents(findings)
+        self.assertEqual(result["incident_count"], 1)
+        self.assertEqual(result["incidents"][0]["source_ip"], "2001:db8::1")
+        self.assertEqual(result["incidents"][0]["finding_count"], 2)
+
+    def test_invalid_source_ip_is_not_used_as_a_correlation_key(self):
+        findings = {"auth": {"findings": [
+            {"rule_id": "A", "severity": "low", "source_ip": "not-an-ip",
+             "evidence_refs": ["E1"]},
+            {"rule_id": "B", "severity": "high", "source_ip": "not-an-ip",
+             "evidence_refs": ["E1"]},
+        ]}}
+        result = incidents.build_incidents(findings)
+        self.assertEqual(result["incident_count"], 2)
+        self.assertTrue(all(item["source_ip"] is None for item in result["incidents"]))
+
     def test_does_not_merge_different_ips_or_disjoint_evidence(self):
         findings = [
             {"rule_id": "A", "severity": "medium", "source_ip": "198.51.100.1", "evidence_refs": ["E1"]},
