@@ -663,6 +663,7 @@ def hive_plan_command(request: str, *, include_telemetry: bool = False,
             request, include_telemetry=include_telemetry,
             include_hardware=include_hardware,
             include_incidents=include_incidents,
+            include_investigative_context=include_investigative_context,
         )
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
@@ -687,12 +688,14 @@ def hive_run_command(objective: str, evidence_path: str, *,
             objective, include_telemetry=include_telemetry,
             include_hardware=include_hardware,
             include_incidents=include_incidents,
+            include_investigative_context=include_investigative_context,
         )
         request = AgentRequest(
             objective=objective, evidence=evidence,
             include_telemetry=include_telemetry,
             include_hardware=include_hardware,
             include_incidents=include_incidents,
+            include_investigative_context=include_investigative_context,
         )
         reviewer = AnalystCouncil(model_call)
         result = AgentRuntime(registry).execute(
