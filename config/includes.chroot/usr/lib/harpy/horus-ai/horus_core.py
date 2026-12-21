@@ -615,6 +615,45 @@ def council_command(path_text: str) -> int:
         print(f"Erro no conselho HORÚS: {exc}", file=sys.stderr)
         return 2
 
+def hive_status_command() -> int:
+    """Report implemented and planned HIVE specialists without starting work."""
+    try:
+        from horus_hive import default_registry
+        registry = default_registry()
+        available_ids = {agent.agent_id for agent in registry.available()}
+        agents = [{
+            "agent_id": agent.agent_id,
+            "name": agent.name,
+            "status": agent.status,
+            "enabled": agent.enabled,
+            "available": agent.agent_id in available_ids,
+            "capabilities": list(agent.capabilities),
+            "execution_mode": agent.execution_mode,
+            "requires_approval": agent.requires_approval,
+        } for agent in registry.all()]
+        available = [item for item in agents if item["available"]]
+        planned = [item for item in agents if item["status"] == "planned"]
+        result = {
+            "hive_version": "0.7.0-phase7",
+            "protocol_version": "1.0",
+            "summary": {
+                "registered_agents": len(agents),
+                "available_agents": len(available),
+                "planned_agents": len(planned),
+            },
+            "available_agents": available,
+            "planned_agents": planned,
+            "data_scope": "Somente catálogo e handlers registrados; nenhuma análise ou coleta foi iniciada.",
+            "human_review_required": True,
+            "execution_authorized": False,
+        }
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    except (ImportError, RuntimeError, TypeError, ValueError) as exc:
+        print(f"Erro ao consultar o estado HORÚS HIVE: {exc}", file=sys.stderr)
+        return 2
+
+
 def hive_plan_command(request: str, *, include_telemetry: bool = False,
                       include_hardware: bool = False) -> int:
     try:
@@ -763,6 +802,7 @@ def main() -> int:
     council.add_argument("file", help="caminho do arquivo ou '-' para stdin (máximo 20.000 caracteres)")
     hive = sub.add_parser("hive", help="coordenar especialistas HORÚS HIVE em uma única interface")
     hive_sub = hive.add_subparsers(dest="hive_action", required=True)
+    hive_sub.add_parser("status", help="mostrar especialistas HIVE disponíveis e planejados")
     hive_plan = hive_sub.add_parser("plan", help="gerar plano de especialistas sem executar")
     hive_plan.add_argument("--text", required=True, help="solicitação a classificar (máximo 20.000 caracteres)")
     hive_plan.add_argument("--telemetry", action="store_true", help="incluir coleta local de telemetria (somente leitura)")
@@ -864,6 +904,8 @@ def main() -> int:
             return 2
     if args.command == "council":
         return council_command(args.file)
+    if args.command == "hive" and args.hive_action == "status":
+        return hive_status_command()
     if args.command == "hive" and args.hive_action == "plan":
         return hive_plan_command(args.text, include_telemetry=args.telemetry,
                                  include_hardware=args.hardware)
