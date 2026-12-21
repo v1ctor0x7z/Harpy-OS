@@ -45,7 +45,7 @@ def build_response_plan(dossier: dict) -> dict:
     if not isinstance(incident, dict):
         raise ValueError("Dossier incident payload is missing")
     incident_id = incident.get("incident_id")
-    if not isinstance(incident_id, str) or not re.fullmatch(r"HINC-[A-F0-9]{24}", incident_id):
+    if not isinstance(incident_id, str) or not re.fullmatch(r"HINC-[A-Za-z0-9-]{1,59}", incident_id):
         raise ValueError("Invalid incident identifier")
     severity = incident.get("severity", "informational")
     if not isinstance(severity, str) or severity not in SEVERITY_TIER:
