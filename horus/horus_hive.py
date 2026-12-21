@@ -395,7 +395,8 @@ class HivePlanner:
         self.registry = registry or default_registry()
 
     def plan(self, request: str, *, include_telemetry: bool = False,
-             include_hardware: bool = False, include_incidents: bool = False,\n             include_investigative_context: bool = False) -> dict:
+             include_hardware: bool = False, include_incidents: bool = False,
+             include_investigative_context: bool = False) -> dict:
         if not isinstance(request, str) or not request.strip():
             raise ValueError("Request must be non-empty text")
         if len(request) > MAX_REQUEST_CHARS:
