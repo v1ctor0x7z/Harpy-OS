@@ -215,3 +215,19 @@ read-only `soc_incident_history` specialist. It reads at most 50 stored
 incidents and 25 recurrence patterns. This flag is independent of
 `--telemetry`: it never starts fresh event collection and cannot mutate
 incident state. See `docs/HORUS-HIVE.md` for the runtime enforcement boundary.
+
+
+## Dossiê de incidente — Fase 24
+
+Gere um dossiê JSON somente leitura com o snapshot persistido do incidente,
+sua linha do tempo e padrões recorrentes que correspondam ao mesmo IP e,
+quando disponíveis, às regras do incidente:
+
+```bash
+horus incidents dossier HINC-<id> --timeline-limit 200 --recurrence-limit 50
+```
+
+O dossiê contém um SHA-256 do snapshot canônico do incidente, carimbo de
+geração e limites explícitos de proveniência. O hash é uma referência de
+integridade, não uma assinatura digital, prova de aquisição ou cadeia de
+custódia certificada. A geração não coleta telemetria nem altera o incidente.
