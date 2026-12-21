@@ -43,6 +43,9 @@ class ResponsePlanTests(unittest.TestCase):
         self.assertNotIn("review_endpoint_isolation", kinds)
         self.assertNotIn("review_account_protection", kinds)
         self.assertEqual(result["response_tier"], "standard_review")
+        invalid_ip = build_response_plan(dossier("high", source_ip="not-an-ip", rule_ids=["OTHER"], assets=[]))
+        self.assertNotIn("review_network_containment",
+                         {item["action_type"] for item in invalid_ip["actions"]})
 
     def test_rejects_invalid_dossiers_and_unknown_severity_falls_back(self):
         with self.assertRaises(ValueError):
