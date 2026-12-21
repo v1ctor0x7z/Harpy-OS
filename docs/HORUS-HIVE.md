@@ -598,3 +598,8 @@ Persisted IOC context is included only when the finding explicitly identifies an
 ## Response-plan input hardening
 
 The read-only response planner validates incident identifiers against the dossier identifier format, safely handles non-string severity values, and caps untrusted rule and affected-asset collections before evaluating recommendation rules. It emits proposals only; no commands are generated or executed.
+
+
+## Phase 26 — response-plan provenance
+
+The defensive response plan now carries a SHA-256 digest of its canonical JSON dossier input. Canonicalization sorts object keys, rejects non-finite/non-JSON values, and enforces a 1 MiB input limit. The digest ties the plan to the exact input representation for comparison; it is not a digital signature, source authentication, or certified chain-of-custody proof. The planner remains recommendation-only and does not execute actions.
