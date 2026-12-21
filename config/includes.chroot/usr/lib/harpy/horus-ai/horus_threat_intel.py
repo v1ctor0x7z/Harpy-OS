@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 MAX_FEED_BYTES = 2_000_000
 MAX_INDICATORS = 10_000
 MAX_EVENTS = 500
+MAX_EVENT_MESSAGE_CHARS = 32_768
+MAX_EVIDENCE_REFS = 500
 MAX_REFERENCE = 512
 DOMAIN_RE = re.compile(r"(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(?:\.(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?))*\.?$")
 
@@ -125,8 +127,11 @@ def _event_observables(event):
     """Extract only exact observables from structured Suricata JSON events."""
     if not isinstance(event, dict) or event.get("source") != "suricata":
         return []
+    message = event.get("message")
+    if not isinstance(message, str) or len(message) > MAX_EVENT_MESSAGE_CHARS:
+        return []
     try:
-        record = json.loads(event.get("message", ""))
+        record = json.loads(message)
     except (TypeError, json.JSONDecodeError):
         return []
     if not isinstance(record, dict):
@@ -153,8 +158,16 @@ def match_events(events, intelligence):
         raise ValueError("events deve ser uma lista.")
     if not isinstance(intelligence, dict) or not isinstance(intelligence.get("indicators"), list):
         raise ValueError("intelligence inválida.")
-    lookup = {(item.get("type"), item.get("value")): item
-              for item in intelligence["indicators"] if isinstance(item, dict)}
+    raw_indicators = intelligence["indicators"]
+    if len(raw_indicators) > MAX_INDICATORS:
+        raise ValueError("intelligence excede o limite de indicadores.")
+    lookup = {}
+    for item in raw_indicators:
+        if not isinstance(item, dict):
+            raise ValueError("intelligence contém indicador inválido.")
+        kind = item.get("type")
+        value = normalize_indicator(kind, item.get("value"))
+        lookup[(kind, value)] = item
     findings = []
     for index, event in enumerate(events[:MAX_EVENTS]):
         for kind, raw_value, field in _event_observables(event):
@@ -209,7 +222,11 @@ def correlate_ioc_with_auth_hunt(hunt_result, ioc_result):
             finding["ioc_match_count"] = 0
             enriched.append(finding)
             continue
-        evidence = set(finding.get("evidence_refs", [])) if isinstance(finding.get("evidence_refs"), list) else set()
+        raw_evidence = finding.get("evidence_refs", [])
+        evidence = {
+            str(ref)[:160] for ref in raw_evidence[:MAX_EVIDENCE_REFS]
+            if isinstance(ref, (str, int)) and not isinstance(ref, bool) and str(ref)
+        } if isinstance(raw_evidence, list) else set()
         matches = []
         for item in ioc_result["findings"][:MAX_EVENTS]:
             if not isinstance(item, dict):
@@ -217,6 +234,7 @@ def correlate_ioc_with_auth_hunt(hunt_result, ioc_result):
             if (item.get("indicator_type") == "ip"
                     and item.get("observed_field") == "src_ip"
                     and item.get("indicator") == source_ip
+                    and isinstance(item.get("event_ref"), str)
                     and item.get("event_ref") in evidence):
                 matches.append({
                     "indicator": source_ip,
