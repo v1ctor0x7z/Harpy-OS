@@ -9,6 +9,8 @@ import re
 
 MAX_ACTIONS = 12
 MAX_DOSSIER_BYTES = 1024 * 1024
+MAX_DOSSIER_DEPTH = 32
+MAX_DOSSIER_NODES = 100000
 SEVERITY_TIER = {
     "critical": "urgent_review",
     "high": "priority_review",
@@ -38,10 +40,45 @@ def _action(incident_id: str, action_type: str, priority: int, recommendation: s
     }
 
 
+def _validate_bounded_json(value) -> None:
+    """Reject oversized/deep Python objects before canonical JSON serialization."""
+    stack = [(value, 0)]
+    nodes = 0
+    text_bytes = 0
+    while stack:
+        current, depth = stack.pop()
+        nodes += 1
+        if nodes > MAX_DOSSIER_NODES:
+            raise ValueError("Incident dossier exceeds the JSON node limit")
+        if depth > MAX_DOSSIER_DEPTH:
+            raise ValueError("Incident dossier exceeds the JSON nesting limit")
+        if isinstance(current, str):
+            if len(current) > MAX_DOSSIER_BYTES:
+                raise ValueError("Incident dossier exceeds the 1 MiB input limit")
+            text_bytes += len(current.encode("utf-8"))
+        elif isinstance(current, dict):
+            for key, item in current.items():
+                if not isinstance(key, str):
+                    raise ValueError("Dossier object keys must be strings")
+                if len(key) > MAX_DOSSIER_BYTES:
+                    raise ValueError("Incident dossier exceeds the 1 MiB input limit")
+                text_bytes += len(key.encode("utf-8"))
+                stack.append((item, depth + 1))
+        elif isinstance(current, (list, tuple)):
+            stack.extend((item, depth + 1) for item in current)
+        elif current is None or isinstance(current, (bool, int, float)):
+            pass
+        else:
+            raise ValueError("Dossier must contain finite JSON-compatible values")
+        if text_bytes > MAX_DOSSIER_BYTES:
+            raise ValueError("Incident dossier exceeds the 1 MiB input limit")
+
+
 def build_response_plan(dossier: dict) -> dict:
     """Build bounded, explainable recommendations from one validated incident dossier."""
     if not isinstance(dossier, dict) or dossier.get("schema_version") != "1.0":
         raise ValueError("Unsupported or invalid incident dossier")
+    _validate_bounded_json(dossier)
     try:
         canonical_dossier = json.dumps(
             dossier, sort_keys=True, separators=(",", ":"),
