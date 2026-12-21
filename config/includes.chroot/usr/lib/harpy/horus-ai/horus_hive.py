@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from threading import BoundedSemaphore
 import hashlib
 import json
+import math
 import re
 import uuid
 
@@ -50,7 +51,7 @@ class AgentSpec:
             raise ValueError("Only implemented agents can be enabled")
         if len(self.capabilities) > 16 or len(self.triggers) > 32:
             raise ValueError("Agent metadata exceeds limits")
-        if not isinstance(self.priority, int) or not 0 <= self.priority <= 1000:
+        if isinstance(self.priority, bool) or not isinstance(self.priority, int) or not 0 <= self.priority <= 1000:
             raise ValueError("Agent priority must be an integer from 0 to 1000")
         if len(set(self.depends_on)) != len(self.depends_on) or self.agent_id in self.depends_on:
             raise ValueError("Invalid agent dependencies")
@@ -91,7 +92,7 @@ class AgentMessage:
             raise ValueError("Message content must be non-empty text")
         if len(self.content) > MAX_MESSAGE_CHARS:
             raise ValueError("Message content exceeds limit")
-        if self.sequence < 1:
+        if isinstance(self.sequence, bool) or not isinstance(self.sequence, int) or self.sequence < 1:
             raise ValueError("Message sequence must be positive")
         if self.trust != "untrusted_peer_analysis":
             raise ValueError("Peer messages must remain untrusted")
@@ -457,9 +458,12 @@ class AgentRuntime:
 
     def __init__(self, registry: AgentRegistry, max_workers: int = MAX_PARALLEL_AGENTS,
                  agent_timeout_seconds: float = MAX_AGENT_RUNTIME_SECONDS):
-        if not isinstance(max_workers, int) or not 1 <= max_workers <= MAX_PARALLEL_AGENTS:
+        if isinstance(max_workers, bool) or not isinstance(max_workers, int) or not 1 <= max_workers <= MAX_PARALLEL_AGENTS:
             raise ValueError(f"max_workers must be between 1 and {MAX_PARALLEL_AGENTS}")
-        if not isinstance(agent_timeout_seconds, (int, float)) or not 0 < agent_timeout_seconds <= MAX_AGENT_RUNTIME_SECONDS:
+        if (isinstance(agent_timeout_seconds, bool)
+                or not isinstance(agent_timeout_seconds, (int, float))
+                or not math.isfinite(agent_timeout_seconds)
+                or not 0 < agent_timeout_seconds <= MAX_AGENT_RUNTIME_SECONDS):
             raise ValueError(f"agent_timeout_seconds must be between 0 and {MAX_AGENT_RUNTIME_SECONDS}")
         self.registry = registry
         self.max_workers = max_workers
