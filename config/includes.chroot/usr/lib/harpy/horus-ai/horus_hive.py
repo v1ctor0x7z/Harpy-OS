@@ -9,7 +9,6 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from threading import BoundedSemaphore
 import hashlib
 import json
-import math
 import re
 import uuid
 
@@ -462,7 +461,6 @@ class AgentRuntime:
             raise ValueError(f"max_workers must be between 1 and {MAX_PARALLEL_AGENTS}")
         if (isinstance(agent_timeout_seconds, bool)
                 or not isinstance(agent_timeout_seconds, (int, float))
-                or not math.isfinite(agent_timeout_seconds)
                 or not 0 < agent_timeout_seconds <= MAX_AGENT_RUNTIME_SECONDS):
             raise ValueError(f"agent_timeout_seconds must be between 0 and {MAX_AGENT_RUNTIME_SECONDS}")
         self.registry = registry
