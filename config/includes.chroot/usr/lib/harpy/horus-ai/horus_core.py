@@ -655,13 +655,14 @@ def hive_status_command() -> int:
 
 
 def hive_plan_command(request: str, *, include_telemetry: bool = False,
-                      include_hardware: bool = False) -> int:
+                      include_hardware: bool = False, include_incidents: bool = False) -> int:
     try:
         from horus_hive import HivePlanner, default_registry
         registry = default_registry()
         result = HivePlanner(registry).plan(
             request, include_telemetry=include_telemetry,
             include_hardware=include_hardware,
+            include_incidents=include_incidents,
         )
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
@@ -672,7 +673,8 @@ def hive_plan_command(request: str, *, include_telemetry: bool = False,
 
 def hive_run_command(objective: str, evidence_path: str, *,
                      include_telemetry: bool = False,
-                     include_hardware: bool = False) -> int:
+                     include_hardware: bool = False,
+                     include_incidents: bool = False) -> int:
     try:
         from horus_hive import AgentRequest, AgentRuntime, HivePlanner, default_registry
         from horus_agents import AnalystCouncil
@@ -684,11 +686,13 @@ def hive_run_command(objective: str, evidence_path: str, *,
         plan = planner.plan(
             objective, include_telemetry=include_telemetry,
             include_hardware=include_hardware,
+            include_incidents=include_incidents,
         )
         request = AgentRequest(
             objective=objective, evidence=evidence,
             include_telemetry=include_telemetry,
             include_hardware=include_hardware,
+            include_incidents=include_incidents,
         )
         reviewer = AnalystCouncil(model_call)
         result = AgentRuntime(registry).execute(
@@ -807,11 +811,13 @@ def main() -> int:
     hive_plan.add_argument("--text", required=True, help="solicitação a classificar (máximo 20.000 caracteres)")
     hive_plan.add_argument("--telemetry", action="store_true", help="incluir coleta local de telemetria (somente leitura)")
     hive_plan.add_argument("--hardware", action="store_true", help="incluir diagnóstico local de hardware")
+    hive_plan.add_argument("--incidents", action="store_true", help="incluir histórico persistido de incidentes (somente leitura)")
     hive_run = hive_sub.add_parser("run", help="executar especialistas em paralelo com síntese crítica, somente leitura")
     hive_run.add_argument("--text", required=True, help="objetivo da análise")
     hive_run.add_argument("--evidence", required=True, help="arquivo de evidências ou '-' para stdin")
     hive_run.add_argument("--telemetry", action="store_true", help="incluir até 20 eventos locais de telemetria")
     hive_run.add_argument("--hardware", action="store_true", help="incluir diagnóstico local de hardware")
+    hive_run.add_argument("--incidents", action="store_true", help="incluir histórico persistido de incidentes (somente leitura)")
     math = sub.add_parser("math", help="cálculo simbólico seguro com SymPy")
     math.add_argument("operation", choices=["simplify", "factor", "diff", "integrate", "solve"])
     math.add_argument("expression", help="expressão matemática; use x, y ou z")
@@ -908,11 +914,13 @@ def main() -> int:
         return hive_status_command()
     if args.command == "hive" and args.hive_action == "plan":
         return hive_plan_command(args.text, include_telemetry=args.telemetry,
-                                 include_hardware=args.hardware)
+                                 include_hardware=args.hardware,
+                                 include_incidents=args.incidents)
     if args.command == "hive" and args.hive_action == "run":
         return hive_run_command(args.text, args.evidence,
                                 include_telemetry=args.telemetry,
-                                include_hardware=args.hardware)
+                                include_hardware=args.hardware,
+                                include_incidents=args.incidents)
     if args.command == "analyze":
         try:
             config = load_config()
