@@ -15,8 +15,8 @@ def dossier(severity="high", source_ip="203.0.113.8", rule_ids=None, assets=None
             "incident_id": "HINC-0123456789ABCDEF",
             "severity": severity,
             "source_ip": source_ip,
-            "rule_ids": rule_ids or ["HORUS-AUTH-001"],
-            "affected_assets": assets or [{"asset": "srv-01"}],
+            "rule_ids": rule_ids if rule_ids is not None else ["HORUS-AUTH-001"],
+            "affected_assets": assets if assets is not None else [{"asset": "srv-01"}],
         },
     }
 
