@@ -83,6 +83,36 @@ class HivePhaseTwoTests(unittest.TestCase):
         self.assertEqual(planner.plan("analise os logs do servidor")["request_class"],
                          "defensive_soc")
 
+    def test_incident_history_agent_is_opt_in_and_read_only(self):
+        registry = default_registry(lambda system, user: "analysis")
+        planner = HivePlanner(registry)
+        default = planner.plan("investigue este incidente SOC")
+        self.assertNotIn("soc_incident_history",
+                         {item["agent_id"] for item in default["selected_agents"]})
+        opted_in = planner.plan("investigue este incidente SOC", include_incidents=True)
+        self.assertIn("soc_incident_history",
+                      {item["agent_id"] for item in opted_in["selected_agents"]})
+        plan = {"protocol_version": "1.0",
+                "selected_agents": [{"agent_id": "soc_incident_history"}]}
+        with self.assertRaisesRegex(PermissionError, "explicit request opt-in"):
+            AgentRuntime(registry).execute(AgentRequest("investigue"), plan)
+        from unittest.mock import patch
+        import types
+        fake_store = types.SimpleNamespace(
+            list_incidents=lambda **kwargs: {"incidents": []},
+            recurrence=lambda **kwargs: {"findings": []},
+        )
+        fake_module = types.SimpleNamespace(IncidentStore=lambda: fake_store)
+        with patch.dict("sys.modules", {"horus_incidents": fake_module}):
+            result = AgentRuntime(registry).execute(
+                AgentRequest("investigue", include_incidents=True), plan)
+        self.assertEqual(result["completed_agents"], ["soc_incident_history"])
+        output = result["results"][0]["output"]
+        self.assertIn("histórico persistido", output["data_scope"])
+        self.assertTrue(output["human_review_required"])
+        self.assertFalse(output["execution_authorized"])
+        self.assertFalse(result["execution_authorized"])
+
     def test_planned_agents_are_never_selected(self):
         registry = default_registry(lambda system, user: "analysis")
         result = HivePlanner(registry).plan(
