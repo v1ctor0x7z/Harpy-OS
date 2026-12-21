@@ -326,12 +326,12 @@ class HorusTests(unittest.TestCase):
         import horus_response_plan as response_module
         dossier = {"schema_version": "1.0", "incident": {"incident_id": "HINC-ABC123"}}
         plan = {"plan_id": "HRP-ABC", "actions": [], "execution_authorized": False}
-        with patch.object(incident_module, "IncidentStore") as store_class, \\
-             patch.object(response_module, "build_response_plan", return_value=plan) as builder:
-            store_class.return_value.case_dossier.return_value = dossier
-            with patch.object(sys, "argv", ["horus", "incidents", "response-plan", "HINC-ABC123"]):
-                with patch("builtins.print") as output:
-                    self.assertEqual(horus.main(), 0)
+        with patch.object(incident_module, "IncidentStore") as store_class:
+            with patch.object(response_module, "build_response_plan", return_value=plan) as builder:
+                store_class.return_value.case_dossier.return_value = dossier
+                with patch.object(sys, "argv", ["horus", "incidents", "response-plan", "HINC-ABC123"]):
+                    with patch("builtins.print") as output:
+                        self.assertEqual(horus.main(), 0)
         builder.assert_called_once_with(dossier)
         self.assertEqual(json.loads(output.call_args.args[0]), plan)
 
