@@ -466,7 +466,7 @@ class IncidentStore:
             "timeline": timeline,
             "recurrence_context": {
                 "findings": matching_recurrence,
-                "scan_truncated": recurrence.get("scan_truncated", False),
+                "scan_truncated": recurrence.get("observation_scan_truncated", False),
             },
             "provenance": {
                 "incident_payload_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
