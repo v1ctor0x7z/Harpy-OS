@@ -140,7 +140,8 @@ class HivePhaseTwoTests(unittest.TestCase):
                       if item["agent_id"] == "soc_investigative_context")
         self.assertEqual(failed["status"], "failed")
         self.assertIn("requires operator-supplied evidence", failed["error"])
-\n    def test_planned_agents_are_never_selected(self):
+
+    def test_planned_agents_are_never_selected(self):
         registry = default_registry(lambda system, user: "analysis")
         result = HivePlanner(registry).plan(
             "Analise a infraestrutura e os riscos de segurança"
