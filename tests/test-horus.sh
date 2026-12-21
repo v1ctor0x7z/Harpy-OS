@@ -24,6 +24,7 @@ for file in \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_policy.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_agents.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_hive.py" \
+  "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_investigative_context.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_telemetry.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_incidents.py" \
   "$ROOT/config/includes.chroot/usr/lib/harpy/horus-ai/horus_threat_intel.py" \
