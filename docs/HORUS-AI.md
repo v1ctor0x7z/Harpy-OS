@@ -231,3 +231,16 @@ O dossiê contém um SHA-256 do snapshot canônico do incidente, carimbo de
 geração e limites explícitos de proveniência. O hash é uma referência de
 integridade, não uma assinatura digital, prova de aquisição ou cadeia de
 custódia certificada. A geração não coleta telemetria nem altera o incidente.
+
+
+## Fase 24 — dossiê de incidente
+
+`horus incidents dossier HINC-<id>` gera JSON somente leitura com snapshot,
+linha do tempo, recorrência compatível e hash SHA-256 do snapshot canônico.
+O hash não é assinatura digital nem certificação de cadeia de custódia.
+
+## Fase 25 — plano de resposta
+
+`horus incidents response-plan HINC-<id>` produz recomendações defensivas
+explicáveis, pré-condições, riscos, reversão e aprovadores necessários.
+Nenhum comando é emitido ou executado; todas as ações exigem aprovação humana.
