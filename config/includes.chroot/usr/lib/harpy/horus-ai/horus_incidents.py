@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -147,7 +148,11 @@ def build_incidents(correlation_results):
     # Merge only when both the source IP and at least one evidence reference match.
     groups = []
     for finding in findings:
-        ip = str(finding.get("source_ip") or "").strip() or None
+        raw_ip = finding.get("source_ip")
+        try:
+            ip = str(ipaddress.ip_address(raw_ip.strip())) if isinstance(raw_ip, str) and raw_ip.strip() else None
+        except ValueError:
+            ip = None
         raw_refs = finding.get("evidence_refs", [])
         refs = sorted({str(ref)[:160] for ref in raw_refs[:500]
                        if isinstance(ref, (str, int)) and str(ref)}) if isinstance(raw_refs, list) else []
