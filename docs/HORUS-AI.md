@@ -206,3 +206,12 @@ The JSON report separates registered handlers that are available from
 catalog-only planned agents, lists their declared capabilities and execution
 mode, and marks human review as required. Planned agents remain disabled;
 this command is informational and never authorizes execution.
+
+
+## HIVE incident-history opt-in
+
+The HIVE plan and run commands accept `--incidents` to include the
+read-only `soc_incident_history` specialist. It reads at most 50 stored
+incidents and 25 recurrence patterns. This flag is independent of
+`--telemetry`: it never starts fresh event collection and cannot mutate
+incident state. See `docs/HORUS-HIVE.md` for the runtime enforcement boundary.
