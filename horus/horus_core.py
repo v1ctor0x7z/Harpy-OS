@@ -655,7 +655,8 @@ def hive_status_command() -> int:
 
 
 def hive_plan_command(request: str, *, include_telemetry: bool = False,
-                      include_hardware: bool = False, include_incidents: bool = False,\n                      include_investigative_context: bool = False) -> int:
+                      include_hardware: bool = False, include_incidents: bool = False,
+                      include_investigative_context: bool = False) -> int:
     try:
         from horus_hive import HivePlanner, default_registry
         registry = default_registry()
@@ -675,7 +676,8 @@ def hive_plan_command(request: str, *, include_telemetry: bool = False,
 def hive_run_command(objective: str, evidence_path: str, *,
                      include_telemetry: bool = False,
                      include_hardware: bool = False,
-                     include_incidents: bool = False,\n                     include_investigative_context: bool = False) -> int:
+                     include_incidents: bool = False,
+                     include_investigative_context: bool = False) -> int:
     try:
         from horus_hive import AgentRequest, AgentRuntime, HivePlanner, default_registry
         from horus_agents import AnalystCouncil
@@ -918,12 +920,14 @@ def main() -> int:
     if args.command == "hive" and args.hive_action == "plan":
         return hive_plan_command(args.text, include_telemetry=args.telemetry,
                                  include_hardware=args.hardware,
-                                 include_incidents=args.incidents,\n                                 include_investigative_context=args.investigative_context)
+                                 include_incidents=args.incidents,
+                                 include_investigative_context=args.investigative_context)
     if args.command == "hive" and args.hive_action == "run":
         return hive_run_command(args.text, args.evidence,
                                 include_telemetry=args.telemetry,
                                 include_hardware=args.hardware,
-                                include_incidents=args.incidents,\n                                include_investigative_context=args.investigative_context)
+                                include_incidents=args.incidents,
+                                include_investigative_context=args.investigative_context)
     if args.command == "analyze":
         try:
             config = load_config()
