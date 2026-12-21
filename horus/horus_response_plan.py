@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 
 MAX_ACTIONS = 12
@@ -49,6 +50,13 @@ def build_response_plan(dossier: dict) -> dict:
     if severity not in SEVERITY_TIER:
         severity = "informational"
     source_ip = incident.get("source_ip")
+    if isinstance(source_ip, str):
+        try:
+            source_ip = str(ipaddress.ip_address(source_ip))
+        except ValueError:
+            source_ip = None
+    else:
+        source_ip = None
     rule_ids = incident.get("rule_ids", [])
     if not isinstance(rule_ids, list):
         rule_ids = []
