@@ -106,6 +106,7 @@ class AgentRequest:
     include_telemetry: bool = False
     include_hardware: bool = False
     include_incidents: bool = False
+    include_investigative_context: bool = False
     context_messages: tuple[AgentMessage, ...] = ()
     protocol_version: str = "1.0"
 
@@ -116,7 +117,7 @@ class AgentRequest:
             raise ValueError("Objective exceeds the 20,000 character limit")
         if not isinstance(self.evidence, str) or len(self.evidence) > MAX_EVIDENCE_CHARS:
             raise ValueError("Evidence exceeds the 20,000 character limit")
-        if any(not isinstance(flag, bool) for flag in (self.include_telemetry, self.include_hardware, self.include_incidents)):
+        if any(not isinstance(flag, bool) for flag in (self.include_telemetry, self.include_hardware, self.include_incidents, self.include_investigative_context)):
             raise ValueError("Optional collection flags must be boolean")
         if len(self.context_messages) > MAX_MESSAGES_PER_RUN:
             raise ValueError("Too many shared context messages")
@@ -319,6 +320,31 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
         incident_history,
     )
 
+    def investigative_context(request):
+        from horus_incidents import IncidentStore
+        from horus_investigative_context import build_investigative_context
+        if not request.evidence.strip():
+            raise ValueError("Investigative context requires operator-supplied evidence text.")
+        store = IncidentStore()
+        incidents = store.list_incidents(limit=50)
+        recurrence = store.recurrence(limit=25)
+        return build_investigative_context(
+            request.evidence, incidents, recurrence
+        )
+
+    registry.register(
+        AgentSpec(
+            "soc_investigative_context", "SOC Investigative Context",
+            "Deterministic, read-only joins between supplied forensic evidence, persisted incidents, recurrence, and stored IOC observations.",
+            ("forensic_manifest", "exact_observable_overlap", "incident_context",
+             "recurrence_context", "stored_ioc_context"),
+            ("investigative_context", "cross_source_context"),
+            priority=26, depends_on=("soc_triage", "soc_evidence"),
+            status="implemented", enabled=True,
+        ),
+        investigative_context,
+    )
+
     planned = [
         ("mirror", "MIRROR", "Infrastructure digital twin.", ("asset_graph", "dependency_analysis")),
         ("oracle", "ORACLE", "Risk and scenario analysis.", ("risk_forecasting", "scenario_analysis")),
@@ -369,12 +395,12 @@ class HivePlanner:
         self.registry = registry or default_registry()
 
     def plan(self, request: str, *, include_telemetry: bool = False,
-             include_hardware: bool = False, include_incidents: bool = False) -> dict:
+             include_hardware: bool = False, include_incidents: bool = False,\n             include_investigative_context: bool = False) -> dict:
         if not isinstance(request, str) or not request.strip():
             raise ValueError("Request must be non-empty text")
         if len(request) > MAX_REQUEST_CHARS:
             raise ValueError(f"Request exceeds {MAX_REQUEST_CHARS} characters")
-        if any(not isinstance(flag, bool) for flag in (include_telemetry, include_hardware, include_incidents)):
+        if any(not isinstance(flag, bool) for flag in (include_telemetry, include_hardware, include_incidents, include_investigative_context)):
             raise ValueError("Optional collection flags must be boolean")
         normalized = request.casefold()
         is_forensic = any(
@@ -402,6 +428,9 @@ class HivePlanner:
         if include_incidents:
             selected.extend(a for a in self.registry.available()
                             if a.agent_id == "soc_incident_history")
+        if include_investigative_context:
+            selected.extend(a for a in self.registry.available()
+                            if a.agent_id == "soc_investigative_context")
         selected = selected[:MAX_AGENTS_PER_PLAN]
         return {
             "protocol_version": "1.0",
