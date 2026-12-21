@@ -16,7 +16,7 @@ from horus_hive import (
 class HivePhaseTwoTests(unittest.TestCase):
     def test_registry_binds_existing_specialists_and_future_catalog(self):
         registry = default_registry(lambda system, user: "analysis")
-        self.assertEqual(len(registry.available()), 6)
+        self.assertEqual(len(registry.available()), 7)
         self.assertEqual(
             {a.agent_id for a in registry.available()},
             {"soc_triage", "soc_evidence", "soc_response",
