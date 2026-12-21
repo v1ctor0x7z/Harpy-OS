@@ -515,5 +515,21 @@ class HivePhaseTwoTests(unittest.TestCase):
                       tuple(str(i) for i in range(17)), ())
 
 
+    def test_numeric_protocol_fields_reject_booleans_and_non_finite_timeouts(self):
+        with self.assertRaisesRegex(ValueError, "priority"):
+            AgentSpec("priority_agent", "Priority", "test", (), (), priority=True)
+        with self.assertRaisesRegex(ValueError, "sequence"):
+            AgentMessage("m", "r", "first_agent", ("second_agent",), "topic",
+                         "payload", True, "2026-12-20T00:00:00+00:00")
+        registry = AgentRegistry()
+        with self.assertRaisesRegex(ValueError, "max_workers"):
+            AgentRuntime(registry, max_workers=True)
+        for invalid_timeout in (True, float("nan"), float("inf"), float("-inf")):
+            with self.subTest(timeout=invalid_timeout), self.assertRaisesRegex(
+                ValueError, "agent_timeout_seconds"
+            ):
+                AgentRuntime(registry, agent_timeout_seconds=invalid_timeout)
+
+
 if __name__ == "__main__":
     unittest.main()
