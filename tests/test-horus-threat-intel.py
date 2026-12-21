@@ -94,5 +94,39 @@ class ThreatIntelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             correlate_ioc_with_auth_hunt({"findings": []}, {})
 
+    def test_matcher_bounds_untrusted_event_json_and_indicator_catalog(self):
+        feed = load_feed(self.feed([
+            {"type": "ip", "value": "192.0.2.10"},
+        ]), now=NOW)
+        oversized = {
+            "source": "suricata",
+            "message": json.dumps({"src_ip": "192.0.2.10"}) + (" " * 32_769),
+        }
+        self.assertEqual(match_events([oversized], feed)["finding_count"], 0)
+        oversized_catalog = {
+            "indicators": [{"type": "ip", "value": "192.0.2.10"}] * 10_001,
+        }
+        with self.assertRaisesRegex(ValueError, "limite de indicadores"):
+            match_events([], oversized_catalog)
+        with self.assertRaises(ValueError):
+            match_events([], {"indicators": [{"type": "ip", "value": "999.1.1.1"}]})
+
+    def test_ioc_enrichment_ignores_malformed_and_boolean_evidence_references(self):
+        result = correlate_ioc_with_auth_hunt(
+            {"findings": [{
+                "source_ip": "192.0.2.10",
+                "evidence_refs": [{"unhashable": "object"}, True, "E0001"],
+            }]},
+            {"findings": [{
+                "indicator_type": "ip", "indicator": "192.0.2.10",
+                "observed_field": "src_ip", "event_ref": "E0001",
+            }]},
+        )
+        finding = result["findings"][0]
+        self.assertEqual(finding["ioc_match_count"], 1)
+        self.assertEqual(finding["ioc_evidence_refs"], ["E0001"])
+        self.assertFalse(result["execution_authorized"])
+
+
 if __name__ == "__main__":
     unittest.main()
