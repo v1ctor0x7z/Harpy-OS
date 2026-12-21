@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import json
+import re
 
 MAX_ACTIONS = 12
 SEVERITY_TIER = {
@@ -44,10 +45,10 @@ def build_response_plan(dossier: dict) -> dict:
     if not isinstance(incident, dict):
         raise ValueError("Dossier incident payload is missing")
     incident_id = incident.get("incident_id")
-    if not isinstance(incident_id, str) or not incident_id.startswith("HINC-") or len(incident_id) > 64:
+    if not isinstance(incident_id, str) or not re.fullmatch(r"HINC-[A-F0-9]{24}", incident_id):
         raise ValueError("Invalid incident identifier")
     severity = incident.get("severity", "informational")
-    if severity not in SEVERITY_TIER:
+    if not isinstance(severity, str) or severity not in SEVERITY_TIER:
         severity = "informational"
     source_ip = incident.get("source_ip")
     if isinstance(source_ip, str):
@@ -60,9 +61,11 @@ def build_response_plan(dossier: dict) -> dict:
     rule_ids = incident.get("rule_ids", [])
     if not isinstance(rule_ids, list):
         rule_ids = []
+    rule_ids = [rule for rule in rule_ids[:200] if isinstance(rule, str) and rule][:200]
     assets = incident.get("affected_assets", [])
     if not isinstance(assets, list):
         assets = []
+    assets = [asset for asset in assets[:50] if isinstance(asset, (str, dict))][:50]
     actions = [
         _action(
             incident_id, "preserve_and_validate_evidence", 10,
