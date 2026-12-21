@@ -436,7 +436,7 @@ class IncidentStore:
     def case_dossier(self, incident_id, *, timeline_limit=200, recurrence_limit=50):
         """Build a read-only, hash-manifested case dossier from persisted incident state."""
         incident_id = str(incident_id).strip()
-        if not re.fullmatch(r"HINC-[A-F0-9]{24}", incident_id):
+        if not re.fullmatch(r"HINC-[A-Za-z0-9-]{1,59}", incident_id):
             raise ValueError("Identificador de incidente inválido.")
         if not isinstance(timeline_limit, int) or isinstance(timeline_limit, bool) or not 1 <= timeline_limit <= 500:
             raise ValueError("timeline_limit deve ficar entre 1 e 500.")
