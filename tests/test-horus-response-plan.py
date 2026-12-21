@@ -93,6 +93,12 @@ class ResponsePlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_response_plan(invalid_json)
 
+    def test_rejects_large_container_before_expanding_traversal_stack(self):
+        oversized = dossier()
+        oversized["items"] = [None] * 100001
+        with self.assertRaisesRegex(ValueError, "node limit"):
+            build_response_plan(oversized)
+
     def test_rejects_invalid_dossiers_and_unknown_severity_falls_back(self):
         with self.assertRaises(ValueError):
             build_response_plan({})
