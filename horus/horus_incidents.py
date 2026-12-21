@@ -430,6 +430,55 @@ class IncidentStore:
             result.append(item)
         return {"incident_count": len(result), "incidents": result, "execution_authorized": False}
 
+
+    def case_dossier(self, incident_id, *, timeline_limit=200, recurrence_limit=50):
+        """Build a read-only, hash-manifested case dossier from persisted incident state."""
+        incident_id = str(incident_id).strip()
+        if not re.fullmatch(r"HINC-[A-F0-9]{24}", incident_id):
+            raise ValueError("Identificador de incidente inválido.")
+        if not isinstance(timeline_limit, int) or isinstance(timeline_limit, bool) or not 1 <= timeline_limit <= 500:
+            raise ValueError("timeline_limit deve ficar entre 1 e 500.")
+        if not isinstance(recurrence_limit, int) or isinstance(recurrence_limit, bool) or not 1 <= recurrence_limit <= 200:
+            raise ValueError("recurrence_limit deve ficar entre 1 e 200.")
+        with self._connect() as db:
+            row = db.execute("SELECT * FROM incidents WHERE incident_id=?", (incident_id,)).fetchone()
+        if row is None:
+            raise KeyError("Incidente não encontrado.")
+        incident = dict(row)
+        incident["payload"] = json.loads(incident.pop("payload_json"))
+        timeline = self.timeline(incident_id, limit=timeline_limit)
+        recurrence = self.recurrence(limit=recurrence_limit)
+        recurrence_findings = recurrence.get("findings", [])
+        matching_recurrence = [
+            item for item in recurrence_findings
+            if isinstance(item, dict)
+            and item.get("source_ip") == incident.get("source_ip")
+            and (not incident["payload"].get("rule_ids")
+                 or item.get("rule_id") in incident["payload"].get("rule_ids", []))
+        ][:recurrence_limit]
+        canonical = json.dumps(incident, ensure_ascii=False, sort_keys=True,
+                               separators=(",", ":"), allow_nan=False)
+        dossier = {
+            "schema_version": "1.0",
+            "incident": incident,
+            "timeline": timeline,
+            "recurrence_context": {
+                "findings": matching_recurrence,
+                "scan_truncated": recurrence.get("scan_truncated", False),
+            },
+            "provenance": {
+                "incident_payload_sha256": hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+                "timeline_event_count": len(timeline.get("events", [])),
+                "source": "local_incident_store",
+                "generated_at": datetime.now(timezone.utc).isoformat(),
+                "hash_is_integrity_reference_not_signature": True,
+            },
+            "data_scope": "Persisted incident snapshot, lifecycle timeline, and bounded recurrence records only; no new telemetry collection.",
+            "human_review_required": True,
+            "execution_authorized": False,
+        }
+        return dossier
+
     def history(self, incident_id, *, limit=100):
         if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 500:
             raise ValueError("limit deve ficar entre 1 e 500.")
