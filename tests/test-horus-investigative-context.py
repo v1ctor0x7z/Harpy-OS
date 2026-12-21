@@ -13,7 +13,7 @@ class InvestigativeContextTests(unittest.TestCase):
         evidence = "2026-12-20T10:00:00Z auth failure from 192.0.2.10"
         incidents = {"incidents": [{
             "incident_id": "HINC-001", "source_ip": "192.0.2.10",
-            "payload": {"findings": [{"source": "threat_intel", "rule_id": "IOC-1"}]},
+            "payload": {"findings": [{"indicator_type": "ip", "indicator": "192.0.2.10", "observed_field": "src_ip", "event_ref": "E0001", "rule_id": "HORUS-IOC-001"}]},
         }]}
         recurrence = {"findings": [{
             "rule_id": "HORUS-AUTH-001", "source_ip": "192.0.2.10",
@@ -26,6 +26,24 @@ class InvestigativeContextTests(unittest.TestCase):
         self.assertEqual(result["stored_ioc_context"][0]["finding_ref"], "IOC-1")
         self.assertTrue(result["human_review_required"])
         self.assertFalse(result["execution_authorized"])
+
+
+    def test_stored_ioc_context_requires_exact_source_ip_match(self):
+        evidence = "Observed source 192.0.2.10"
+        incidents = {"incidents": [{
+            "incident_id": "HINC-IOC", "source_ip": "192.0.2.10",
+            "payload": {"findings": [
+                {"indicator_type": "ip", "indicator": "192.0.2.11",
+                 "observed_field": "src_ip", "rule_id": "HORUS-IOC-001"},
+                {"indicator_type": "ip", "indicator": "192.0.2.10",
+                 "observed_field": "dest_ip", "rule_id": "HORUS-IOC-001"},
+                {"indicator_type": "ip", "indicator": "192.0.2.10",
+                 "observed_field": "src_ip", "rule_id": "HORUS-IOC-001",
+                 "event_ref": "E0002"},
+            ]},
+        }]}
+        result = build_investigative_context(evidence, incidents, {"findings": []})
+        self.assertEqual(result["stored_ioc_context"], [])
 
     def test_no_join_for_different_or_invalid_ip_and_no_inference(self):
         result = build_investigative_context(
