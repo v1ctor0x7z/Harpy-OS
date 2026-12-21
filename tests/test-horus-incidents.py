@@ -170,6 +170,26 @@ class IncidentStoreTests(unittest.TestCase):
         self.assertEqual(result["timeline_count"], 1)
         self.assertTrue(result["truncated"])
 
+
+    def test_case_dossier_is_bounded_read_only_and_hash_manifested(self):
+        self.store.ingest([self.item])
+        self.store.transition("HINC-ABC123", "acknowledged", actor="analyst")
+        dossier = self.store.case_dossier("HINC-ABC123", timeline_limit=10, recurrence_limit=5)
+        self.assertEqual(dossier["incident"]["incident_id"], "HINC-ABC123")
+        self.assertEqual(dossier["timeline"]["timeline_count"], 2)
+        self.assertEqual(len(dossier["provenance"]["incident_payload_sha256"]), 64)
+        self.assertTrue(dossier["provenance"]["hash_is_integrity_reference_not_signature"])
+        self.assertTrue(dossier["human_review_required"])
+        self.assertFalse(dossier["execution_authorized"])
+
+    def test_case_dossier_rejects_unknown_id_and_invalid_limits(self):
+        with self.assertRaises(KeyError):
+            self.store.case_dossier("HINC-MISSING")
+        with self.assertRaises(ValueError):
+            self.store.case_dossier("HINC-ABC123", timeline_limit=True)
+        with self.assertRaises(ValueError):
+            self.store.case_dossier("HINC-ABC123", recurrence_limit=201)
+
     def test_ingest_does_not_overwrite_operator_status(self):
         self.store.ingest([self.item])
         self.store.transition("HINC-ABC123", "acknowledged", actor="analyst")
