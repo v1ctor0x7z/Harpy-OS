@@ -588,3 +588,8 @@ includes rationale, preconditions, risks, rollback considerations, and required
 approvers. Plans contain no commands, do not execute actions, and require
 human approval. An observed IP or asset is not proof of maliciousness or
 compromise.
+
+
+## Investigative context IOC matching hardening
+
+Persisted IOC context is included only when the finding explicitly identifies an IP indicator, marks the observed field as `src_ip`, and the normalized indicator exactly equals the incident source IP. Destination-IP and mismatched-indicator findings are excluded. This is an exact data join, not a maliciousness or compromise verdict.
