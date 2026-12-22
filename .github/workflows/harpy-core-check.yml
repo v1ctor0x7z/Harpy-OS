@@ -61,6 +61,7 @@ jobs:
                 | sort -u \
                 | xargs -r env DEBIAN_FRONTEND=noninteractive apt-get install --simulate --no-install-recommends
               bash /workspace/tests/test-harpy-pqc-provider.sh
+              bash /workspace/tests/test-harpy-pqc-operations.sh
               nft --check --file /workspace/config/includes.chroot/etc/nftables.conf
               python3 /workspace/tests/test-horus.py
               python3 /workspace/tests/test-harpy-installer.py
