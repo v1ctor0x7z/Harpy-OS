@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run selected, commit-pinned NIST ACVP key-generation sample vectors."""
+"""Compare provider key generation with commit-pinned NIST ACVP test cases."""
 from __future__ import annotations
 
 import hmac
@@ -10,21 +10,39 @@ import re
 import subprocess
 import sys
 import tempfile
+from typing import NoReturn
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "vectors" / "pqc" / "acvp-keygen-kat.json"
 EXPECTED = {
-    "ML-KEM-768": {"algorithm": "ML-KEM-768", "seed_bytes": 64, "public_bytes": 1184},
-    "ML-DSA-65": {"algorithm": "ML-DSA-65", "seed_bytes": 32, "public_bytes": 1952},
+    "ML-KEM-768": {
+        "algorithm": "ML-KEM-768",
+        "revision": "FIPS203",
+        "seed_bytes": 64,
+        "public_bytes": 1184,
+        "prompt_path": "gen-val/json-files/ML-KEM-keyGen-FIPS203/prompt.json",
+        "expected_path": "gen-val/json-files/ML-KEM-keyGen-FIPS203/expectedResults.json",
+    },
+    "ML-DSA-65": {
+        "algorithm": "ML-DSA-65",
+        "revision": "FIPS204",
+        "seed_bytes": 32,
+        "public_bytes": 1952,
+        "prompt_path": "gen-val/json-files/ML-DSA-keyGen-FIPS204/prompt.json",
+        "expected_path": "gen-val/json-files/ML-DSA-keyGen-FIPS204/expectedResults.json",
+    },
     "SLH-DSA-SHA2-128s": {
         "algorithm": "SLH-DSA-SHA2-128s",
+        "revision": "FIPS205",
         "seed_bytes": 48,
         "public_bytes": 32,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
     },
 }
 
 
-def fail(message: str) -> "NoReturn":
+def fail(message: str) -> NoReturn:
     print(f"[FAIL] {message}", file=sys.stderr)
     raise SystemExit(1)
 
@@ -33,7 +51,7 @@ def main() -> int:
     helper_value = os.environ.get("HARPY_PQC_ACVP_KEYGEN_HELPER")
     if not helper_value:
         fail("HARPY_PQC_ACVP_KEYGEN_HELPER must point to the compiled EVP helper")
-    helper = pathlib.Path(helper_value)
+    helper = pathlib.Path(helper_value).resolve()
     if not helper.is_file() or not os.access(helper, os.X_OK):
         fail("compiled EVP helper is missing or not executable")
 
@@ -48,19 +66,29 @@ def main() -> int:
         fail("fixture does not point to the expected NIST ACVP repository")
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         fail("fixture upstream commit is not an immutable Git SHA")
+    if fixture.get("schema_version") != 1:
+        fail("unsupported KAT fixture schema")
 
     vectors = fixture.get("vectors")
-    if fixture.get("schema_version") != 1 or not isinstance(vectors, list):
-        fail("unsupported or malformed KAT fixture schema")
+    if not isinstance(vectors, list):
+        fail("KAT vectors must be a JSON array")
 
     seen: set[str] = set()
     for vector in vectors:
+        if not isinstance(vector, dict):
+            fail("each KAT vector must be an object")
         parameter_set = vector.get("parameter_set")
         if parameter_set not in EXPECTED or parameter_set in seen:
             fail(f"unexpected or duplicate parameter set: {parameter_set}")
         seen.add(parameter_set)
 
         spec = EXPECTED[parameter_set]
+        if vector.get("revision") != spec["revision"]:
+            fail(f"{parameter_set}: standard revision does not match the allowlist")
+        tc_id = vector.get("tc_id")
+        if not isinstance(tc_id, int) or tc_id <= 0:
+            fail(f"{parameter_set}: invalid ACVP test-case identifier")
+
         seed_hex = vector.get("seed_hex", "")
         public_hex = vector.get("expected_public_key_hex", "")
         if not isinstance(seed_hex, str) or not re.fullmatch(r"(?:[0-9A-F]{2})+", seed_hex):
@@ -76,14 +104,19 @@ def main() -> int:
             fail(f"{parameter_set}: expected public-key length mismatch")
 
         source = vector.get("source", {})
+        if not isinstance(source, dict):
+            fail(f"{parameter_set}: provenance metadata must be an object")
+        if source.get("prompt_path") != spec["prompt_path"]:
+            fail(f"{parameter_set}: unexpected ACVP prompt path")
+        if source.get("expected_results_path") != spec["expected_path"]:
+            fail(f"{parameter_set}: unexpected ACVP expected-results path")
         for key in ("prompt_blob_sha", "expected_results_blob_sha"):
-            if not re.fullmatch(r"[0-9a-f]{40}", source.get(key, "")):
+            value = source.get(key, "")
+            if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{40}", value):
                 fail(f"{parameter_set}: missing or invalid pinned source blob SHA")
-        for key in ("prompt_path", "expected_results_path"):
-            path = source.get(key, "")
-            if not isinstance(path, str) or not path.startswith("gen-val/json-files/"):
-                fail(f"{parameter_set}: source path is outside the ACVP vector directory")
 
+        # NIST test seeds are deterministic public test inputs, never production keys.
+        # The provider-generated private key stays in memory and is freed on process exit.
         with tempfile.TemporaryDirectory(prefix="harpy-pqc-acvp-") as temp_dir:
             seed_path = pathlib.Path(temp_dir) / "public-test-seed.bin"
             public_path = pathlib.Path(temp_dir) / "derived-public-key.bin"
@@ -106,20 +139,22 @@ def main() -> int:
             if not public_path.is_file():
                 fail(f"{parameter_set}: helper did not produce a public key")
             actual_public = public_path.read_bytes()
+            if len(actual_public) != spec["public_bytes"]:
+                fail(f"{parameter_set}: provider returned a public key of unexpected length")
             if not hmac.compare_digest(actual_public, expected_public):
-                fail(f"{parameter_set}: derived public key does not match the pinned NIST ACVP vector")
+                fail(f"{parameter_set}: derived public key does not match the pinned ACVP expected result")
 
         print(
-            f"[PASS] {parameter_set} tcId={vector.get('tc_id')} "
-            f"public key exactly matches the pinned ACVP expected result"
+            f"[PASS] {parameter_set} tcId={tc_id} "
+            "public key exactly matches the pinned NIST ACVP expected result"
         )
 
     if seen != set(EXPECTED):
         fail("KAT fixture is missing one or more required parameter sets")
     print(
-        "NIST ACVP key-generation sample-vector checks passed. "
+        "Selected NIST ACVP deterministic key-generation checks passed. "
         "This is not a complete ACVP session, CAVP validation, FIPS 140 module validation, "
-        "interoperability assessment, or production-readiness approval."
+        "interoperability assessment, side-channel evaluation, or production-readiness approval."
     )
     return 0
 
