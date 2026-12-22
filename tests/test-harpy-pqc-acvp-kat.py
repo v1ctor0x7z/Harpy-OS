@@ -15,27 +15,57 @@ from typing import NoReturn
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "vectors" / "pqc" / "acvp-keygen-kat.json"
 EXPECTED = {
-    "ML-KEM-768": {
-        "algorithm": "ML-KEM-768",
-        "revision": "FIPS203",
-        "seed_bytes": 64,
-        "public_bytes": 1184,
+    "ML-KEM-512": {
+        "algorithm": "ML-KEM-512", "revision": "FIPS203",
+        "seed_bytes": 64, "public_bytes": 800,
         "prompt_path": "gen-val/json-files/ML-KEM-keyGen-FIPS203/prompt.json",
         "expected_path": "gen-val/json-files/ML-KEM-keyGen-FIPS203/expectedResults.json",
     },
+    "ML-KEM-768": {
+        "algorithm": "ML-KEM-768", "revision": "FIPS203",
+        "seed_bytes": 64, "public_bytes": 1184,
+        "prompt_path": "gen-val/json-files/ML-KEM-keyGen-FIPS203/prompt.json",
+        "expected_path": "gen-val/json-files/ML-KEM-keyGen-FIPS203/expectedResults.json",
+    },
+    "ML-KEM-1024": {
+        "algorithm": "ML-KEM-1024", "revision": "FIPS203",
+        "seed_bytes": 64, "public_bytes": 1568,
+        "prompt_path": "gen-val/json-files/ML-KEM-keyGen-FIPS203/prompt.json",
+        "expected_path": "gen-val/json-files/ML-KEM-keyGen-FIPS203/expectedResults.json",
+    },
+    "ML-DSA-44": {
+        "algorithm": "ML-DSA-44", "revision": "FIPS204",
+        "seed_bytes": 32, "public_bytes": 1312,
+        "prompt_path": "gen-val/json-files/ML-DSA-keyGen-FIPS204/prompt.json",
+        "expected_path": "gen-val/json-files/ML-DSA-keyGen-FIPS204/expectedResults.json",
+    },
     "ML-DSA-65": {
-        "algorithm": "ML-DSA-65",
-        "revision": "FIPS204",
-        "seed_bytes": 32,
-        "public_bytes": 1952,
+        "algorithm": "ML-DSA-65", "revision": "FIPS204",
+        "seed_bytes": 32, "public_bytes": 1952,
+        "prompt_path": "gen-val/json-files/ML-DSA-keyGen-FIPS204/prompt.json",
+        "expected_path": "gen-val/json-files/ML-DSA-keyGen-FIPS204/expectedResults.json",
+    },
+    "ML-DSA-87": {
+        "algorithm": "ML-DSA-87", "revision": "FIPS204",
+        "seed_bytes": 32, "public_bytes": 2592,
         "prompt_path": "gen-val/json-files/ML-DSA-keyGen-FIPS204/prompt.json",
         "expected_path": "gen-val/json-files/ML-DSA-keyGen-FIPS204/expectedResults.json",
     },
     "SLH-DSA-SHA2-128s": {
-        "algorithm": "SLH-DSA-SHA2-128s",
-        "revision": "FIPS205",
-        "seed_bytes": 48,
-        "public_bytes": 32,
+        "algorithm": "SLH-DSA-SHA2-128s", "revision": "FIPS205",
+        "seed_bytes": 48, "public_bytes": 32,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
+    },
+    "SLH-DSA-SHA2-192s": {
+        "algorithm": "SLH-DSA-SHA2-192s", "revision": "FIPS205",
+        "seed_bytes": 72, "public_bytes": 48,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
+    },
+    "SLH-DSA-SHA2-256s": {
+        "algorithm": "SLH-DSA-SHA2-256s", "revision": "FIPS205",
+        "seed_bytes": 96, "public_bytes": 64,
         "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
         "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
     },
