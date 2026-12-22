@@ -50,6 +50,27 @@ if cmp -s mlkem-secret-sender.bin mlkem-secret-wrong-recipient.bin; then
 fi
 pass 'ML-KEM wrong-recipient key does not recover the sender shared secret'
 
+# FIPS 203 requires same-length invalid ciphertexts to use implicit rejection:
+# decapsulation still returns a secret, but it must not equal the encapsulated secret.
+python3 - <<'PY'
+from pathlib import Path
+ciphertext = bytearray(Path("mlkem-ciphertext.bin").read_bytes())
+ciphertext[0] ^= 0x01
+Path("mlkem-tampered-ciphertext.bin").write_bytes(ciphertext)
+PY
+openssl pkeyutl -provider default -decap -inkey mlkem-recipient.pem \
+  -in mlkem-tampered-ciphertext.bin -secret mlkem-secret-tampered.bin
+if cmp -s mlkem-secret-sender.bin mlkem-secret-tampered.bin; then
+  fail 'ML-KEM altered ciphertext recovered the original shared secret'
+fi
+pass 'ML-KEM altered ciphertext follows implicit rejection with a different shared secret'
+
+# Wrong-length ciphertexts fail input validation before implicit rejection.
+head -c -1 mlkem-ciphertext.bin > mlkem-malformed-ciphertext.bin
+expect_failure 'ML-KEM rejects a ciphertext with an invalid length' \
+  openssl pkeyutl -provider default -decap -inkey mlkem-recipient.pem \
+  -in mlkem-malformed-ciphertext.bin -secret mlkem-secret-malformed.bin
+
 # ML-DSA-65: sign/verify, message-tamper rejection, and context binding.
 openssl genpkey -provider default -algorithm ML-DSA-65 -out mldsa.pem
 openssl pkey -provider default -in mldsa.pem -pubout -out mldsa-public.pem
