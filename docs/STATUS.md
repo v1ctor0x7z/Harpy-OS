@@ -71,6 +71,8 @@
 
 ## HARPY PQC foundation
 - [x] Architecture scope and implementation plan documented in docs/HARPY-PQC.md.
+- [x] OpenSSL default-provider capability probe added to Debian Trixie CI for ML-KEM-768, ML-DSA-65, and SLH-DSA-SHA2-128s.
+- [ ] PQC provider capability probe passes CI; latest workflow run is pending.
 - [ ] Select and verify maintained cryptographic provider/library versions available for the target Debian release.
 - [ ] Implement ML-KEM key encapsulation behind a narrow provider interface.
 - [ ] Implement ML-DSA and SLH-DSA signing/verification behind explicit algorithm identifiers.
