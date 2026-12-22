@@ -3,7 +3,7 @@
 
 HARPY OS is a Debian-based platform under active development for defensive security operations, SOC workflows, privacy, digital forensics, security research, and authorized security testing.
 
-> **Current stage:** HARPY CORE and HARPY INSTALLER source foundations are in place; the first HARPY HDE prototype now compiles and passes an offscreen QML smoke test. The full ISO, Wayland session, and disk installation are not yet runtime-validated.
+> **Current stage:** HARPY CORE and INSTALLER source foundations are in place; the first HARPY HDE prototype compiles and passes an offscreen QML smoke test. The full ISO, Wayland session, and disk installation are not yet runtime-validated.
 
 ## Principles
 - Defensive and authorized use; test only systems and networks you own or are explicitly authorized to assess.
@@ -22,7 +22,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
 - **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
 - **ANTSPY:** endpoint monitoring and privacy controls.
-- **HARPY PQC:** integration of standardized post-quantum cryptography.
+- **HARPY PQC:** planned integration of standardized post-quantum cryptography; architecture specification is documented, implementation is not yet integrated.
 - **NATIVE KERNEL RESEARCH:** parallel research track; not a release blocker.
 
 ## HARPY CORE source features
@@ -30,11 +30,11 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - Baseline nftables firewall, AppArmor and Linux Audit package configuration.
 - Conservative kernel/network sysctl defaults and bounded persistent journaling.
 - Brazilian Portuguese locale, keyboard, and São Paulo timezone defaults.
-- Hardware, storage, network, security, update, and log diagnostics through `harpyctl`.
+- Hardware, storage, network, security, update, and log diagnostics through harpyctl.
 - Periodic read-only system health report.
 
 ## HARPY INSTALLER source features
-- Calamares configuration maintained separately under `/etc/calamares`.
+- Calamares configuration maintained separately under /etc/calamares.
 - HARPY dark graphite/green branding, custom SVG artwork, and installation slideshow.
 - Language, keyboard, partition, user, summary, and finished pages.
 - Guided and manual partitioning, ext4/Btrfs/XFS, GPT, and optional LUKS1 flow.
@@ -47,7 +47,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - Cloud analysis is opt-in; API credentials come from environment variables and are never stored in the repository/config.
 - SymPy symbolic math through a restricted expression parser; no arbitrary Python execution.
 - No command execution or autonomous containment in the initial release.
-- See [docs/HORUS-AI.md](docs/HORUS-AI.md) for configuration and current limitations.
+- See docs/HORUS-AI.md for configuration and current limitations.
 
 ## HARPY HDE initial source features
 - Custom Qt 6/QML desktop shell with a Portuguese launcher, dock, and system panel.
@@ -57,8 +57,8 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - Original dark graphite/green vector identity assets built around the Brazilian harpy eagle (Harpia harpyja): double crest, slate-grey head, facial disk, and dark plumage—not a bald eagle.
 - XFCE is retained as a safe fallback while the new session is validated.
 
-## Development status
-See [docs/STATUS.md](docs/STATUS.md), [docs/VALIDATION-REPORT.md](docs/VALIDATION-REPORT.md), [docs/HARPY_CORE.md](docs/HARPY_CORE.md), [docs/HARPY_INSTALLER.md](docs/HARPY_INSTALLER.md), and [docs/HDE.md](docs/HDE.md).
+## Development status and technical plans
+See docs/STATUS.md, docs/VALIDATION-REPORT.md, docs/HARPY-PQC.md, docs/HARPY_CORE.md, docs/HARPY_INSTALLER.md, docs/HDE.md, and docs/HORUS-AI.md.
 
 ## Safety
 HARPY OS is not intended for unauthorized access, disruption, credential theft, or evasion. Security tools must be used only in owned environments or with explicit authorization. Disk operations are delegated to the interactive installer and require user review and confirmation.
