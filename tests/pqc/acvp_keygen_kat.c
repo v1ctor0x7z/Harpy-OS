@@ -45,9 +45,13 @@ static int read_seed(const char *path, unsigned char *seed, size_t expected)
 
     count = fread(seed, 1, expected, input);
     extra = fgetc(input);
-    if (ferror(input) || fclose(input) != 0 || count != expected || extra != EOF) {
-        fprintf(stderr, "[FAIL] seed input has an unexpected size or read error\n");
-        return 0;
+    {
+        int read_error = ferror(input);
+        int close_error = fclose(input);
+        if (read_error || close_error != 0 || count != expected || extra != EOF) {
+            fprintf(stderr, "[FAIL] seed input has an unexpected size or read error\n");
+            return 0;
+        }
     }
     return 1;
 }
@@ -147,13 +151,15 @@ int main(int argc, char **argv)
         goto cleanup;
     }
 
-    if (fwrite(public_key, 1, public_key_length, output) != public_key_length ||
-        fclose(output) != 0) {
+    {
+        size_t written = fwrite(public_key, 1, public_key_length, output);
+        int close_error = fclose(output);
         output = NULL;
-        fprintf(stderr, "[FAIL] cannot write complete public-key result\n");
-        goto cleanup;
+        if (written != public_key_length || close_error != 0) {
+            fprintf(stderr, "[FAIL] cannot write complete public-key result\n");
+            goto cleanup;
+        }
     }
-    output = NULL;
 
     printf("[PASS] %s deterministic key-generation vector produced %zu public-key bytes\n",
            algorithm, public_key_length);
@@ -167,6 +173,6 @@ cleanup:
     OPENSSL_cleanse(seed, sizeof(seed));
     EVP_PKEY_free(key);
     EVP_PKEY_CTX_free(keygen_context);
-    OSSL_PROVIDER_unload(default_provider);
+    if (default_provider != NULL)\n        OSSL_PROVIDER_unload(default_provider);
     return result;
 }
