@@ -1,12 +1,12 @@
 # HARPY OS — Project Status
 
-**Last updated:** 2026-12-19  
-**Phase:** 3 — HARPY HDE initial source implementation
+**Last updated:** 2026-12-22  
+**Phase:** 3 — HARPY HDE initial source implementation; release validation pending
 
 ## Repository foundation
 - [x] Project overview, master architecture, staged roadmap, and security principles.
 - [x] GitHub Actions shell syntax workflow.
-- [x] HARPY CORE and INSTALLER static validation workflow.
+- [x] Static validation workflows for CORE, INSTALLER, HDE, SECURITY ARSENAL, and HORÚS source checks.
 
 ## HARPY CORE source implemented
 - [x] Debian 13 Trixie amd64 package manifest covering init, network, firmware, storage, hardware tools, audio/Bluetooth foundation, and security baseline.
@@ -19,26 +19,29 @@
 - [x] Read-only harpyctl commands for version, status, doctor, security, hardware, storage, network, updates, and logs.
 - [x] Periodic read-only systemd health report service and six-hour timer.
 - [x] Live-build configuration stages package lists, overlays, executable chroot hooks, and the native HDE source tree.
-- [x] Debian Trixie CI validates package availability/dependency resolution and nftables syntax.
+- [x] Debian Trixie CI checks package availability/dependency resolution and nftables syntax for the configured package manifests.
 
 ## HARPY INSTALLER source implemented
 - [x] Debian Calamares package manifest in a separate installer package list.
 - [x] Calamares workflow for welcome, locale, keyboard, partition, user, summary, install, and completion.
-- [x] HARPY branding, custom SVG art, stylesheet, and slideshow.
+- [x] HARPY branding, SVG assets, stylesheet, and slideshow.
 - [x] Guided/manual partition configuration, ext4/Btrfs/XFS, GPT, and optional LUKS1 source configuration.
 - [x] Live package cleanup before initramfs generation.
 - [x] Branded launcher, LightDM/XFCE live host, PolicyKit agent, and desktop shortcut source.
 - [x] Installer documentation and disposable-VM test plan.
-- [x] Calamares YAML, branding SVGs, package availability, and dependency simulation pass in combined CI.
-- [x] Latest combined CORE/INSTALLER/HDE validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
+- [x] Static YAML/SVG checks, package availability, and dependency simulation pass in the documented CI validation.
+- [ ] Calamares install/reboot cycle on a disposable VM.
 
 ## HARPY SECURITY ARSENAL initial source implemented
 - [x] Curated Debian-native SOC/network visibility, DFIR/malware triage, host audit, and authorized AppSec package manifests.
-- [x] Preinstalled `harpy-arsenal` CLI and desktop application entry.
-- [x] SOC workflows for Suricata rule updates/config validation, packet analysis, local ClamAV scanning, and Lynis audit.
-- [ ] Package availability/dependency closure validation for all Arsenal manifests in Debian Trixie CI.
-- [ ] Runtime validation of Suricata, PCAP capture permissions, ClamAV signatures, and DFIR workflow in disposable VM.
-- [ ] Centralized SIEM/EDR enrollment integration and resource/retention testing.
+- [x] harpy-arsenal CLI and desktop application entry.
+- [x] Initial workflows for Suricata rule updates/config validation, packet analysis, local ClamAV scanning, and Lynis audit.
+- [x] Static launcher and manifest-presence tests.
+- [x] CI workflow enumerates package manifests, checks package names against Debian Trixie, and simulates dependency installation.
+- [ ] Runtime validation of Suricata, PCAP capture permissions, ClamAV signatures, and DFIR workflows in a disposable VM.
+- [ ] Centralized SIEM/EDR enrollment integration, resource/retention testing, and production operational controls.
+
+**Terminology:** the initial Arsenal CLI, manifests, and local workflows are implemented. The broader SIEM/EDR integration is not implemented; these are separate milestones.
 
 ## HORÚS AI initial framework implemented
 - [x] Local-first orchestrator source with Ollama, OpenAI Responses, Anthropic Messages, and Gemini API adapters.
@@ -47,7 +50,8 @@
 - [x] Evidence size cap and best-effort redaction for common secret patterns.
 - [x] SymPy deterministic math interface behind a restricted AST parser; arbitrary Python execution is not permitted.
 - [x] Read-only analysis interface: no shell execution or autonomous response actions.
-- [ ] Debian Trixie package/dependency validation, build staging, and unit CI pass.
+- [x] Initial source-level tests exist for core HORÚS behavior.
+- [ ] Debian Trixie package/dependency validation, build staging, and complete unit CI coverage.
 - [ ] Runtime integration with a local model runtime and verified model weights.
 - [ ] Cloud provider credentials/configuration and privacy review.
 - [ ] MITRE ATT&CK/Sigma retrieval index and SIEM event-source connectors.
@@ -60,10 +64,23 @@
 - [x] Allowlisted application launch interface; no arbitrary shell-command execution from QML.
 - [x] Initial Brazilian harpy visual assets and dark graphite/neon-green UI.
 - [x] Live-build source staging and in-chroot compile hook.
-- [x] HDE source tests, Debian Qt build, installation, and offscreen QML smoke validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
+- [x] HDE source tests, Debian Qt build, installation, and offscreen QML smoke validation passed on the recorded validation revision.
 - [x] Clean Debian Trixie live-build configuration and HDE source/hook staging pass with lb config --validate.
 - [ ] HDE session launches and renders correctly in a disposable Wayland VM.
 - [ ] Accessibility, scaling, keyboard navigation, multi-monitor, and fallback tested.
+
+## HARPY PQC foundation
+- [x] Architecture scope and implementation plan documented in docs/HARPY-PQC.md.
+- [x] OpenSSL default-provider capability probe added to Debian Trixie CI for ML-KEM-768, ML-DSA-65, and SLH-DSA-SHA2-128s.
+- [ ] PQC provider capability probe passes CI; latest workflow run is pending.
+- [ ] Select and verify maintained cryptographic provider/library versions available for the target Debian release.
+- [ ] Implement ML-KEM key encapsulation behind a narrow provider interface.
+- [ ] Implement ML-DSA and SLH-DSA signing/verification behind explicit algorithm identifiers.
+- [ ] Add official test vectors, negative tests, interoperability tests, and performance baselines.
+- [ ] Define key generation, storage, rotation, revocation, backup, and recovery procedures.
+- [ ] Evaluate hybrid classical/PQC protocol integration where supported; define downgrade protections.
+- [ ] Review all integration points and threat models before enabling PQC in a release.
+- [ ] No PQC implementation is currently integrated into HARPY OS.
 
 ## Runtime validation still required
 - [ ] Full ISO build succeeds.
@@ -79,21 +96,18 @@
 
 ## Not yet implemented
 - [ ] HARPY Package Manager (HPM) and signed repository.
-- [ ] Security Arsenal integration.
-- [x] HORÚS AI initial orchestration and read-only SOC triage source.
-- [ ] HORÚS AI runtime/model provisioning, retrieval connectors, and permission broker.
 - [ ] ANTSPY endpoint components.
 - [ ] WINBRIDGE integration.
-- [ ] Post-quantum cryptography integration.
+- [ ] HARPY PQC cryptographic implementation and integration.
 - [ ] Native kernel research prototype.
 
 ## Status vocabulary
 - **Planned:** design or selection only.
+- **Specified:** architecture and interfaces documented; no implementation implied.
 - **Implemented:** source or configuration has been added to the repository.
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. These do not prove a bootable ISO or a working graphical Wayland session. No full ISO build, successful disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
+Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks do not prove a bootable ISO or a working graphical Wayland session. No full ISO build, successful disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
 
-Latest combined validation: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50554288262
 See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.
