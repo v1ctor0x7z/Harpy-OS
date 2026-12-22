@@ -12,23 +12,43 @@
 
 static int expected_seed_length(const char *algorithm)
 {
-    if (strcmp(algorithm, "ML-KEM-768") == 0)
+    if (strcmp(algorithm, "ML-KEM-512") == 0 ||
+        strcmp(algorithm, "ML-KEM-768") == 0 ||
+        strcmp(algorithm, "ML-KEM-1024") == 0)
         return 64;
-    if (strcmp(algorithm, "ML-DSA-65") == 0)
+    if (strcmp(algorithm, "ML-DSA-44") == 0 ||
+        strcmp(algorithm, "ML-DSA-65") == 0 ||
+        strcmp(algorithm, "ML-DSA-87") == 0)
         return 32;
     if (strcmp(algorithm, "SLH-DSA-SHA2-128s") == 0)
         return 48;
+    if (strcmp(algorithm, "SLH-DSA-SHA2-192s") == 0)
+        return 72;
+    if (strcmp(algorithm, "SLH-DSA-SHA2-256s") == 0)
+        return 96;
     return -1;
 }
 
 static size_t expected_public_length(const char *algorithm)
 {
+    if (strcmp(algorithm, "ML-KEM-512") == 0)
+        return 800;
     if (strcmp(algorithm, "ML-KEM-768") == 0)
         return 1184;
+    if (strcmp(algorithm, "ML-KEM-1024") == 0)
+        return 1568;
+    if (strcmp(algorithm, "ML-DSA-44") == 0)
+        return 1312;
     if (strcmp(algorithm, "ML-DSA-65") == 0)
         return 1952;
+    if (strcmp(algorithm, "ML-DSA-87") == 0)
+        return 2592;
     if (strcmp(algorithm, "SLH-DSA-SHA2-128s") == 0)
         return 32;
+    if (strcmp(algorithm, "SLH-DSA-SHA2-192s") == 0)
+        return 48;
+    if (strcmp(algorithm, "SLH-DSA-SHA2-256s") == 0)
+        return 64;
     return 0;
 }
 
@@ -61,7 +81,7 @@ int main(int argc, char **argv)
     const char *algorithm;
     const char *seed_path;
     const char *public_path;
-    unsigned char seed[64] = {0};
+    unsigned char seed[96] = {0};
     unsigned char *public_key = NULL;
     size_t public_key_length = 0;
     size_t public_key_written = 0;
