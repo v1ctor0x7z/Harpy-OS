@@ -63,5 +63,16 @@ See [docs/STATUS.md](docs/STATUS.md), [docs/VALIDATION-REPORT.md](docs/VALIDATIO
 ## Safety
 HARPY OS is not intended for unauthorized access, disruption, credential theft, or evasion. Security tools must be used only in owned environments or with explicit authorization. Disk operations are delegated to the interactive installer and require user review and confirmation.
 
+## Licensing
+
+The project applies **Apache License 2.0** to original HARPY OS-authored contributions only where the relevant copyright holders have the rights to grant that license. The license does not relicense Debian packages, upstream projects, libraries, fonts, icons, artwork, model weights, firmware, datasets, or other third-party materials. Those remain under their own terms.
+
+- Read [LICENSE](LICENSE) for the Apache License 2.0 text.
+- Read [docs/LICENSING.md](docs/LICENSING.md) for project scope and licensing policy.
+- Read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the initial third-party inventory and items awaiting verification.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting code, assets, models, documentation, or other contributions.
+
+The third-party inventory is **in progress**. A listed dependency is not cleared for redistribution merely because it appears here; exact versions, package metadata, notices, source licenses, and asset/model terms must be checked before a release or combined ISO is redistributed. The HARPY OS name, logo, and branding are not licensed for use as third-party trademarks by the Apache license.
+
 ## Contributing
-The project is being developed incrementally. Every component must have documented dependencies, licensing review, build instructions, and repeatable tests before being considered release-ready.
+The project is being developed incrementally. Every component must have documented dependencies, licensing review, build instructions, and repeatable tests before being considered release-ready. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution and provenance requirements.
