@@ -64,6 +64,31 @@ expect_failure 'ML-DSA-65 rejects a modified message' \
 expect_failure 'ML-DSA-65 rejects a mismatched context string' \
   openssl pkeyutl -provider default -verify -pubin -inkey mldsa-public.pem \
   -in message.bin -sigfile mldsa.sig -pkeyopt context-string:OTHER-CONTEXT
+openssl genpkey -provider default -algorithm ML-DSA-65 -out mldsa-other.pem
+openssl pkey -provider default -in mldsa-other.pem -pubout -out mldsa-other-public.pem
+expect_failure 'ML-DSA-65 rejects verification with an unrelated public key' \
+  openssl pkeyutl -provider default -verify -pubin -inkey mldsa-other-public.pem \
+  -in message.bin -sigfile mldsa.sig -pkeyopt context-string:HARPY-PQC-TEST
+python3 - <<'PY'
+from pathlib import Path
+signature = bytearray(Path("mldsa.sig").read_bytes())
+signature[len(signature) // 2] ^= 0x01
+Path("mldsa-tampered.sig").write_bytes(signature)
+PY
+expect_failure 'ML-DSA-65 rejects a modified signature' \
+  openssl pkeyutl -provider default -verify -pubin -inkey mldsa-public.pem \
+  -in message.bin -sigfile mldsa-tampered.sig -pkeyopt context-string:HARPY-PQC-TEST
+
+# Exercise the strongest standardized ML-DSA parameter set as well.
+openssl genpkey -provider default -algorithm ML-DSA-87 -out mldsa87.pem
+openssl pkey -provider default -in mldsa87.pem -pubout -out mldsa87-public.pem
+openssl pkeyutl -provider default -sign -inkey mldsa87.pem -in message.bin -out mldsa87.sig
+openssl pkeyutl -provider default -verify -pubin -inkey mldsa87-public.pem \
+  -in message.bin -sigfile mldsa87.sig
+pass 'ML-DSA-87 signature verifies'
+expect_failure 'ML-DSA-87 rejects a modified message' \
+  openssl pkeyutl -provider default -verify -pubin -inkey mldsa87-public.pem \
+  -in altered-message.bin -sigfile mldsa87.sig
 
 # SLH-DSA-SHA2-128s: independent hash-based signature family.
 openssl genpkey -provider default -algorithm SLH-DSA-SHA2-128s -out slhdsa.pem
@@ -75,5 +100,40 @@ pass 'SLH-DSA-SHA2-128s valid signature verifies'
 expect_failure 'SLH-DSA-SHA2-128s rejects a modified message' \
   openssl pkeyutl -provider default -verify -pubin -inkey slhdsa-public.pem \
   -in altered-message.bin -sigfile slhdsa.sig
+openssl genpkey -provider default -algorithm SLH-DSA-SHA2-128s -out slhdsa-other.pem
+openssl pkey -provider default -in slhdsa-other.pem -pubout -out slhdsa-other-public.pem
+expect_failure 'SLH-DSA-SHA2-128s rejects verification with an unrelated public key' \
+  openssl pkeyutl -provider default -verify -pubin -inkey slhdsa-other-public.pem \
+  -in message.bin -sigfile slhdsa.sig
+python3 - <<'PY'
+from pathlib import Path
+signature = bytearray(Path("slhdsa.sig").read_bytes())
+signature[len(signature) // 2] ^= 0x01
+Path("slhdsa-tampered.sig").write_bytes(signature)
+PY
+expect_failure 'SLH-DSA-SHA2-128s rejects a modified signature' \
+  openssl pkeyutl -provider default -verify -pubin -inkey slhdsa-public.pem \
+  -in message.bin -sigfile slhdsa-tampered.sig
+
+# Exercise the highest FIPS 205 SHA2 small-signature security category.
+openssl genpkey -provider default -algorithm SLH-DSA-SHA2-256s -out slhdsa256.pem
+openssl pkey -provider default -in slhdsa256.pem -pubout -out slhdsa256-public.pem
+openssl pkeyutl -provider default -sign -inkey slhdsa256.pem -in message.bin -out slhdsa256.sig
+openssl pkeyutl -provider default -verify -pubin -inkey slhdsa256-public.pem \
+  -in message.bin -sigfile slhdsa256.sig
+pass 'SLH-DSA-SHA2-256s signature verifies'
+expect_failure 'SLH-DSA-SHA2-256s rejects a modified message' \
+  openssl pkeyutl -provider default -verify -pubin -inkey slhdsa256-public.pem \
+  -in altered-message.bin -sigfile slhdsa256.sig
+
+# Also exercise ML-KEM-1024, the highest FIPS 203 security category.
+openssl genpkey -provider default -algorithm ML-KEM-1024 -out mlkem1024.pem
+openssl pkey -provider default -in mlkem1024.pem -pubout -out mlkem1024-public.pem
+openssl pkeyutl -provider default -encap -pubin -inkey mlkem1024-public.pem \
+  -out mlkem1024-ciphertext.bin -secret mlkem1024-sender.bin
+openssl pkeyutl -provider default -decap -inkey mlkem1024.pem \
+  -in mlkem1024-ciphertext.bin -secret mlkem1024-recipient.bin
+cmp -s mlkem1024-sender.bin mlkem1024-recipient.bin || fail 'ML-KEM-1024 shared secrets differ'
+pass 'ML-KEM-1024 encapsulation and decapsulation derive the same shared secret'
 
 printf '%s\n' 'All functional smoke tests passed. This does not establish NIST CAVP validation, FIPS 140 module validation, side-channel resistance, independent interoperability, or production readiness.'
