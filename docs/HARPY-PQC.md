@@ -45,6 +45,12 @@ Use standardized parameter sets and algorithm identifiers only. Do not design cu
 
 ## 5. Provider selection requirements
 
+### Preliminary provider candidate (not yet qualified)
+
+Debian 13 Trixie currently packages OpenSSL 3.5.x (the Debian package index reported 3.5.10-1~deb13u1 when this plan was prepared). OpenSSL 3.5 documentation lists ML-KEM-512/768/1024, ML-DSA-44/65/87, and SLH-DSA SHA2/SHAKE parameter sets in its default provider. This makes the distribution OpenSSL package the first candidate to evaluate, rather than immediately adding a separate cryptographic dependency. This is a documentation-based capability lead, not a completed runtime test, provider approval, FIPS module validation, or security certification.
+
+The repository adds a Debian Trixie CI capability probe for ML-KEM-768, ML-DSA-65, and SLH-DSA-SHA2-128s. The probe checks version and algorithm discovery only; it does not perform key generation, encapsulation, signing, verification, interoperability, or timing tests. Those remain separate acceptance gates.
+
 No provider or library is selected by this document. Before selection, maintainers must verify:
 - upstream maintenance status and security-advisory process;
 - exact Debian Trixie package version or a separately maintained, reproducible source build;
@@ -121,8 +127,8 @@ The protocol policy must authenticate negotiation, bind algorithm identifiers an
 
 ## 11. References
 
-- NIST FIPS 203 — Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM): https://csrc.nist.gov/pubs/fips/203/final
-- NIST FIPS 204 — Module-Lattice-Based Digital Signature Standard (ML-DSA): https://csrc.nist.gov/pubs/fips/204/final
+- NIST FIPS 203 — Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM): https://csrc.nist.gov/pubs/fips/203/final (check the current NIST errata before implementation)
+- NIST FIPS 204 — Module-Lattice-Based Digital Signature Standard (ML-DSA): https://csrc.nist.gov/pubs/fips/204/final (check the current NIST errata before implementation)
 - NIST FIPS 205 — Stateless Hash-Based Digital Signature Standard (SLH-DSA): https://csrc.nist.gov/pubs/fips/205/final
 
 Re-check the authoritative standards, errata, provider documentation, and applicable protocol specifications at implementation time.
