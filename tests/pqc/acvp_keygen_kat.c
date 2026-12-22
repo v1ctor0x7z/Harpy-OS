@@ -173,6 +173,7 @@ cleanup:
     OPENSSL_cleanse(seed, sizeof(seed));
     EVP_PKEY_free(key);
     EVP_PKEY_CTX_free(keygen_context);
-    if (default_provider != NULL)\n        OSSL_PROVIDER_unload(default_provider);
+    if (default_provider != NULL)
+        OSSL_PROVIDER_unload(default_provider);
     return result;
 }
