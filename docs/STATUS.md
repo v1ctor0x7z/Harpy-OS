@@ -72,11 +72,14 @@
 ## HARPY PQC foundation
 - [x] Architecture scope and implementation plan documented in docs/HARPY-PQC.md.
 - [x] OpenSSL default-provider capability probe added to Debian Trixie CI for ML-KEM-768, ML-DSA-65, and SLH-DSA-SHA2-128s.
-- [ ] PQC provider capability probe passes CI; latest workflow run is pending.
-- [ ] Select and verify maintained cryptographic provider/library versions available for the target Debian release.
+- [x] OpenSSL 3.5.10 runtime discovery and initial ML-KEM/ML-DSA/SLH-DSA operation smoke tests passed in the earlier Debian Trixie CI run (commit 1a46c4b); this is provider-operation evidence only.
+- [x] Selected deterministic NIST ACVP key-generation vectors pinned by immutable upstream commit and source blob IDs.
+- [x] OpenSSL EVP-based deterministic key-generation comparison harness added for ML-KEM-768, ML-DSA-65, and SLH-DSA-SHA2-128s.
+- [ ] Corrected ACVP harness and complete CI workflow pass on the latest revision.
+- [ ] Select and verify a maintained cryptographic provider/library for production use on the target Debian release.
 - [ ] Implement ML-KEM key encapsulation behind a narrow provider interface.
 - [ ] Implement ML-DSA and SLH-DSA signing/verification behind explicit algorithm identifiers.
-- [ ] Add official test vectors, negative tests, interoperability tests, and performance baselines.
+- [ ] Add broader official test-vector coverage, malformed-input/negative tests, independent interoperability, fuzzing, and performance baselines.
 - [ ] Define key generation, storage, rotation, revocation, backup, and recovery procedures.
 - [ ] Evaluate hybrid classical/PQC protocol integration where supported; define downgrade protections.
 - [ ] Review all integration points and threat models before enabling PQC in a release.
