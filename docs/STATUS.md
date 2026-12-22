@@ -74,12 +74,12 @@
 - [x] OpenSSL default-provider capability probe added to Debian Trixie CI for ML-KEM-768, ML-DSA-65, and SLH-DSA-SHA2-128s.
 - [x] OpenSSL 3.5.10 runtime discovery and initial ML-KEM/ML-DSA/SLH-DSA operation smoke tests passed in the earlier Debian Trixie CI run (commit 1a46c4b); this is provider-operation evidence only.
 - [x] Selected deterministic NIST ACVP key-generation vectors pinned by immutable upstream commit and source blob IDs.
-- [x] OpenSSL EVP-based deterministic key-generation comparison harness added for ML-KEM-768, ML-DSA-65, and SLH-DSA-SHA2-128s.
+- [x] OpenSSL EVP-based deterministic key-generation comparison harness added; expanded to nine selected ACVP cases spanning ML-KEM-512/768/1024, ML-DSA-44/65/87 and SLH-DSA-SHA2-128s/192s/256s (latest CI result pending).
 - [x] Corrected ACVP harness and complete Debian Trixie validation workflow passed on commit `9bbe0e53f9676b06abb716990d9e3da2af495088` (GitHub Actions run 51201289422).
 - [ ] Select and verify a maintained cryptographic provider/library for production use on the target Debian release.
 - [ ] Implement ML-KEM key encapsulation behind a narrow provider interface.
 - [ ] Implement ML-DSA and SLH-DSA signing/verification behind explicit algorithm identifiers.
-- [ ] Expand parameter-set coverage and malformed-key/ciphertext/signature negative tests.
+- [x] Expanded deterministic parameter-set coverage and added negative tests for altered ML-KEM ciphertext (implicit rejection), malformed ciphertext length, wrong signature keys, tampered signatures and messages (latest CI result pending).
 - [ ] Add independent implementation interoperability, fuzzing and performance baselines.
 - [ ] Complete external security review; CI success is not CAVP/FIPS 140 validation or side-channel assurance.
 - [ ] Define key generation, storage, rotation, revocation, backup, and recovery procedures.
