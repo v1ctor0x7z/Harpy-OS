@@ -75,11 +75,13 @@
 - [x] OpenSSL 3.5.10 runtime discovery and initial ML-KEM/ML-DSA/SLH-DSA operation smoke tests passed in the earlier Debian Trixie CI run (commit 1a46c4b); this is provider-operation evidence only.
 - [x] Selected deterministic NIST ACVP key-generation vectors pinned by immutable upstream commit and source blob IDs.
 - [x] OpenSSL EVP-based deterministic key-generation comparison harness added for ML-KEM-768, ML-DSA-65, and SLH-DSA-SHA2-128s.
-- [ ] Corrected ACVP harness and complete CI workflow pass on the latest revision.
+- [x] Corrected ACVP harness and complete Debian Trixie validation workflow passed on commit `9bbe0e53f9676b06abb716990d9e3da2af495088` (GitHub Actions run 51201289422).
 - [ ] Select and verify a maintained cryptographic provider/library for production use on the target Debian release.
 - [ ] Implement ML-KEM key encapsulation behind a narrow provider interface.
 - [ ] Implement ML-DSA and SLH-DSA signing/verification behind explicit algorithm identifiers.
-- [ ] Add broader official test-vector coverage, malformed-input/negative tests, independent interoperability, fuzzing, and performance baselines.
+- [ ] Expand parameter-set coverage and malformed-key/ciphertext/signature negative tests.
+- [ ] Add independent implementation interoperability, fuzzing and performance baselines.
+- [ ] Complete external security review; CI success is not CAVP/FIPS 140 validation or side-channel assurance.
 - [ ] Define key generation, storage, rotation, revocation, backup, and recovery procedures.
 - [ ] Evaluate hybrid classical/PQC protocol integration where supported; define downgrade protections.
 - [ ] Review all integration points and threat models before enabling PQC in a release.
