@@ -35,13 +35,15 @@
     {
       "algorithm": "SLH-DSA",
       "parameter_set": "SLH-DSA-SHA2-128s",
-      "revision": "FIPS205-tr1",
+      "revision": "FIPS205",
       "tc_id": 1,
       "seed_hex": "D29CBC61930DAA689B2B63BE7D295693069DFF927ABC8FCEF7BDD611CBA68792DC9F5651A32BFD7C7B490841C5460FC4",
       "expected_public_key_hex": "DC9F5651A32BFD7C7B490841C5460FC4C5718A2BA8C4191BE98048510307E138",
       "source": {
-        "prompt_blob_sha": "3917c8c250682aef532505c235ba48eea8bf7be4",
-        "expected_results_blob_sha": "8e62251e61a54f82aeaa3d7b4b02539d777080b1"
+        "prompt_blob_sha": "61c63ac44f5bc016b7ee72d30ab99df5fce71d53",
+        "expected_results_blob_sha": "cdf0e928821ded5f7886abb00874a12318f63da2",
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_results_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json"
       },
       "is_sample_vector_set": true
     }
