@@ -27,6 +27,7 @@ Use standardized parameter sets and algorithm identifiers only. Do not design cu
 - Signing and verification of HARPY repository metadata and package-release metadata, after the repository trust and key lifecycle design is approved.
 - Signing of release manifests, update metadata, and build provenance, with explicit algorithm identifiers and verifier compatibility policy.
 - HORÚS service-to-service channels only after transport libraries, peer compatibility, and data-flow requirements have been assessed.
+- Kernel module signing with FIPS 204 ML-DSA where the selected upstream kernel supports the documented module-signing path; this protects modules, not the UEFI/EFI/bootloader/kernel-image chain. See docs/HARPY-NATIVE-KERNEL.md.
 
 ### Explicitly out of scope for the first implementation
 - Replacing the Linux kernel cryptographic subsystem or claiming that the kernel is encrypted with PQC.
@@ -123,6 +124,7 @@ The protocol policy must authenticate negotiation, bind algorithm identifiers an
 - SLH-DSA implementation: not implemented.
 - Key-management integration: not implemented.
 - Protocol integration: not implemented.
+- Kernel module signing integration: not implemented; upstream kernel support is documented as a future experiment.
 - PQC-enabled release artifact: none.
 
 ## 11. References
@@ -130,5 +132,7 @@ The protocol policy must authenticate negotiation, bind algorithm identifiers an
 - NIST FIPS 203 — Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM): https://csrc.nist.gov/pubs/fips/203/final (check the current NIST errata before implementation)
 - NIST FIPS 204 — Module-Lattice-Based Digital Signature Standard (ML-DSA): https://csrc.nist.gov/pubs/fips/204/final (check the current NIST errata before implementation)
 - NIST FIPS 205 — Stateless Hash-Based Digital Signature Standard (SLH-DSA): https://csrc.nist.gov/pubs/fips/205/final
+
+Upstream kernel references: Linux ML-DSA module-signing merge https://kernel.googlesource.com/pub/scm/linux/kernel/git/stable/linux-stable.git/+/b63c90720348578631cda74285958c3ad3169ce9 and Linux module-signing documentation https://docs.kernel.org/admin-guide/module-signing.html.
 
 Re-check the authoritative standards, errata, provider documentation, and applicable protocol specifications at implementation time.
