@@ -23,7 +23,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
 - **ANTSPY:** endpoint monitoring and privacy controls.
 - **HARPY PQC:** planned integration of standardized post-quantum cryptography; architecture specification is documented, implementation is not yet integrated.
-- **NATIVE KERNEL RESEARCH:** parallel research track; not a release blocker.
+- **HARPY Native Kernel:** isolated research track for an upstream-based kernel with ML-DSA module-signature validation; Debian's signed kernel remains the release and recovery baseline. No custom kernel package is implemented yet. See docs/HARPY-NATIVE-KERNEL.md.
 
 ## HARPY CORE source features
 - Debian 13 Trixie amd64 Live build configuration.
@@ -58,7 +58,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - XFCE is retained as a safe fallback while the new session is validated.
 
 ## Development status and technical plans
-See docs/STATUS.md, docs/VALIDATION-REPORT.md, docs/HARPY-PQC.md, docs/HARPY_CORE.md, docs/HARPY_INSTALLER.md, docs/HDE.md, and docs/HORUS-AI.md.
+See docs/STATUS.md, docs/VALIDATION-REPORT.md, docs/HARPY-PQC.md, docs/HARPY-NATIVE-KERNEL.md, docs/HARPY_CORE.md, docs/HARPY_INSTALLER.md, docs/HDE.md, and docs/HORUS-AI.md.
 
 ## Safety
 HARPY OS is not intended for unauthorized access, disruption, credential theft, or evasion. Security tools must be used only in owned environments or with explicit authorization. Disk operations are delegated to the interactive installer and require user review and confirmation.

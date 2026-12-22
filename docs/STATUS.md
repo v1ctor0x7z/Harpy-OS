@@ -82,6 +82,17 @@
 - [ ] Review all integration points and threat models before enabling PQC in a release.
 - [ ] No PQC implementation is currently integrated into HARPY OS.
 
+## HARPY Native Kernel research
+- [x] Trust architecture documents the dual-track plan: Debian-signed release/recovery kernel plus isolated upstream-stable experimental kernel.
+- [x] Upstream ML-DSA module-signing support identified in Linux v7.3 source; this is upstream capability research, not a HARPY integration.
+- [ ] Authenticate and pin the selected upstream stable source and build provenance.
+- [ ] Build an experimental kernel package without replacing the Debian release kernel.
+- [ ] Enable and verify ML-DSA-65/87 module signing in the exact selected kernel.
+- [ ] Test rejection of unsigned, modified and unknown-key modules with enforcement enabled.
+- [ ] Validate Secure Boot on UEFI VMs and physical hardware with a tested Debian-kernel fallback.
+- [ ] Complete key custody, rotation, revocation, recovery and external-module signing procedures.
+- [ ] No HARPY Native Kernel fork or package is currently implemented.
+
 ## Runtime validation still required
 - [ ] Full ISO build succeeds.
 - [ ] Generated ISO SHA-256 is verified independently.
