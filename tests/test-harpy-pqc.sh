@@ -66,6 +66,7 @@ if bash "$ROOT/scripts/harpy-pqc-verify-manifest.sh" "$tmp/release.manifest" \
 fi
 echo "HARPY_PQC_MANIFEST_VERIFIER=PASS"
 echo "HARPY_PQC_ARTIFACT_TAMPER_REJECTED=PASS"
+printf '%s\n' 'HARPY kernel artifact fixture' > "$tmp/harpy-kernel.bin"
 
 openssl genpkey -algorithm ML-DSA-65 -out "$tmp/wrong-private.pem"
 openssl pkey -in "$tmp/wrong-private.pem" -pubout -out "$tmp/wrong-public.pem"
