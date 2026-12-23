@@ -33,6 +33,44 @@ def redact(text: str) -> str:
     return text
 
 
+def _open_private_memory_directory(path: Path) -> int:
+    """Create/open the full path without traversing symlinks in any component."""
+    absolute = Path(os.path.abspath(os.fspath(path)))
+    parts = absolute.parts
+    if not parts or parts[0] != os.sep:
+        raise ValueError("O diretório de memória precisa ser um caminho absoluto.")
+
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+    current_fd = os.open(os.sep, flags)
+    try:
+        for index, component in enumerate(parts[1:]):
+            try:
+                next_fd = os.open(component, flags, dir_fd=current_fd)
+            except FileNotFoundError:
+                os.mkdir(component, 0o700, dir_fd=current_fd)
+                next_fd = os.open(component, flags, dir_fd=current_fd)
+
+            info = os.fstat(next_fd)
+            if not stat.S_ISDIR(info.st_mode):
+                os.close(next_fd)
+                raise PermissionError(f"Componente do diretório de memória não é diretório: {component}")
+            final_component = index == len(parts[1:]) - 1
+            if final_component:
+                if hasattr(os, "getuid") and info.st_uid != os.getuid():
+                    os.close(next_fd)
+                    raise PermissionError("Diretório de memória pertence a outro usuário.")
+                os.fchmod(next_fd, 0o700)
+
+            os.close(current_fd)
+            current_fd = next_fd
+
+        return current_fd
+    except Exception:
+        os.close(current_fd)
+        raise
+
+
 class MemoryStore:
     """Four distinct local memory tiers with explicit opt-in."""
 
@@ -40,19 +78,8 @@ class MemoryStore:
         self.root = Path(root) if root is not None else (
             Path.home() / ".local" / "share" / "harpy" / "horus" / "memory"
         )
-        self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
-        directory_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-        directory_flags |= getattr(os, "O_CLOEXEC", 0)
-        directory_fd = os.open(self.root, directory_flags)
-        try:
-            info = os.fstat(directory_fd)
-            if not stat.S_ISDIR(info.st_mode):
-                raise PermissionError("Diretório de memória não é um diretório regular.")
-            if hasattr(os, "getuid") and info.st_uid != os.getuid():
-                raise PermissionError("Diretório de memória pertence a outro usuário.")
-            os.fchmod(directory_fd, 0o700)
-        finally:
-            os.close(directory_fd)
+        directory_fd = _open_private_memory_directory(self.root)
+        os.close(directory_fd)
         self.enabled_file = self.root / ".enabled"
         self.audit_file = self.root / "audit.jsonl"
 
