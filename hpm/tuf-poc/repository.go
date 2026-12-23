@@ -171,20 +171,32 @@ func VerifyRepository(repository *Repository) error {
 		verify   func() error
 	}{
 		"root": {
-			validate: repository.Root.Validate,
-			verify:   func() error { return repository.Root.VerifyDelegate(metadata.ROOT, repository.Root) },
+			validate: func() error {
+				_, err := metadata.Root().FromBytes(repository.RootBytes)
+				return err
+			},
+			verify: func() error { return repository.Root.VerifyDelegate(metadata.ROOT, repository.Root) },
 		},
 		"targets": {
-			validate: repository.Targets.Validate,
-			verify:   func() error { return repository.Root.VerifyDelegate(metadata.TARGETS, repository.Targets) },
+			validate: func() error {
+				_, err := metadata.Targets().FromBytes(repository.TargetsBytes)
+				return err
+			},
+			verify: func() error { return repository.Root.VerifyDelegate(metadata.TARGETS, repository.Targets) },
 		},
 		"snapshot": {
-			validate: repository.Snapshot.Validate,
-			verify:   func() error { return repository.Root.VerifyDelegate(metadata.SNAPSHOT, repository.Snapshot) },
+			validate: func() error {
+				_, err := metadata.Snapshot().FromBytes(repository.SnapshotBytes)
+				return err
+			},
+			verify: func() error { return repository.Root.VerifyDelegate(metadata.SNAPSHOT, repository.Snapshot) },
 		},
 		"timestamp": {
-			validate: repository.Timestamp.Validate,
-			verify:   func() error { return repository.Root.VerifyDelegate(metadata.TIMESTAMP, repository.Timestamp) },
+			validate: func() error {
+				_, err := metadata.Timestamp().FromBytes(repository.TimestampBytes)
+				return err
+			},
+			verify: func() error { return repository.Root.VerifyDelegate(metadata.TIMESTAMP, repository.Timestamp) },
 		},
 	} {
 		if err := item.validate(); err != nil {
