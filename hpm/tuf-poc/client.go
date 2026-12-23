@@ -70,6 +70,9 @@ func FetchVerifiedTarget(ctx context.Context, options ClientOptions, targetPath 
 	if len(options.TrustedRoot) == 0 || len(options.TrustedRoot) > MaxTrustedRootBytes {
 		return nil, fmt.Errorf("trusted root must be between 1 and %d bytes", MaxTrustedRootBytes)
 	}
+	if err := validatePQCTrustedRoot(options.TrustedRoot); err != nil {
+		return nil, fmt.Errorf("trusted root does not meet the HARPY ML-DSA-65/1 policy: %w", err)
+	}
 	if options.LocalMetadataDir == "" || options.LocalTargetsDir == "" {
 		return nil, errors.New("private metadata and target cache directories are required")
 	}
@@ -127,6 +130,18 @@ func FetchVerifiedTarget(ctx context.Context, options ClientOptions, targetPath 
 		return nil, fmt.Errorf("refresh and verify TUF metadata: %w", err)
 	}
 
+	trusted := client.GetTrustedMetadataSet()
+	if trusted.Root == nil {
+		return nil, errors.New("TUF client has no trusted root after refresh")
+	}
+	refreshedRoot, err := trusted.Root.ToBytes(false)
+	if err != nil {
+		return nil, fmt.Errorf("serialize refreshed trusted root for policy check: %w", err)
+	}
+	if err := validatePQCTrustedRoot(refreshedRoot); err != nil {
+		return nil, fmt.Errorf("refreshed TUF root violates the HARPY ML-DSA-65/1 policy: %w", err)
+	}
+
 	targetInfo, err := client.GetTargetInfoContext(ctx, targetPath)
 	if err != nil {
 		return nil, fmt.Errorf("locate trusted target %q: %w", targetPath, err)
@@ -144,10 +159,6 @@ func FetchVerifiedTarget(ctx context.Context, options ClientOptions, targetPath 
 		return nil, fmt.Errorf("target size %d exceeds configured limit %d", targetInfo.Length, maxDownloadBytes)
 	}
 
-	trusted := client.GetTrustedMetadataSet()
-	if trusted.Root == nil {
-		return nil, errors.New("TUF client has no trusted root after refresh")
-	}
 	remotePath, err := targetRemotePath(targetInfo, trusted.Root.Signed.ConsistentSnapshot)
 	if err != nil {
 		return nil, fmt.Errorf("construct TUF target path: %w", err)
