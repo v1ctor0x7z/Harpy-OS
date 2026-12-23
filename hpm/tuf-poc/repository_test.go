@@ -7,10 +7,18 @@ import (
 	"crypto/rand"
 	"crypto/sha512"
 	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/secure-systems-lab/go-securesystemslib/cjson"
 	"github.com/theupdateframework/go-tuf/v2/metadata"
+	"github.com/theupdateframework/go-tuf/v2/metadata/config"
+	"github.com/theupdateframework/go-tuf/v2/metadata/updater"
 
 	"github.com/v1ctor0x7z/harpy-hpm-tuf-poc"
 	"github.com/v1ctor0x7z/harpy-hpm-tuf-poc/bridge"
@@ -168,6 +176,116 @@ func TestTUFMetadataRoundTripAndTamperRejection(t *testing.T) {
 	tamperedTargets.Signed.Version++
 	if err := repository.Root.VerifyDelegate(metadata.TARGETS, tamperedTargets); err == nil {
 		t.Fatal("TUF accepted targets metadata after its signed version was modified")
+	}
+}
+
+
+func TestTUFUpdaterRefreshesAndRejectsAlteredTarget(t *testing.T) {
+	payload := []byte("HARPY HPM target fetched only after TAP 21 metadata verification")
+	repository, err := harpyhpm.BuildRepository(payload)
+	if err != nil {
+		t.Fatalf("BuildRepository() error = %v", err)
+	}
+
+	metadataFiles := map[string][]byte{
+		"/metadata/root.json":      repository.RootBytes,
+		"/metadata/timestamp.json": repository.TimestampBytes,
+		"/metadata/snapshot.json":  repository.SnapshotBytes,
+		"/metadata/targets.json":   repository.TargetsBytes,
+	}
+	var payloadMu sync.RWMutex
+	servedPayload := append([]byte(nil), payload...)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if r.URL.Path == "/metadata/2.root.json" {
+			http.NotFound(w, r)
+			return
+		}
+		if data, ok := metadataFiles[r.URL.Path]; ok {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Content-Length", fmt.Sprintf("%d", len(data)))
+			_, _ = w.Write(data)
+			return
+		}
+		if r.URL.Path == "/targets/payload.bin" {
+			payloadMu.RLock()
+			data := append([]byte(nil), servedPayload...)
+			payloadMu.RUnlock()
+			w.Header().Set("Content-Type", "application/octet-stream")
+			w.Header().Set("Content-Length", fmt.Sprintf("%d", len(data)))
+			_, _ = w.Write(data)
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer server.Close()
+
+	rootDir := t.TempDir()
+	metadataDir := filepath.Join(rootDir, "metadata-cache")
+	targetsDir := filepath.Join(rootDir, "targets-cache")
+
+	cfg, err := config.New(server.URL+"/metadata", repository.RootBytes)
+	if err != nil {
+		t.Fatalf("config.New() error = %v", err)
+	}
+	cfg.LocalMetadataDir = metadataDir
+	cfg.LocalTargetsDir = targetsDir
+	cfg.RemoteTargetsURL = server.URL + "/targets"
+	cfg.PrefixTargetsWithHash = false
+	if err := cfg.SetDefaultFetcherHTTPClient(server.Client()); err != nil {
+		t.Fatalf("SetDefaultFetcherHTTPClient() error = %v", err)
+	}
+
+	client, err := updater.New(cfg)
+	if err != nil {
+		t.Fatalf("updater.New() error = %v", err)
+	}
+	if err := client.Refresh(); err != nil {
+		t.Fatalf("TUF client Refresh() error = %v", err)
+	}
+
+	targetInfo, err := client.GetTargetInfo("payload.bin")
+	if err != nil {
+		t.Fatalf("TUF client GetTargetInfo() error = %v", err)
+	}
+	if targetInfo == nil || targetInfo.Path != "payload.bin" {
+		t.Fatalf("GetTargetInfo() = %#v, want payload.bin", targetInfo)
+	}
+
+	downloadPath := filepath.Join(targetsDir, "payload.bin")
+	path, downloaded, err := client.DownloadTarget(targetInfo, downloadPath, "")
+	if err != nil {
+		t.Fatalf("TUF client DownloadTarget() error = %v", err)
+	}
+	if path != downloadPath {
+		t.Fatalf("DownloadTarget() path = %q, want %q", path, downloadPath)
+	}
+	if !bytes.Equal(downloaded, payload) {
+		t.Fatalf("downloaded payload = %q, want %q", downloaded, payload)
+	}
+	cached, err := os.ReadFile(downloadPath)
+	if err != nil {
+		t.Fatalf("read downloaded target: %v", err)
+	}
+	if !bytes.Equal(cached, payload) {
+		t.Fatal("cached target differs from the signed target payload")
+	}
+
+	payloadMu.Lock()
+	servedPayload = append([]byte(nil), payload...)
+	servedPayload[0] ^= 0x01
+	payloadMu.Unlock()
+
+	if _, _, err := client.DownloadTarget(targetInfo,
+		filepath.Join(targetsDir, "tampered.bin"), ""); err == nil {
+		t.Fatal("TUF client accepted target bytes that do not match signed metadata hashes")
+	}
+	if _, err := os.Stat(filepath.Join(targetsDir, "tampered.bin")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("tampered target must not be persisted; stat error = %v", err)
 	}
 }
 
