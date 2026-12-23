@@ -33,7 +33,7 @@ jobs:
               apt-get update
               apt-get install -y --no-install-recommends \
                 ca-certificates openssl build-essential libssl-dev pkgconf \
-                git cmake ninja-build python3 zlib1g-dev libzstd-dev
+                git cmake ninja-build python3 zlib1g-dev libzstd-dev clang-19 libclang-rt-19-dev
               update-ca-certificates
 
               PYTHONPYCACHEPREFIX=/tmp/harpy-pycache python3 -m py_compile \
@@ -56,6 +56,7 @@ jobs:
               bash /workspace/tests/test-harpy-pqc-acvp-sigver.sh
               bash /workspace/tests/test-harpy-pqc-adapter.sh
               bash /workspace/tests/test-harpy-pqc-sanitizers.sh
+              bash /workspace/tests/test-harpy-pqc-fuzz-der.sh
               bash /workspace/tests/test-harpy-pqc-benchmark.sh
               bash /workspace/tests/test-harpy-pqc-liboqs-interop.sh
             '
