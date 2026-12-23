@@ -1,7 +1,7 @@
 # HARPY OS — Project Status
 
-**Last updated:** 2026-12-20  
-**Phase:** 3 — HARPY HDE initial source implementation
+**Last updated:** 2026-12-23  
+**Phase:** Parallel engineering — CORE/INSTALLER/HDE source validation and HARPY Native Kernel Phase 3 experimental build
 
 ## Repository foundation
 - [x] Project overview, master architecture, staged roadmap, and security principles.
@@ -17,11 +17,12 @@
 - [x] Verify official 6.18.69 archive signature in GitHub Actions against kernel.org's published Greg Kroah-Hartman primary fingerprint; compute and commit archive SHA-256.
 - [x] Select Debian Trixie amd64 toolchain baseline: GCC/G++ 14.2.0-19, binutils 2.44-3; Clang 19.1.7-3+b1 as optional comparison.
 - [x] Document Debian config extraction, Kconfig migration/diff procedure, and amd64 driver compatibility inventory.
-- [x] Phase 3A pipeline prepared on the isolated branch: retrieve Debian fallback config, authenticate upstream source, migrate with olddefconfig, emit Kconfig diff, and compile an experimental bzImage/modules artifact in CI (execution pending).
+- [x] Phase 3A pipeline executed successfully in GitHub Actions run 51319479605: authenticated Linux 6.18.69, migrated the Debian Trixie fallback config, compiled `bzImage` and modules, installed a matching `6.18.69-harpy-exp1` module tree, and uploaded build evidence. This older run did not yet test forced module-signature enforcement in QEMU.
 - [ ] Phase 3B: pin immutable build-container digest and Debian snapshot, lock all dependency versions, review the actual Kconfig diff, and establish independent reproducibility.
 - [x] Add safe Kconfig comparison utility and fixture tests; reproducible build, SBOM, and provenance pipeline remain pending.
-- [ ] Kernel hardening config, patch queue, KUnit/selftests, CVE backport ledger, and amd64 VM boot tests.
-- [ ] ML-DSA module-signature validation on the exact target kernel and enforcement tests.
+- [x] Experimental classical module-signature enforcement profile: `CONFIG_MODULE_SIG_FORCE=y`, signed-module probe and unsigned-module rejection test are implemented in the current Phase 3 workflow; the updated full build/QEMU run is still in progress or queued.
+- [ ] Kernel hardening config review, patch queue, KUnit/selftests, CVE backport ledger, and broader amd64 VM/hardware compatibility matrix.
+- [ ] ML-DSA/PQC module-signature validation on the exact target kernel; the current CI signing probe uses an ephemeral classical RSA key and is not PQC.
 - [ ] PQC-signed package/manifest verifier and key lifecycle / recovery design.
 - [ ] End-to-end Secure Boot, initramfs, TPM measured boot, rollback, revocation, and recovery validation.
 - [ ] Independent kernel and cryptographic security review.
@@ -103,7 +104,7 @@
 - [ ] ANTSPY endpoint components.
 - [ ] WINBRIDGE integration.
 - [ ] Post-quantum cryptography integration.
-- [ ] Native kernel reproducible build and runtime prototype.
+- [x] Experimental native kernel image and module-tree compile/package prototype; one earlier minimal QEMU boot succeeded, but the newest enforced-signature build and module-loader probe remain unverified.
 
 ## Status vocabulary
 - **Planned:** design or selection only.
@@ -111,7 +112,8 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. These do not prove a bootable ISO or a working graphical Wayland session. No full ISO build, successful disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
+Automated source, package, firewall-parser, HDE build/QML smoke, live-build configuration, shell, and kernel diagnostic checks have passed on recent feature-branch commits. A native Linux 6.18.69 experimental image and matching modules have compiled; an earlier minimal QEMU boot passed. The latest workflow adds forced module-signature enforcement and a signed/unsigned module probe, but that newer end-to-end run has not yet produced a verified result. No full HARPY ISO build, disk installation, physical hardware validation, Secure Boot enforcement, PQC boot chain, or HDE Wayland VM session is claimed.
 
-Latest combined validation: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50554288262
-See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.
+Latest kernel build evidence: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51319479605
+Latest shell validation: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51334520908
+See VALIDATION-REPORT.md and HARPY-NATIVE-KERNEL.md for verified scope and remaining runtime gates.
