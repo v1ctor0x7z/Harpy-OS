@@ -1,6 +1,6 @@
 # HARPY PQC — Initial Integration Contract
 
-**Status:** ML-DSA/ML-KEM/SLH-DSA primitive self-tests passed in Debian Trixie CI; an experimental single-artifact ML-DSA manifest verifier is implemented and its local positive/tamper/unknown-key cases passed. No production key service, package integration, boot-chain verifier, or system-wide PQC claim.
+**Status:** ML-DSA/ML-KEM/SLH-DSA primitive self-tests passed in Debian Trixie CI; an experimental single-artifact ML-DSA manifest verifier is implemented. Debian Trixie CI run 51335430627 passed ML-DSA, ML-KEM, SLH-DSA, manifest verification, and artifact-tamper rejection; local positive/tamper/unknown-key cases passed. The expanded unknown-key CI case is pending. No production key service, package integration, boot-chain verifier, or system-wide PQC claim.
 
 ## Standards and roles
 
