@@ -46,7 +46,7 @@ The root is self-signed only to bootstrap an isolated test repository. Its role 
 The proof now includes `FetchVerifiedTarget()` and the `cmd/harpy-hpm` executable. The client:
 - requires an operator-provided, out-of-band trusted `root.json`; it never downloads an initial root and treats it as trusted automatically;
 - requires HTTPS for non-local repositories; HTTP is allowed only when explicitly enabled and only for an IP-literal loopback address;
-- limits target paths and root metadata size, rejects path traversal and URL credentials, and rejects transport-scheme changes across redirects;
+- limits target paths and root metadata size, rejects path traversal and URL credentials, and refuses all HTTP redirects so metadata/target requests cannot silently move to an unconfigured origin;
 - stores metadata and downloaded targets in separate cache directories with owner-only permissions;
 - uses the official go-tuf updater to refresh root, timestamp, snapshot and targets metadata, check signatures/versions/expiry and download targets;
 - returns the verified target path and bytes only after the signed target length and hashes match.
