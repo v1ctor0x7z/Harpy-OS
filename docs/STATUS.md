@@ -23,7 +23,8 @@
 - [x] Experimental classical module-signature enforcement profile: `CONFIG_MODULE_SIG_FORCE=y`, signed-module probe and unsigned-module rejection test are implemented in the current Phase 3 workflow; the updated full build/QEMU run is still in progress or queued.
 - [ ] Kernel hardening config review, patch queue, KUnit/selftests, CVE backport ledger, and broader amd64 VM/hardware compatibility matrix.
 - [ ] ML-DSA/PQC module-signature validation on the exact target kernel; the current CI signing probe uses an ephemeral classical RSA key and is not PQC.
-- [ ] PQC-signed package/manifest verifier and key lifecycle / recovery design.
+- [x] Add disposable OpenSSL self-tests for ML-DSA-65 sign/verify/tamper rejection and ML-KEM-768 encapsulation/decapsulation; SLH-DSA is capability-detected. Debian Trixie CI execution is pending.
+- [x] Add initial HARPY PQC integration contract and threat model; production manifest verifier, key lifecycle, and recovery remain design gates.
 - [ ] End-to-end Secure Boot, initramfs, TPM measured boot, rollback, revocation, and recovery validation.
 - [ ] Independent kernel and cryptographic security review.
 
