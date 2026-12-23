@@ -228,7 +228,9 @@ def connect() -> int:
     if not webbrowser.open(authorize_url):
         print("Não foi possível abrir o navegador automaticamente.")
         print(authorize_url)
-    server.handle_request()
+    deadline = time.monotonic() + 300
+    while _CallbackHandler.result is None and time.monotonic() < deadline:
+        server.handle_request()
     server.server_close()
     callback = _CallbackHandler.result
     if not callback:
@@ -398,11 +400,17 @@ def disconnect() -> int:
         metadata = _oidc_metadata()
         endpoint = metadata.get("revocation_endpoint")
         if endpoint and profile.get("refresh_token"):
-            _http_json(endpoint, {
+            body = urllib.parse.urlencode({
                 "token": profile["refresh_token"],
                 "token_type_hint": "refresh_token",
                 "client_id": profile["client_id"],
-            })
+            }).encode("utf-8")
+            request = urllib.request.Request(endpoint, data=body, headers={
+                "Content-Type": "application/x-www-form-urlencoded",
+            }, method="POST")
+            with urllib.request.urlopen(request, timeout=20) as response:
+                if response.status != 200:
+                    raise RuntimeError("Revogação remota não foi confirmada.")
         _keyring().delete_password(SERVICE, profile["subject"])
         marker = CONFIG_DIR / "chatgpt-active-profile"
         marker.unlink(missing_ok=True)
