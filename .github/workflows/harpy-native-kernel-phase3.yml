@@ -216,14 +216,34 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          probe_dir="$PWD/tests/kernel-module-signature-probe"
+          make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 \
+            LOCALVERSION=-harpy-exp1 M="$probe_dir" modules
+          probe_module="$probe_dir/harpy_sig_probe.ko"
+          test -s "$probe_module"
+          probe_vermagic="$(modinfo -F vermagic "$probe_module")"
+          case "$probe_vermagic" in
+            "$kernel_release "*) ;;
+            *) echo "Probe module vermagic does not match $kernel_release: $probe_vermagic" >&2; exit 1 ;;
+          esac
+          cp "$probe_module" "$RUNNER_TEMP/harpy_sig_probe_unsigned.ko"
+          source/scripts/sign-file sha256 source/certs/signing_key.pem source/certs/signing_key.x509 "$probe_module"
+          probe_signer="$(modinfo -F signer "$probe_module")"
+          test -n "$probe_signer"
+          test "$probe_signer" = "$sample_signer"
+
           rootfs="$RUNNER_TEMP/harpy-initramfs"
           initrd="$RUNNER_TEMP/harpy-initramfs.cpio.gz"
           log="build-output/qemu-boot.log"
           mkdir -p "$rootfs/bin" "$rootfs/dev" "$rootfs/proc" "$rootfs/sys"
           install -m 0755 "$(command -v busybox)" "$rootfs/bin/busybox"
-          for applet in sh mount uname cat poweroff; do
+          install -m 0644 "$probe_module" "$rootfs/harpy_sig_probe.ko"
+          install -m 0644 "$RUNNER_TEMP/harpy_sig_probe_unsigned.ko" "$rootfs/harpy_sig_probe_unsigned.ko"
+          for applet in sh mount uname cat poweroff insmod rmmod; do
             ln -s busybox "$rootfs/bin/$applet"
           done
+          busybox --list | grep -Fxq insmod
+          busybox --list | grep -Fxq rmmod
           mknod -m 0600 "$rootfs/dev/console" c 5 1
           mknod -m 0666 "$rootfs/dev/null" c 1 3
           cat > "$rootfs/init" <<'INIT'
@@ -247,6 +267,20 @@ jobs:
             poweroff -f
             exit 20
           fi
+          insmod /harpy_sig_probe.ko
+          if [ ! -d /sys/module/harpy_sig_probe ]; then
+            echo "HARPY_KERNEL_QEMU_FAIL: signed probe module did not load"
+            poweroff -f
+            exit 21
+          fi
+          echo "HARPY_KERNEL_QEMU_SIGNED_MODULE_LOAD_OK"
+          rmmod harpy_sig_probe
+          if insmod /harpy_sig_probe_unsigned.ko >/dev/null 2>&1; then
+            echo "HARPY_KERNEL_QEMU_FAIL: unsigned probe module was accepted"
+            poweroff -f
+            exit 22
+          fi
+          echo "HARPY_KERNEL_QEMU_UNSIGNED_MODULE_REJECTED_OK"
           echo "HARPY_KERNEL_QEMU_BOOT_OK"
           poweroff -f
           INIT
@@ -279,6 +313,8 @@ jobs:
           fi
           grep -Fq 'HARPY_KERNEL_QEMU_RELEASE=6.18.69-harpy-exp1' "$log"
           grep -Fq 'HARPY_KERNEL_QEMU_MODULE_SIG_FORCE=Y' "$log"
+          grep -Fq 'HARPY_KERNEL_QEMU_SIGNED_MODULE_LOAD_OK' "$log"
+          grep -Fq 'HARPY_KERNEL_QEMU_UNSIGNED_MODULE_REJECTED_OK' "$log"
           grep -Fq 'HARPY_KERNEL_QEMU_BOOT_OK' "$log"
           echo "HARPY_KERNEL_QEMU_SMOKE=PASS"
           printf 'QEMU_BOOT_SMOKE=PASS\nMODULE_SIG_FORCE=Y\n' > build-output/qemu-boot-summary.txt
