@@ -45,7 +45,7 @@ jobs:
                 sed -i "s/^Components: main$/Components: main contrib non-free non-free-firmware/" /etc/apt/sources.list.d/debian.sources
               fi
               apt-get update
-              apt-get install -y --no-install-recommends python3-sympy nftables python3-yaml cmake ninja-build g++ qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qt6-svg-plugins live-build qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript
+              apt-get install -y --no-install-recommends openssl python3-sympy nftables python3-yaml cmake ninja-build g++ qt6-base-dev qt6-declarative-dev qt6-qpa-plugins qt6-svg-plugins live-build qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript
               find /workspace/config/package-lists -type f -name "*.list.chroot" -print0 \
                 | xargs -0 -r cat \
                 | sed "s/#.*//" \
@@ -64,6 +64,7 @@ jobs:
                 | sort -u \
                 | xargs -r env DEBIAN_FRONTEND=noninteractive apt-get install --simulate --no-install-recommends
               nft --check --file /workspace/config/includes.chroot/etc/nftables.conf
+              bash /workspace/tests/test-harpy-pqc.sh
               python3 /workspace/tests/test-horus.py
               python3 /workspace/tests/test-harpy-installer.py
               python3 /workspace/tests/test-harpy-hde.py
