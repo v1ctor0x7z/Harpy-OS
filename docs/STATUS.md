@@ -83,7 +83,7 @@
 - [x] HPM update-trust architecture documented in docs/HARPY-PQC-UPDATE-TRUST.md using accepted TUF TAP 21 ML-DSA profile; implementation remains pending.
 - [ ] Select and qualify a production provider and supported algorithm profile for the target Debian release.
 - [x] Initial DER import fuzzing passed 20,000 libFuzzer executions from 108 seeds covering all 18 algorithm identifiers (435 MiB peak RSS, no crash or sanitizer finding): [PQC run 51212508576](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51212508576).
-- [x] Added a second libFuzzer target for signature verification across all 15 ML-DSA/SLH-DSA parameter sets, with 105 generated valid/negative seeds and ASan/UBSan; latest CI execution is pending.
+- [x] Signature-verification libFuzzer campaign passed 20,000 executions from 105 seeds across all 15 signature algorithms (66 inline coverage counters / 81 features, 379 MiB peak RSS, no crash/sanitizer finding): [PQC run 51214176928](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51214176928).
 - [ ] Complete signature fuzz review and extend coverage to ML-KEM decapsulation/ciphertexts and future HPM/TUF metadata parsing.
 - [ ] Complete side-channel evaluation, external cryptographic review and target-device benchmarks.
 - [ ] Implement protected key storage, role separation, rotation, revocation, backup and recovery procedures.
