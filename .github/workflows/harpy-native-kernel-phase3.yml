@@ -92,6 +92,53 @@ jobs:
           dpkg-query -W -f='${binary:Package}=${Version}\n' | sort > toolchain-packages.txt
           install -m 0644 build-input/debian-amd64.config source/.config
           make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 olddefconfig
+          # The first all-modules bootstrap exhausted the hosted runner's disk
+          # while writing DWARF sections. Keep the broad Debian driver config,
+          # but disable optional debug info for this compile-only experiment.
+          source/scripts/config --file source/.config --disable DEBUG_INFO
+          source/scripts/config --file source/.config --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT
+          source/scripts/config --file source/.config --disable DEBUG_INFO_DWARF4
+          source/scripts/config --file source/.config --disable DEBUG_INFO_DWARF5
+          source/scripts/config --file source/.config --disable DEBUG_INFO_BTF
+          source/scripts/config --file source/.config --disable DEBUG_INFO_BTF_MODULES
+          source/scripts/config --file source/.config --enable DEBUG_INFO_NONE
+          make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 olddefconfig
+          grep -qx 'CONFIG_DEBUG_INFO_NONE=y' source/.config
+          if grep -Eq '^CONFIG_DEBUG_INFO(_DWARF.*|_BTF.*)?=y          bash scripts/harpy-kernel-config-diff.sh \
+            build-output/debian-amd64.config \
+            build-output/harpy-native-amd64.config | tee build-output/config-diff.txt
+          make -s -C source ARCH=x86_64 CC=gcc-14 HOSTCC=gcc-14 kernelrelease | tee build-output/kernel-release.txt
+          cp toolchain-packages.txt build-output/
+          cp source-verification.txt build-output/
+
+      - name: Compile the first experimental kernel and modules
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 \
+            LOCALVERSION=-harpy-exp1 -j2 bzImage modules
+          install -D -m 0644 source/arch/x86/boot/bzImage build-output/bzImage
+          install -D -m 0644 source/System.map build-output/System.map
+          sha256sum build-output/bzImage build-output/System.map > build-output/artifacts.sha256
+          printf 'BUILD_RESULT=PASS\n' > build-output/build-result.txt
+          printf 'ARTIFACT_SCOPE=experimental compile output only; not a Debian package, installer, boot test, or release\n' >> build-output/build-result.txt
+
+      - name: Upload build evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-native-kernel-phase3-${{ github.run_id }}
+          path: |
+            build-output/
+            debian-package.sha256
+          if-no-files-found: error
+          retention-days: 30
+ source/.config; then
+            echo 'Unexpected debug-info generation remains enabled in the constrained bootstrap config.' >&2
+            exit 1
+          fi
+          mkdir -p build-output
+          printf '%s\\n' 'BUILD_PROFILE=debian-config-migration with DEBUG_INFO_NONE for disk-bounded compile-only experiment' > build-output/build-profile.txt
+          df -hT source /tmp | tee build-output/storage-before-build.txt
           install -D -m 0644 source/.config build-output/harpy-native-amd64.config
           install -D -m 0644 build-input/debian-amd64.config build-output/debian-amd64.config
           bash scripts/harpy-kernel-config-diff.sh \
