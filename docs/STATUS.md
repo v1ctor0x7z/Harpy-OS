@@ -78,7 +78,7 @@
 - [x] Strict C build and functional/negative tests passed across all 18 exposed algorithm variants, including exact signature-length validation.
 - [x] Bidirectional OpenSSL/liboqs interoperability passed for all 18 variants with liboqs built using `OQS_USE_OPENSSL=OFF`.
 - [x] AddressSanitizer and UndefinedBehaviorSanitizer passed the 18-variant adapter functional suite with leak detection enabled: [PQC run 51210975883](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51210975883), commit `15a50b79667f881b1380cd00269d76b176830619`.
-- [x] Five-iteration benchmark completed for all 18 variants; CSV uploaded as [GitHub Actions artifact](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51210975883/artifacts/17610279253).
+- [x] Five-iteration benchmark completed for all 18 variants; latest CSV uploaded as [GitHub Actions artifact](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51212508576/artifacts/17613520108).
 - [x] Dedicated Debian Trixie PQC workflow passed: [run 51209834441](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441), commit `4717f627bfe7ca0cfc68bf743d205b2a1c004b48`.
 - [x] HPM update-trust architecture documented in docs/HARPY-PQC-UPDATE-TRUST.md using accepted TUF TAP 21 ML-DSA profile; implementation remains pending.
 - [ ] Select and qualify a production provider and supported algorithm profile for the target Debian release.
