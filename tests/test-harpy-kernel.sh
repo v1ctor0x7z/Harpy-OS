@@ -39,6 +39,9 @@ fi
 
 # Protect the Phase 3 output contract: kernel image and its exact module tree.
 QEMU_WORKFLOW="$ROOT/.github/workflows/harpy-native-kernel-qemu-smoke.yml"
+SOURCE_VERIFY_WORKFLOW="$ROOT/.github/workflows/harpy-kernel-source-verification.yml"
+grep -Fq 'existing_content="$(printf' "$SOURCE_VERIFY_WORKFLOW"
+grep -Fq 'already pinned; no commit needed' "$SOURCE_VERIFY_WORKFLOW"
 test -s "$QEMU_WORKFLOW"
 grep -Fq 'qemu-system-x86_64' "$QEMU_WORKFLOW"
 grep -Fq -- '-machine pc,accel=tcg' "$QEMU_WORKFLOW"

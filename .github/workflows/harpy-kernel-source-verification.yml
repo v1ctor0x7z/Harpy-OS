@@ -55,6 +55,11 @@ jobs:
           api="https://api.github.com/repos/$GH_REPOSITORY/contents/kernel/baseline/linux-6.18.69.tar.xz.sha256"
           existing="$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' "$api?ref=$GH_REF_NAME" || true)"
           existing_sha="$(printf '%s' "$existing" | jq -r '.sha // empty')"
+          existing_content="$(printf '%s' "$existing" | jq -r '.content // empty' | tr -d '\r\n')"
+          if [[ -n "$existing_sha" && "$existing_content" == "$encoded" ]]; then
+            echo "Verified Linux 6.18.69 archive digest is already pinned; no commit needed."
+            exit 0
+          fi
           payload="$(jq -n --arg message 'chore(kernel): pin verified 6.18.69 source archive digest' --arg content "$encoded" --arg branch "$GH_REF_NAME" --arg sha "$existing_sha" '{message:$message,content:$content,branch:$branch} + (if $sha == "" then {} else {sha:$sha} end)')"
           curl --fail --silent --show-error -X PUT -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' -H 'Content-Type: application/json' "$api" -d "$payload"
 

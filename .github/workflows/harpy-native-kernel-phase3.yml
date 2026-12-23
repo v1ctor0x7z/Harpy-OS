@@ -281,7 +281,7 @@ jobs:
           grep -Fq 'HARPY_KERNEL_QEMU_MODULE_SIG_FORCE=Y' "$log"
           grep -Fq 'HARPY_KERNEL_QEMU_BOOT_OK' "$log"
           echo "HARPY_KERNEL_QEMU_SMOKE=PASS"
-          printf 'QEMU_BOOT_SMOKE=PASS\\nMODULE_SIG_FORCE=Y\\n' > build-output/qemu-boot-summary.txt
+          printf 'QEMU_BOOT_SMOKE=PASS\nMODULE_SIG_FORCE=Y\n' > build-output/qemu-boot-summary.txt
 
       - name: Upload build evidence
         uses: actions/upload-artifact@v4
