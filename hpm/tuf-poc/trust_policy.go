@@ -1,9 +1,18 @@
 package harpyhpm
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"net/url"
+	"path"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/theupdateframework/go-tuf/v2/metadata"
+	"github.com/theupdateframework/go-tuf/v2/metadata/config"
+	"github.com/theupdateframework/go-tuf/v2/metadata/fetcher"
 )
 
 // validatePQCTrustedRoot enforces HARPY's initial and rotated trust policy.
@@ -89,5 +98,74 @@ func validatePQCTrustedRoot(rootBytes []byte) error {
 			return fmt.Errorf("HARPY trusted root key ID %q does not match its canonical ID", keyID)
 		}
 	}
+	return nil
+}
+
+type pqcPolicyFetcher struct {
+	inner fetcher.ContextFetcher
+}
+
+func (f *pqcPolicyFetcher) DownloadFile(urlPath string, maxLength int64, timeout time.Duration) ([]byte, error) {
+	if f == nil || f.inner == nil {
+		return nil, errors.New("HARPY PQC metadata fetcher is not configured")
+	}
+	data, err := f.inner.DownloadFile(urlPath, maxLength, timeout)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateDownloadedRootMetadata(urlPath, data); err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
+func (f *pqcPolicyFetcher) DownloadFileContext(ctx context.Context, urlPath string, maxLength int64) ([]byte, error) {
+	if f == nil || f.inner == nil {
+		return nil, errors.New("HARPY PQC metadata fetcher is not configured")
+	}
+	data, err := f.inner.DownloadFileContext(ctx, urlPath, maxLength)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateDownloadedRootMetadata(urlPath, data); err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
+// validateDownloadedRootMetadata runs before go-tuf receives each root file,
+// including every numbered rotation (N.root.json). Checking only the final
+// root after Refresh would miss an intermediate classical root in a multi-step
+// rotation chain.
+func validateDownloadedRootMetadata(rawURL string, data []byte) error {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return nil // The underlying fetcher/updater will report malformed URLs.
+	}
+	name := path.Base(parsed.Path)
+	isRoot := name == "root.json"
+	if !isRoot && strings.HasSuffix(name, ".root.json") {
+		version := strings.TrimSuffix(name, ".root.json")
+		number, parseErr := strconv.ParseInt(version, 10, 64)
+		isRoot = parseErr == nil && number > 0
+	}
+	if !isRoot {
+		return nil
+	}
+	if err := validatePQCTrustedRoot(data); err != nil {
+		return fmt.Errorf("refuse TUF root metadata %q outside HARPY ML-DSA-65/1 policy: %w", name, err)
+	}
+	return nil
+}
+
+func installPQCPolicyFetcher(cfg *config.UpdaterConfig) error {
+	if cfg == nil {
+		return errors.New("TUF updater configuration is required")
+	}
+	inner, ok := cfg.Fetcher.(fetcher.ContextFetcher)
+	if !ok {
+		return errors.New("HARPY HPM requires a context-aware TUF metadata fetcher")
+	}
+	cfg.Fetcher = &pqcPolicyFetcher{inner: inner}
 	return nil
 }
