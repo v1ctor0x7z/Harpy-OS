@@ -9,6 +9,7 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 CORPUS_DIR="$TMP_DIR/corpus"
 ARTIFACT_DIR="${HARPY_PQC_FUZZ_ARTIFACT_DIR:-$TMP_DIR/artifacts}"
+ARTIFACT_DIR="${HARPY_PQC_FUZZ_ARTIFACT_DIR:-$TMP_DIR/artifacts}"
 
 for command_name in cc clang-19 pkg-config dpkg; do
     command -v "$command_name" >/dev/null 2>&1 || {
@@ -28,6 +29,8 @@ if ! dpkg --compare-versions "$OPENSSL_VERSION" ge 3.5 2>/dev/null; then
 fi
 
 mkdir -m 0700 "$CORPUS_DIR"
+mkdir -p "$ARTIFACT_DIR"
+chmod 0700 "$ARTIFACT_DIR"
 mkdir -p "$ARTIFACT_DIR"
 chmod 0700 "$ARTIFACT_DIR"
 
