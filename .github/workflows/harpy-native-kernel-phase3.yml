@@ -93,7 +93,7 @@ jobs:
           install -m 0644 build-input/debian-amd64.config source/.config
           make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 olddefconfig
           # The first all-modules bootstrap exhausted the hosted runner's disk
-          # while writing DWARF sections. Keep the broad Debian driver config,
+          # while writing DWARF sections. Keep Debian's broad driver config,
           # but disable optional debug info for this compile-only experiment.
           source/scripts/config --file source/.config --disable DEBUG_INFO
           source/scripts/config --file source/.config --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT
@@ -104,9 +104,16 @@ jobs:
           source/scripts/config --file source/.config --enable DEBUG_INFO_NONE
           make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 olddefconfig
           grep -qx 'CONFIG_DEBUG_INFO_NONE=y' source/.config
-          if grep -Eq '^CONFIG_DEBUG_INFO(_DWARF.*|_BTF.*)?=y          bash scripts/harpy-kernel-config-diff.sh \
-            build-output/debian-amd64.config \
-            build-output/harpy-native-amd64.config | tee build-output/config-diff.txt
+          if grep -Eq '^CONFIG_DEBUG_INFO(_DWARF.*|_BTF.*)?=y$' source/.config; then
+            echo 'Unexpected debug-info generation remains enabled in the constrained bootstrap config.' >&2
+            exit 1
+          fi
+          mkdir -p build-output
+          printf '%s\n' 'BUILD_PROFILE=debian-config-migration with DEBUG_INFO_NONE for disk-bounded compile-only experiment' > build-output/build-profile.txt
+          df -hT source /tmp | tee build-output/storage-before-build.txt
+          install -D -m 0644 source/.config build-output/harpy-native-amd64.config
+          install -D -m 0644 build-input/debian-amd64.config build-output/debian-amd64.config
+          bash scripts/harpy-kernel-config-diff.sh build-output/debian-amd64.config build-output/harpy-native-amd64.config | tee build-output/config-diff.txt
           make -s -C source ARCH=x86_64 CC=gcc-14 HOSTCC=gcc-14 kernelrelease | tee build-output/kernel-release.txt
           cp toolchain-packages.txt build-output/
           cp source-verification.txt build-output/
