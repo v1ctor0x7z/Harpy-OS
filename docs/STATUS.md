@@ -1,6 +1,6 @@
 # HARPY OS — Project Status
 
-**Last updated:** 2026-12-22  
+**Last updated:** 2026-12-23  
 **Phase:** 3 — HARPY HDE initial source implementation; release validation pending
 
 ## Repository foundation
@@ -71,21 +71,25 @@
 
 ## HARPY PQC foundation
 - [x] Architecture scope and implementation plan documented in docs/HARPY-PQC.md.
-- [x] OpenSSL default-provider capability probe added to Debian Trixie CI for ML-KEM-768, ML-DSA-65, and SLH-DSA-SHA2-128s.
-- [x] OpenSSL 3.5.10 runtime discovery and initial ML-KEM/ML-DSA/SLH-DSA operation smoke tests passed in the earlier Debian Trixie CI run (commit 1a46c4b); this is provider-operation evidence only.
-- [x] Selected deterministic NIST ACVP key-generation vectors pinned by immutable upstream commit and source blob IDs.
-- [x] OpenSSL EVP-based deterministic key-generation comparison harness added; expanded to nine selected ACVP cases spanning ML-KEM-512/768/1024, ML-DSA-44/65/87 and SLH-DSA-SHA2-128s/192s/256s (latest CI result pending).
-- [x] Corrected ACVP harness and complete Debian Trixie validation workflow passed on commit `9bbe0e53f9676b06abb716990d9e3da2af495088` (GitHub Actions run 51201289422).
-- [ ] Select and verify a maintained cryptographic provider/library for production use on the target Debian release.
-- [ ] Implement ML-KEM key encapsulation behind a narrow provider interface.
-- [ ] Implement ML-DSA and SLH-DSA signing/verification behind explicit algorithm identifiers.
-- [x] Expanded deterministic parameter-set coverage and added negative tests for altered ML-KEM ciphertext (implicit rejection), malformed ciphertext length, wrong signature keys, tampered signatures and messages (latest CI result pending).
-- [ ] Add independent implementation interoperability, fuzzing and performance baselines.
-- [ ] Complete external security review; CI success is not CAVP/FIPS 140 validation or side-channel assurance.
-- [ ] Define key generation, storage, rotation, revocation, backup, and recovery procedures.
-- [ ] Evaluate hybrid classical/PQC protocol integration where supported; define downgrade protections.
-- [ ] Review all integration points and threat models before enabling PQC in a release.
-- [ ] No PQC implementation is currently integrated into HARPY OS.
+- [x] Experimental OpenSSL EVP adapter implemented on `feat/harpy-pqc-evp-adapter`: 3 ML-KEM, 3 ML-DSA and all 12 FIPS 205 SLH-DSA SHA2/SHAKE `s`/`f` variants.
+- [x] OpenSSL 3.5.10 Debian Trixie default-provider discovery and representative KEM/signature operation smoke tests passed.
+- [x] 18 selected NIST ACVP deterministic key-generation cases passed, covering all ML-KEM, ML-DSA and SLH-DSA parameter sets.
+- [x] 30 selected NIST ACVP signature-verification cases passed (one valid and one invalid signature for each of 3 ML-DSA and 12 SLH-DSA parameter sets).
+- [x] Strict C build and functional/negative tests passed across all 18 exposed algorithm variants, including exact signature-length validation.
+- [x] Bidirectional OpenSSL/liboqs interoperability passed for all 18 variants with liboqs built using `OQS_USE_OPENSSL=OFF`.
+- [x] AddressSanitizer and UndefinedBehaviorSanitizer passed the 18-variant adapter functional suite with leak detection enabled: [PQC run 51210975883](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51210975883), commit `15a50b79667f881b1380cd00269d76b176830619`.
+- [x] Five-iteration benchmark completed for all 18 variants; latest CSV uploaded as [GitHub Actions artifact](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51212508576/artifacts/17613520108).
+- [x] Dedicated Debian Trixie PQC workflow passed: [run 51209834441](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441), commit `4717f627bfe7ca0cfc68bf743d205b2a1c004b48`.
+- [x] HPM update-trust architecture documented in docs/HARPY-PQC-UPDATE-TRUST.md using accepted TUF TAP 21 ML-DSA profile; implementation remains pending.
+- [ ] Select and qualify a production provider and supported algorithm profile for the target Debian release.
+- [x] Initial DER import fuzzing passed 20,000 libFuzzer executions from 108 seeds covering all 18 algorithm identifiers (435 MiB peak RSS, no crash or sanitizer finding): [PQC run 51212508576](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51212508576).
+- [x] Signature-verification libFuzzer campaign passed 20,000 executions from 105 seeds across all 15 signature algorithms (66 inline coverage counters / 81 features, 379 MiB peak RSS, no crash/sanitizer finding): [PQC run 51214176928](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51214176928).
+- [ ] Complete signature fuzz review and extend coverage to ML-KEM decapsulation/ciphertexts and future HPM/TUF metadata parsing.
+- [ ] Complete side-channel evaluation, external cryptographic review and target-device benchmarks.
+- [ ] Implement protected key storage, role separation, rotation, revocation, backup and recovery procedures.
+- [ ] Implement TUF TAP 21 ML-DSA signing/verification in HPM and test repository root rotation, thresholds, rollback, expiry and downgrade resistance.
+- [ ] Complete protocol threat modeling and operator approval controls before integration into any production workflow.
+- [ ] No PQC implementation is merged into `main` or included in a HARPY OS release artifact; this adapter remains isolated on its feature branch.
 
 ## Runtime validation still required
 - [ ] Full ISO build succeeds.
@@ -103,7 +107,7 @@
 - [ ] HARPY Package Manager (HPM) and signed repository.
 - [ ] ANTSPY endpoint components.
 - [ ] WINBRIDGE integration.
-- [ ] HARPY PQC cryptographic implementation and integration.
+- [ ] HARPY PQC production integration, key management and protocol binding (experimental EVP adapter exists only on an unmerged feature branch).
 - [ ] Native kernel research prototype.
 
 ## Status vocabulary

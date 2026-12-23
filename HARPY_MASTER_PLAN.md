@@ -28,7 +28,7 @@
 | WINBRIDGE | Wine prefixes; QEMU/KVM for full Windows guests | Not implemented |
 | HORÚS AI | Local-first orchestrator; optional cloud providers; SOC triage and deterministic math | Initial source framework and source tests exist; model runtime, connectors, policy broker, approval UI, benchmarks, and runtime validation pending |
 | ANTSPY | Endpoint, privacy, telemetry, and evidence-protection components | Not implemented |
-| HARPY PQC | Standardized ML-KEM, ML-DSA, and SLH-DSA integrations | Architecture specification documented in docs/HARPY-PQC.md; provider selection and implementation pending |
+| HARPY PQC | Standardized ML-KEM, ML-DSA, and SLH-DSA integrations | Experimental OpenSSL EVP adapter for all 18 parameter sets; selected ACVP keygen/SigVer, strict functional/sanitizer tests, bidirectional liboqs interoperability and an initial 20,000-run DER-import fuzz campaign passed in Debian Trixie CI. Production provider qualification, broader fuzzing, target-device benchmarks, key lifecycle, HPM/TUF protocol integration and release integration remain pending |
 | Native kernel research | Separate research track | Not implemented; not required for first usable release |
 | Release engineering | ISO pipeline, signatures, SBOM, checksums, test matrix | Configuration validation exists; full ISO build and VM validation pending |
 
@@ -64,7 +64,7 @@ Use NIST FIPS 203 ML-KEM for key encapsulation, FIPS 204 ML-DSA and FIPS 205 SLH
 
 ML-KEM establishes shared secret material; symmetric authenticated encryption remains responsible for bulk data encryption. PQC is not a substitute for AES-based disk encryption, nor does it mean the kernel itself is encrypted with PQC.
 
-Provider selection, key lifecycle, protocol negotiation, hybrid migration, downgrade resistance, test vectors, interoperability, and recovery must be specified and validated before enabling any integration. See docs/HARPY-PQC.md.
+Provider selection, key lifecycle, protocol negotiation, hybrid migration, downgrade resistance, test vectors, interoperability, and recovery must be specified and validated before enabling any integration. See docs/HARPY-PQC.md, docs/HARPY-PQC-ADAPTER.md, and docs/HARPY-PQC-UPDATE-TRUST.md.
 
 ## 7. Release gates
 A component is not tested until there is a repeatable test, recorded environment, and observed result. A release candidate must pass:
@@ -83,7 +83,7 @@ Secure Boot must be validated with Secure Boot actually enabled; a normal UEFI b
 1. Close the documentation/status inconsistencies and keep the implementation ledger accurate.
 2. Finish CORE/INSTALLER/HDE integration and produce the first experimental ISO; validate boot and installation in disposable VMs.
 3. Complete SECURITY ARSENAL package/runtime validation and define the centralized SOC integration boundary.
-4. Begin HARPY PQC provider qualification and adapter implementation from the documented architecture.
+4. Continue HARPY PQC qualification of the isolated EVP adapter: extend fuzzing to signatures/KEM/TUF parsing, complete target-device benchmarks and external review, then implement key lifecycle and one bounded protocol integration.
 5. Continue HORÚS AI runtime, connectors, policy broker, operator approval UI, and benchmark work in parallel after the OS integration baseline is reproducible.
 
 Do not equate architectural ambition with implementation completion. Every milestone requires evidence.
