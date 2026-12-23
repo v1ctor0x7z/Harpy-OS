@@ -104,6 +104,73 @@ func TestTUFRejectsSignatureFromUndelegatedKey(t *testing.T) {
 	}
 }
 
+
+func TestTUFRejectsWrongMLDSAParameterSetOrTAPVersion(t *testing.T) {
+	repository, err := harpyhpm.BuildRepository([]byte("scheme mismatch test fixture"))
+	if err != nil {
+		t.Fatalf("BuildRepository() error = %v", err)
+	}
+
+	targetKeyID := repository.Root.Signed.Roles[metadata.TARGETS].KeyIDs[0]
+	for _, scheme := range []string{metadata.KeySchemeMLDSA44, "ml-dsa-65/2"} {
+		t.Run(scheme, func(t *testing.T) {
+			rootCopy := metadata.Root()
+			parsedRoot, err := rootCopy.FromBytes(repository.RootBytes)
+			if err != nil {
+				t.Fatalf("FromBytes(root) error = %v", err)
+			}
+			parsedRoot.Signed.Keys[targetKeyID].Scheme = scheme
+			if err := parsedRoot.VerifyDelegate(metadata.TARGETS, repository.Targets); err == nil {
+				t.Fatalf("TUF accepted targets signature with substituted scheme %q", scheme)
+			}
+		})
+	}
+}
+
+func TestTUFEnforcesRoleThreshold(t *testing.T) {
+	repository, err := harpyhpm.BuildRepository([]byte("threshold policy fixture"))
+	if err != nil {
+		t.Fatalf("BuildRepository() error = %v", err)
+	}
+	rootCopy := metadata.Root()
+	parsedRoot, err := rootCopy.FromBytes(repository.RootBytes)
+	if err != nil {
+		t.Fatalf("FromBytes(root) error = %v", err)
+	}
+	parsedRoot.Signed.Roles[metadata.TARGETS].Threshold = 2
+	if err := parsedRoot.VerifyDelegate(metadata.TARGETS, repository.Targets); err == nil {
+		t.Fatal("TUF accepted a one-signature targets role after its threshold was raised to two")
+	}
+}
+
+func TestRepositoryHashChainRejectsAlteredContent(t *testing.T) {
+	repository, err := harpyhpm.BuildRepository([]byte("original content for hash-chain test"))
+	if err != nil {
+		t.Fatalf("BuildRepository() error = %v", err)
+	}
+
+	alteredPayload := *repository
+	alteredPayload.Payload = append([]byte(nil), repository.Payload...)
+	alteredPayload.Payload[0] ^= 0x01
+	if err := harpyhpm.VerifyRepository(&alteredPayload); err == nil {
+		t.Fatal("TUF targets metadata accepted a payload with modified bytes")
+	}
+
+	alteredTargets := *repository
+	alteredTargets.TargetsBytes = append([]byte(nil), repository.TargetsBytes...)
+	alteredTargets.TargetsBytes[len(alteredTargets.TargetsBytes)-1] ^= 0x01
+	if err := harpyhpm.VerifyRepository(&alteredTargets); err == nil {
+		t.Fatal("TUF snapshot metadata accepted modified targets.json bytes")
+	}
+
+	alteredSnapshot := *repository
+	alteredSnapshot.SnapshotBytes = append([]byte(nil), repository.SnapshotBytes...)
+	alteredSnapshot.SnapshotBytes[len(alteredSnapshot.SnapshotBytes)-1] ^= 0x01
+	if err := harpyhpm.VerifyRepository(&alteredSnapshot); err == nil {
+		t.Fatal("TUF timestamp metadata accepted modified snapshot.json bytes")
+	}
+}
+
 func TestOpenSSLAndGoMLDSA65VerifyEachOther(t *testing.T) {
 	signer, err := bridge.NewEphemeralMLDSA65()
 	if err != nil {
