@@ -469,14 +469,13 @@ func newSecureTUFHTTPClient() *http.Client {
 		Transport: transport,
 		// The caller supplies the overall context deadline. This permits
 		// multi-gigabyte packages without a fixed 60-second whole-body timeout.
-		CheckRedirect: func(request *http.Request, previous []*http.Request) error {
-			if len(previous) >= 5 {
-				return errors.New("too many repository HTTP redirects")
-			}
-			if len(previous) > 0 && request.URL.Scheme != previous[0].URL.Scheme {
-				return errors.New("repository redirect changed transport scheme")
-			}
-			return nil
+		// Repository URLs are explicit trust-policy inputs. Do not follow
+		// redirects: an endpoint must not silently move metadata or target
+		// requests to another origin (including from loopback HTTP to a
+		// different local or private-network service). Configure the final
+		// metadata and target endpoints directly instead.
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+			return http.ErrUseLastResponse
 		},
 	}
 }
