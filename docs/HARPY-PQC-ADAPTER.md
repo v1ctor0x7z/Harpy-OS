@@ -137,11 +137,13 @@ The five-iteration benchmark ran for all 18 exposed parameter sets in run 512098
 
 These five-iteration GitHub-runner measurements are preliminary, environment-specific comparisons, not target-device performance guarantees or a parameter-set recommendation. Repeat measurements on the Intel i5-1145G7 vPro and other supported devices before choosing a production profile.
 
+A bounded libFuzzer target for DER SubjectPublicKeyInfo import also passed in run [51212508576](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51212508576): 108 corpus seeds across the 18 algorithm identifiers, 20,000 executions, 32 inline coverage counters / 45 features, 435 MiB peak RSS, and no crash or sanitizer finding. The target checks exact algorithm binding and canonical export/import round-trips. See [HARPY-PQC-FUZZING.md](HARPY-PQC-FUZZING.md) for the input grammar and limitations. This is a bounded test of the DER import boundary only; signature, KEM decapsulation and HPM/TUF parsing fuzz targets remain to be added.
+
 These tests are functional regression and interoperability checks. They are not:
 - a complete NIST ACVP session or CAVP validation (the repository uses only selected key-generation and signature-verification cases);
 - FIPS 140 module validation;
 - formal cryptographic security evaluation;
-- fuzzing or a formal memory-safety proof;
+- exhaustive fuzzing or a formal memory-safety proof;
 - timing/side-channel or fault-injection evaluation;
 - independent cryptographic code review;
 - evidence that HARPY OS uses PQC in boot, package management, TLS, disk encryption, kernel or HORÚS.
@@ -163,7 +165,7 @@ All 18 OpenSSL/liboqs bidirectional interop cases passed in run 51209834441: all
 ## 8. Next gates before integration
 
 1. Preserve the passing strict build, 18-variant functional suite, selected ACVP checks and bidirectional liboqs interoperability in future revisions.
-2. Add coverage-guided fuzzing for DER import, algorithm IDs, context input, signature verification and ciphertext boundaries; ASan/UBSan currently covers the deterministic regression corpus only.
+2. Extend coverage-guided fuzzing beyond the initial bounded DER import target to signature verification, context handling, ML-KEM ciphertext/decapsulation and future HPM/TUF parsing.
 3. Repeat performance, memory and size measurements on the target Intel i5-1145G7 vPro and other supported devices.
 4. Review OpenSSL provider version, security advisories, FIPS indicators/module properties and Debian package provenance.
 5. Define a separate key store and lifecycle architecture, including rotation, revocation, backup and recovery.
