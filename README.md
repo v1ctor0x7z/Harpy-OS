@@ -58,7 +58,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - XFCE is retained as a safe fallback while the new session is validated.
 
 ## Development status and technical plans
-See docs/STATUS.md, docs/VALIDATION-REPORT.md, docs/HARPY-PQC.md, docs/HARPY_CORE.md, docs/HARPY_INSTALLER.md, docs/HDE.md, and docs/HORUS-AI.md.
+See docs/STATUS.md, docs/VALIDATION-REPORT.md, docs/HARPY-PQC.md, docs/HARPY-PQC-ADAPTER.md, docs/HARPY-PQC-UPDATE-TRUST.md, docs/HARPY_CORE.md, docs/HARPY_INSTALLER.md, docs/HDE.md, and docs/HORUS-AI.md.
 
 ## Safety
 HARPY OS is not intended for unauthorized access, disruption, credential theft, or evasion. Security tools must be used only in owned environments or with explicit authorization. Disk operations are delegated to the interactive installer and require user review and confirmation.
