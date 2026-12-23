@@ -230,8 +230,12 @@ func ensurePrivateDirectory(rawPath string) (string, error) {
 			break
 		}
 	}
-	if err := os.Chmod(absolute, 0o700); err != nil {
+	finalInfo, err := os.Lstat(absolute)
+	if err != nil {
 		return "", err
+	}
+	if finalInfo.Mode().Perm()&0o077 != 0 {
+		return "", errors.New("cache directory must be private (owner-only permissions, normally 0700)")
 	}
 	return absolute, nil
 }
