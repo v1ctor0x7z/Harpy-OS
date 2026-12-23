@@ -162,52 +162,43 @@ func BuildRepository(payload []byte) (*Repository, error) {
 // VerifyRepository validates role signatures and the metadata/target hash chain.
 // It is a proof helper, not a complete TUF client update workflow.
 func VerifyRepository(repository *Repository) error {
-	if repository == nil || repository.Root == nil || repository.Targets == nil ||
-		repository.Snapshot == nil || repository.Timestamp == nil {
-		return errors.New("TUF repository and all four top-level metadata roles are required")
-	}
-	for name, item := range map[string]struct {
-		validate func() error
-		verify   func() error
-	}{
-		"root": {
-			validate: func() error {
-				_, err := metadata.Root().FromBytes(repository.RootBytes)
-				return err
-			},
-			verify: func() error { return repository.Root.VerifyDelegate(metadata.ROOT, repository.Root) },
-		},
-		"targets": {
-			validate: func() error {
-				_, err := metadata.Targets().FromBytes(repository.TargetsBytes)
-				return err
-			},
-			verify: func() error { return repository.Root.VerifyDelegate(metadata.TARGETS, repository.Targets) },
-		},
-		"snapshot": {
-			validate: func() error {
-				_, err := metadata.Snapshot().FromBytes(repository.SnapshotBytes)
-				return err
-			},
-			verify: func() error { return repository.Root.VerifyDelegate(metadata.SNAPSHOT, repository.Snapshot) },
-		},
-		"timestamp": {
-			validate: func() error {
-				_, err := metadata.Timestamp().FromBytes(repository.TimestampBytes)
-				return err
-			},
-			verify: func() error { return repository.Root.VerifyDelegate(metadata.TIMESTAMP, repository.Timestamp) },
-		},
-	} {
-		if err := item.validate(); err != nil {
-			return fmt.Errorf("%s metadata validation failed: %w", name, err)
-		}
-		if err := item.verify(); err != nil {
-			return fmt.Errorf("%s role signature/threshold verification failed: %w", name, err)
-		}
+	if repository == nil {
+		return errors.New("TUF repository is required")
 	}
 
-	targetsMeta, ok := repository.Snapshot.Signed.Meta["targets.json"]
+	// Parse the exact serialized bytes that would be distributed. go-tuf's
+	// FromBytes path performs structural validation as part of decoding.
+	root, err := metadata.Root().FromBytes(repository.RootBytes)
+	if err != nil {
+		return fmt.Errorf("parse/validate root.json: %w", err)
+	}
+	targets, err := metadata.Targets().FromBytes(repository.TargetsBytes)
+	if err != nil {
+		return fmt.Errorf("parse/validate targets.json: %w", err)
+	}
+	snapshot, err := metadata.Snapshot().FromBytes(repository.SnapshotBytes)
+	if err != nil {
+		return fmt.Errorf("parse/validate snapshot.json: %w", err)
+	}
+	timestamp, err := metadata.Timestamp().FromBytes(repository.TimestampBytes)
+	if err != nil {
+		return fmt.Errorf("parse/validate timestamp.json: %w", err)
+	}
+
+	if err := root.VerifyDelegate(metadata.ROOT, root); err != nil {
+		return fmt.Errorf("root role signature/threshold verification failed: %w", err)
+	}
+	if err := root.VerifyDelegate(metadata.TARGETS, targets); err != nil {
+		return fmt.Errorf("targets role signature/threshold verification failed: %w", err)
+	}
+	if err := root.VerifyDelegate(metadata.SNAPSHOT, snapshot); err != nil {
+		return fmt.Errorf("snapshot role signature/threshold verification failed: %w", err)
+	}
+	if err := root.VerifyDelegate(metadata.TIMESTAMP, timestamp); err != nil {
+		return fmt.Errorf("timestamp role signature/threshold verification failed: %w", err)
+	}
+
+	targetsMeta, ok := snapshot.Signed.Meta["targets.json"]
 	if !ok || targetsMeta == nil {
 		return errors.New("snapshot metadata does not bind targets.json")
 	}
@@ -215,7 +206,7 @@ func VerifyRepository(repository *Repository) error {
 		return fmt.Errorf("snapshot targets.json length/hash check failed: %w", err)
 	}
 
-	snapshotMeta, ok := repository.Timestamp.Signed.Meta["snapshot.json"]
+	snapshotMeta, ok := timestamp.Signed.Meta["snapshot.json"]
 	if !ok || snapshotMeta == nil {
 		return errors.New("timestamp metadata does not bind snapshot.json")
 	}
@@ -223,7 +214,7 @@ func VerifyRepository(repository *Repository) error {
 		return fmt.Errorf("timestamp snapshot.json length/hash check failed: %w", err)
 	}
 
-	target, ok := repository.Targets.Signed.Targets[targetPath]
+	target, ok := targets.Signed.Targets[targetPath]
 	if !ok || target == nil {
 		return errors.New("targets metadata does not contain payload.bin")
 	}
