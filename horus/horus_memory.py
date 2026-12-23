@@ -69,19 +69,25 @@ class MemoryStore:
             flags = os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
             flags |= getattr(os, "O_CLOEXEC", 0)
             fd = os.open(self.enabled_file, flags, 0o600)
-            with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                info = os.fstat(handle.fileno())
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX)
+                info = os.fstat(fd)
                 if not stat.S_ISREG(info.st_mode):
                     raise PermissionError("Marcador de memória não é um arquivo regular.")
                 if hasattr(os, "getuid") and info.st_uid != os.getuid():
                     raise PermissionError("Marcador de memória pertence a outro usuário.")
                 if info.st_nlink != 1:
                     raise PermissionError("Marcador de memória possui links adicionais.")
-                os.fchmod(handle.fileno(), 0o600)
-                os.ftruncate(handle.fileno(), 0)
-                handle.write("enabled\n")
-                handle.flush()
-                os.fsync(handle.fileno())
+                os.fchmod(fd, 0o600)
+                os.ftruncate(fd, 0)
+                os.lseek(fd, 0, os.SEEK_SET)
+                os.write(fd, b"enabled\n")
+                os.fsync(fd)
+            finally:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                finally:
+                    os.close(fd)
             self._audit("memory_enabled")
         else:
             # unlink removes a symlink itself; it never follows its target.
