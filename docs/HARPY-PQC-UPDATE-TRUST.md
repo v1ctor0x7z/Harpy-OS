@@ -1,6 +1,6 @@
 # HARPY PQC Update Trust Profile — TUF / HPM
 
-**Status:** architecture decision record; not implemented in HPM and not a release security claim.  
+**Status:** architecture specified; an isolated signing/metadata proof-of-concept is implemented on `feat/harpy-hpm-tap21-poc`, with CI validation pending. No release HPM integration or production trust claim.  
 **Scope:** authenticating HARPY package-repository metadata and updates.  
 **Preferred foundation:** The Update Framework (TUF), with accepted TUF TAP 21 for ML-DSA.  
 **Signature backend candidate:** the experimental OpenSSL EVP adapter in `include/harpy/pqc.h` and `src/pqc/pqc.c`.
@@ -96,48 +96,60 @@ The current five-iteration Debian Trixie/GitHub-hosted benchmark measured ML-DSA
 
 These are runner-specific observations, not target-device guarantees. HPM decisions must use repeated measurements on the Intel i5-1145G7 vPro development device and on other supported hardware, plus realistic repository metadata sizes.
 
-## 7. TUF implementation evaluation (2026-12-23)
+## 7. TUF implementation evaluation and proof-of-concept (2026-12-23)
 
-### Preferred prototype candidate: go-tuf/v2
+### Pinned implementation: go-tuf/v2 v2.6.0
 
-The current upstream `theupdateframework/go-tuf` master was inspected at commit `f95f06c8d387a69c30a385b364fbce6646cce2fe`. Its current source:
-- exposes ML-DSA key type and schemes `ml-dsa-44/1`, `ml-dsa-65/1` and `ml-dsa-87/1`;
-- uses Go `crypto/mldsa` public-key types and checks the key parameters against the declared scheme;
-- implements the TAP 21 v1 payload as `"tuf" || version || SHA-512(canonical TUF JSON)`;
-- calls `Metadata.Sign(signature.Signer)`, so key custody can remain outside go-tuf;
-- verifies the generated signature against the public key before storing the signature in metadata.
+The selected proof-of-concept dependency is upstream `github.com/theupdateframework/go-tuf/v2 v2.6.0`, pinned to release commit `04f3122f8e27b8a2f73c521c6f3ae2282a7c043a`. The release:
+- supports ML-DSA key type and schemes `ml-dsa-44/1`, `ml-dsa-65/1` and `ml-dsa-87/1`;
+- uses Go `crypto/mldsa` public-key types and verifies that the key parameters match the declared scheme;
+- implements TAP 21 v1's canonical-JSON SHA-512 digest and TUF domain separator/version byte;
+- accepts an external `signature.Signer`, so private-key custody can remain outside go-tuf;
+- verifies the generated signature against the derived public key before storing it in metadata.
 
-This makes `go-tuf/v2` the preferred candidate for a bounded HPM proof-of-concept, not a final production selection.
+The proof pins the release rather than a moving master branch. Its direct Go dependencies are go-tuf v2.6.0 and sigstore v1.11.3. Debian 13 Trixie's packaged Go 1.24 is too old for this release's Go 1.27 module declaration, so CI downloads the official Go 1.27.5 linux/amd64 toolchain and validates the exact archive SHA-256 before building.
 
-**Potential HARPY adapter bridge:** implement a Go `signature.Signer` that returns a Go `*mldsa.PublicKey` parsed from the DER SubjectPublicKeyInfo exported by the HARPY EVP adapter, while its `SignMessage` method invokes the adapter with the exact TAP 21 pre-signing bytes and an empty ML-DSA context. The go-tuf signing path then verifies the OpenSSL-produced signature using Go's independent ML-DSA verifier before adding it to metadata. This gives a useful cross-implementation check at the TUF layer.
+### Implemented isolated bridge
 
-The bridge is only a design proposal. The current C adapter does not persist or import private keys, provide a protected key store, or expose a production key-custody service. Any HPM prototype must use an ephemeral test key or a separately reviewed signer until key custody is designed.
+Branch: `feat/harpy-hpm-tap21-poc`, based on the isolated experimental PQC adapter branch.
 
-### Debian Trixie toolchain constraint
+Source:
+- `hpm/tuf-poc/bridge/signer.go`: cgo bridge from the HARPY C EVP adapter to Go's `crypto.Signer` and sigstore's `signature.Signer` interfaces.
+- `hpm/tuf-poc/bridge/pqc_bridge.c`: compiles the existing HARPY EVP adapter into the Go proof; it adds no new cryptographic primitive.
+- `hpm/tuf-poc/repository.go`: generates and verifies a small TUF repository.
+- `hpm/tuf-poc/repository_test.go`: protocol, role, context, hash-chain and cross-implementation tests.
+- `hpm/tuf-poc/cmd/harpy-tuf-poc`: command-line generator for an ephemeral public test repository.
 
-The current go-tuf master declares Go 1.27 in `go.mod`, while Debian 13 Trixie packages Go 1.24. A Go-based HPM therefore cannot be built using only the distribution's default Go compiler. A viable release process would need to:
-- pin and verify an exact Go 1.27 toolchain in the reproducible build pipeline;
-- compile HPM for supported architectures, test the resulting binary on the minimum supported Debian runtime, and publish provenance/SBOM;
-- avoid requiring end users to install the Go compiler;
-- pin go-tuf and all module dependencies to immutable versions/checksums;
-- decide whether the C/OpenSSL bridge is built through cgo or a separate authenticated local signer interface.
+The bridge parses the adapter's DER SubjectPublicKeyInfo with Go's `crypto/x509` and requires the public key to be ML-DSA-65. For TAP 21 v1, go-tuf supplies the canonicalized-and-prepared signing bytes; the bridge passes those bytes unchanged to the HARPY EVP adapter with an empty ML-DSA context. It rejects non-empty contexts, pre-hash signer modes, and extra sigstore signing options. It does not implement an alternate hash, domain separator, version or wire format.
 
-### Python alternative
+The proof creates four distinct ephemeral ML-DSA-65 keys, one for each top-level TUF role. The OpenSSL private-key objects remain in process memory and are freed after metadata generation. No private-key export or disk persistence is present. go-tuf verifies each OpenSSL-produced signature using Go's independent ML-DSA verifier during its normal metadata signing path. The reverse test generates a Go ML-DSA-65 signature and asks the HARPY OpenSSL verifier to validate it.
 
-The current `secure-systems-lab/securesystemslib` source supports ML-DSA and implements the TAP 21 payload transformation, but its current ML-DSA signer path requires `cryptography>=48.0.0`. Debian Trixie's `python3-cryptography` package is 43.0.0, so a Python HPM would need a separately versioned virtual environment or bundled Python dependencies rather than relying on the base OS package. The current python-tuf conformance client also contains an explicit ML-DSA verifier-registration workaround; this needs an end-to-end conformance test before treating Python-TUF as a drop-in verifier.
+The generated repository includes root, targets, snapshot and timestamp metadata plus one public test payload. Tests also check:
+- role-specific key IDs and the `ml-dsa` / `ml-dsa-65/1` TUF key profile;
+- signature verification for each top-level role;
+- exact targets and snapshot length/hash relationships;
+- target payload hashes and length;
+- JSON round-trip preservation;
+- rejection of altered signed metadata, altered repository content, an undelegated key, a substituted parameter set, an unsupported TAP version, an elevated role threshold and a non-empty ML-DSA context.
 
-### Prototype decision
+The proof uses go-tuf's default role threshold of one and a self-signed root for an isolated bootstrap fixture. These are test choices only; they are not approved production trust policy.
 
-Proceed first with a small go-tuf/v2 integration proof in a separate HPM feature branch:
-1. Create ephemeral ML-DSA-65 test key material through the experimental EVP adapter.
-2. Parse the adapter's public SPKI DER as Go's ML-DSA public-key type.
-3. Implement the external `signature.Signer` bridge for tests only.
-4. Create and sign a minimal TUF root/targets/snapshot/timestamp repository using TAP 21 `ml-dsa-65/1`.
-5. Verify metadata using go-tuf's normal client path and a second independent TUF implementation.
-6. Test wrong key, wrong role, wrong parameter set, wrong context, wrong version, altered metadata, malformed key/signature encodings and downgrade attempts.
-7. Only after conformance succeeds, design a key store and lifecycle for offline root, online roles, rotation, revocation, recovery and operator approval.
+**Current status:** source, tests, command and a dedicated Debian Trixie CI workflow are committed. The latest workflow run is pending. Do not record the PoC as tested until that exact revision passes CI.
 
-This proof must remain separate from the release HPM until the Go toolchain, key custody, update-client behavior and platform packaging are reviewed.
+### Explicit limitations
+
+This proves a signing/metadata bridge, not a complete HPM client. It does not yet:
+- fetch remote metadata or targets;
+- implement TUF client refresh, consistent-snapshot download, rollback/freeze protection, expiry policy or trusted-time handling;
+- implement root rotation between trusted old/new roots;
+- configure production root/targets/snapshot/timestamp threshold policy;
+- use offline keys, HSM/TPM/KMS, a signing service or operator approvals;
+- implement private-key backup, recovery, rotation, revocation or custody;
+- validate compatibility against a second independent TUF client;
+- implement TAP 21 conformance across the complete official vector suite;
+- sign real package manifests or allow package installation.
+
+Keep it on its feature branch until the CI result, full TUF client workflow, root rotation, threshold/rollback/downgrade testing, key custody and threat model are independently reviewed.
 
 ## 8. Implementation gates
 
