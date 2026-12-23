@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: harpy-native-kernel-phase3-${{ github.ref }}
+  group: harpy-native-kernel-phase3-parallel-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -122,8 +122,15 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          build_jobs="$(nproc)"
+          if (( build_jobs > 4 )); then
+            build_jobs=4
+          fi
+          echo "Building with ${build_jobs} parallel jobs."
+          cat /proc/meminfo | head -n 12 | tee build-output/memory-before-build.txt
+          df -hT source /tmp | tee build-output/storage-before-compile.txt
           make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 \
-            LOCALVERSION=-harpy-exp1 -j2 bzImage modules
+            LOCALVERSION=-harpy-exp1 -j"${build_jobs}" bzImage modules
           install -D -m 0644 source/arch/x86/boot/bzImage build-output/bzImage
           install -D -m 0644 source/System.map build-output/System.map
           sha256sum build-output/bzImage build-output/System.map > build-output/artifacts.sha256
