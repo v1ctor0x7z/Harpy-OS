@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: harpy-native-kernel-phase3-parallel-${{ github.ref }}
+  group: harpy-native-kernel-phase3-bzimage-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -118,7 +118,7 @@ jobs:
           cp toolchain-packages.txt build-output/
           cp source-verification.txt build-output/
 
-      - name: Compile the first experimental kernel and modules
+      - name: Compile the first experimental kernel image (bzImage only)
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -130,12 +130,14 @@ jobs:
           cat /proc/meminfo | head -n 12 | tee build-output/memory-before-build.txt
           df -hT source /tmp | tee build-output/storage-before-compile.txt
           make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 \
-            LOCALVERSION=-harpy-exp1 -j"${build_jobs}" bzImage modules
+            LOCALVERSION=-harpy-exp1 -j"${build_jobs}" bzImage
+          test -s source/arch/x86/boot/bzImage
+          test -s source/System.map
           install -D -m 0644 source/arch/x86/boot/bzImage build-output/bzImage
           install -D -m 0644 source/System.map build-output/System.map
           sha256sum build-output/bzImage build-output/System.map > build-output/artifacts.sha256
           printf 'BUILD_RESULT=PASS\n' > build-output/build-result.txt
-          printf 'ARTIFACT_SCOPE=experimental compile output only; not a Debian package, installer, boot test, or release\n' >> build-output/build-result.txt
+          printf 'ARTIFACT_SCOPE=experimental bzImage and System.map only; kernel modules are deferred to the next build phase; not a Debian package, installer, boot test, or release\n' >> build-output/build-result.txt
 
       - name: Upload build evidence
         uses: actions/upload-artifact@v4
