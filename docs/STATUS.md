@@ -77,11 +77,13 @@
 - [x] 30 selected NIST ACVP signature-verification cases passed (one valid and one invalid signature for each of 3 ML-DSA and 12 SLH-DSA parameter sets).
 - [x] Strict C build and functional/negative tests passed across all 18 exposed algorithm variants, including exact signature-length validation.
 - [x] Bidirectional OpenSSL/liboqs interoperability passed for all 18 variants with liboqs built using `OQS_USE_OPENSSL=OFF`.
-- [x] Five-iteration benchmark completed for all 18 variants; CSV uploaded as [GitHub Actions artifact](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441/artifacts/17612050682).
+- [x] AddressSanitizer and UndefinedBehaviorSanitizer passed the 18-variant adapter functional suite with leak detection enabled: [PQC run 51210975883](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51210975883), commit `15a50b79667f881b1380cd00269d76b176830619`.
+- [x] Five-iteration benchmark completed for all 18 variants; CSV uploaded as [GitHub Actions artifact](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51210975883/artifacts/17610279253).
 - [x] Dedicated Debian Trixie PQC workflow passed: [run 51209834441](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441), commit `4717f627bfe7ca0cfc68bf743d205b2a1c004b48`.
 - [x] HPM update-trust architecture documented in docs/HARPY-PQC-UPDATE-TRUST.md using accepted TUF TAP 21 ML-DSA profile; implementation remains pending.
 - [ ] Select and qualify a production provider and supported algorithm profile for the target Debian release.
-- [ ] Add fuzzing, side-channel evaluation, external cryptographic review and target-device benchmarks.
+- [ ] Add coverage-guided fuzzing for DER/key import and malformed signature/ciphertext inputs; ASan/UBSan is now passing but is not a substitute for fuzzing.
+- [ ] Complete side-channel evaluation, external cryptographic review and target-device benchmarks.
 - [ ] Implement protected key storage, role separation, rotation, revocation, backup and recovery procedures.
 - [ ] Implement TUF TAP 21 ML-DSA signing/verification in HPM and test repository root rotation, thresholds, rollback, expiry and downgrade resistance.
 - [ ] Complete protocol threat modeling and operator approval controls before integration into any production workflow.
