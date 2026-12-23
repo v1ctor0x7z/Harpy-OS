@@ -67,6 +67,16 @@ fi
 echo "HARPY_PQC_MANIFEST_VERIFIER=PASS"
 echo "HARPY_PQC_ARTIFACT_TAMPER_REJECTED=PASS"
 
+openssl genpkey -algorithm ML-DSA-65 -out "$tmp/wrong-private.pem"
+openssl pkey -in "$tmp/wrong-private.pem" -pubout -out "$tmp/wrong-public.pem"
+if bash "$ROOT/scripts/harpy-pqc-verify-manifest.sh" "$tmp/release.manifest" \
+  "$tmp/release.manifest.sig" "$tmp/wrong-public.pem" "$tmp/harpy-kernel.bin" \
+  >"$tmp/wrong-key.log" 2>&1; then
+  echo "Manifest verifier accepted an untrusted signing key." >&2
+  exit 1
+fi
+echo "HARPY_PQC_WRONG_KEY_REJECTED=PASS"
+
 # FIPS 203 ML-KEM-768: encapsulation and decapsulation must yield equal secrets.
 # This is not a production KDF/AEAD protocol.
 openssl genpkey -algorithm ML-KEM-768 -out "$tmp/mlkem-private.pem"
