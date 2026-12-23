@@ -50,3 +50,28 @@ Neither attempt produced an ISO or SHA-256. The next workflow revision avoids sh
 - Physical hardware compatibility.
 
 Never use a real workstation disk as an installation test target.
+
+
+## Additional HORÚS HIVE regression validation — 2026-12-23
+
+The development branch `feature/horus-hive-phase6` passed the complete
+HARPY CORE and INSTALLER workflow on commit
+`3f69018953d86592cc87eca1983b8f801bbbd18e`:
+[GitHub Actions run 51222492507](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51222492507).
+The corresponding shell syntax workflow also passed:
+[run 51222492509](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51222492509).
+
+The run executed shell syntax, ISO build-path/documentation regression,
+CORE, INSTALLER, HDE, SECURITY ARSENAL and HORÚS AI source suites, then
+Debian package availability/dependency simulation, Calamares YAML and nftables
+validation. All steps passed.
+
+The HORÚS regression was corrected by removing an unnecessary model-agent
+dependency from the deterministic investigative-context join. The test suite
+also now checks the actual persisted IOC rule reference and confirms that only
+an exact source-IP observation explicitly labelled `src_ip` is surfaced.
+The source and packaged HIVE implementations remain synchronized.
+
+This run is source/configuration validation only. It does not produce an ISO,
+boot a VM, validate Secure Boot, perform an installation, or certify physical
+hardware operation.
