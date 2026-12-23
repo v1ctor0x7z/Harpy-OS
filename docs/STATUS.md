@@ -82,7 +82,8 @@
 - [x] Dedicated Debian Trixie PQC workflow passed: [run 51209834441](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441), commit `4717f627bfe7ca0cfc68bf743d205b2a1c004b48`.
 - [x] HPM update-trust architecture documented in docs/HARPY-PQC-UPDATE-TRUST.md using accepted TUF TAP 21 ML-DSA profile; implementation remains pending.
 - [ ] Select and qualify a production provider and supported algorithm profile for the target Debian release.
-- [ ] Add coverage-guided fuzzing for DER/key import and malformed signature/ciphertext inputs; ASan/UBSan is now passing but is not a substitute for fuzzing.
+- [x] Initial DER import fuzzing passed 20,000 libFuzzer executions from 108 seeds covering all 18 algorithm identifiers (435 MiB peak RSS, no crash or sanitizer finding): [PQC run 51212508576](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51212508576).
+- [ ] Extend coverage-guided fuzzing to signature verification, context inputs, ML-KEM decapsulation/ciphertexts and future HPM/TUF metadata parsing.
 - [ ] Complete side-channel evaluation, external cryptographic review and target-device benchmarks.
 - [ ] Implement protected key storage, role separation, rotation, revocation, backup and recovery procedures.
 - [ ] Implement TUF TAP 21 ML-DSA signing/verification in HPM and test repository root rotation, thresholds, rollback, expiry and downgrade resistance.
