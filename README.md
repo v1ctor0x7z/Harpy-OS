@@ -27,7 +27,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 
 ## HARPY NATIVE KERNEL initial foundation
 - Dual-kernel architecture specification with Debian fallback and independent HARPY LTS derivative.
-- PQC trust model distinguishes ML-KEM key establishment from ML-DSA/SLH-DSA signatures; disposable OpenSSL self-tests are being added to Debian Trixie CI.
+- PQC trust model distinguishes ML-KEM key establishment from ML-DSA/SLH-DSA signatures; disposable OpenSSL self-tests for ML-DSA, ML-KEM and SLH-DSA passed Debian Trixie CI; an experimental ML-DSA release-manifest verifier rejects tampered artifacts and unknown keys.
 - Experimental Linux 6.18.69 `bzImage` and matching module-tree build completed in CI; an earlier minimal QEMU boot passed. The newest CI profile adds forced classical module-signature enforcement plus signed/unsigned module-loader tests, pending its own full run.
 - These results do not establish PQC signatures, Secure Boot, hardware compatibility, production packaging, or a complete boot chain.
 - See [docs/HARPY-NATIVE-KERNEL.md](docs/HARPY-NATIVE-KERNEL.md).
