@@ -102,7 +102,7 @@ The prototype does not expose raw OpenSSL error text as a stable public API. Dia
 
 ## 6. Current validation
 
-The adapter test executable covers all 18 exposed algorithm types (three ML-KEM, three ML-DSA, and all 12 SLH-DSA variants). The strict Debian Trixie build and all functional/negative cases passed in GitHub Actions run [51209834441](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441), commit `4717f627bfe7ca0cfc68bf743d205b2a1c004b48`:
+The adapter test executable covers all 18 exposed algorithm types (three ML-KEM, three ML-DSA, and all 12 SLH-DSA variants). The strict Debian Trixie build and all functional/negative cases passed in GitHub Actions run [51209834441](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441), commit `4717f627bfe7ca0cfc68bf743d205b2a1c004b48`. A second run [51210975883](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51210975883), commit `15a50b79667f881b1380cd00269d76b176830619`, also passed the same suite under AddressSanitizer and UndefinedBehaviorSanitizer with leak detection enabled:
 
 - KEM generation, public-key DER round-trip, encapsulation/decapsulation, shared-secret equality, wrong-recipient implicit rejection, same-length ciphertext tampering, malformed length rejection and API family separation.
 - Signature generation, public-key DER round-trip, signature verification, wrong key, modified message, modified signature, context mismatch, empty message, and invalid context length.
@@ -110,6 +110,7 @@ The adapter test executable covers all 18 exposed algorithm types (three ML-KEM,
 - Thirty selected NIST ACVP signature-verification cases are pinned in `tests/vectors/pqc/acvp-signature-verification.json`: one valid and one invalid signature for each of the three ML-DSA parameter sets and all 12 SLH-DSA SHA2/SHAKE parameter sets. The runner imports each raw ACVP public key through OpenSSL EVP and calls the HARPY adapter's own verification API with the exact message and context bytes. The fixture is pinned to immutable `usnistgov/ACVP-Server` commit `3adf0837732eab0f801b387692b2db2166687208`; all 30 selected cases passed in run 51209834441.
 
 CI builds with `-Wall -Wextra -Wpedantic -Werror -Wconversion -Wshadow -Wformat=2`, stack protector and `_FORTIFY_SOURCE` in Debian Trixie. The test script builds in a private temporary directory and removes the binary when it exits.
+The sanitizer runner uses `-fsanitize=address,undefined`, `-fno-sanitize-recover=all`, frame pointers, ASan leak detection, and UBSan halt-on-error. All 18 parameter-set functional suites passed with no AddressSanitizer, LeakSanitizer or UBSan diagnostic in the workflow log. This is dynamic instrumentation evidence for the exercised paths; it is not a proof of memory safety or a replacement for coverage-guided fuzzing.
 
 The five-iteration benchmark ran for all 18 exposed parameter sets in run 51209834441 (OpenSSL 3.5.10 on a GitHub-hosted runner). Times below are average microseconds per operation; sizes are bytes. The CSV was uploaded as artifact [harpy-pqc-benchmark](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441/artifacts/17612050682).
 
@@ -162,7 +163,7 @@ All 18 OpenSSL/liboqs bidirectional interop cases passed in run 51209834441: all
 ## 8. Next gates before integration
 
 1. Preserve the passing strict build, 18-variant functional suite, selected ACVP checks and bidirectional liboqs interoperability in future revisions.
-2. Add fuzzing for DER import, algorithm IDs, context input, signature verification and ciphertext boundaries.
+2. Add coverage-guided fuzzing for DER import, algorithm IDs, context input, signature verification and ciphertext boundaries; ASan/UBSan currently covers the deterministic regression corpus only.
 3. Repeat performance, memory and size measurements on the target Intel i5-1145G7 vPro and other supported devices.
 4. Review OpenSSL provider version, security advisories, FIPS indicators/module properties and Debian package provenance.
 5. Define a separate key store and lifecycle architecture, including rotation, revocation, backup and recovery.
