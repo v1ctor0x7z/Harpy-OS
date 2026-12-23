@@ -77,6 +77,18 @@ class MemoryStoreTests(unittest.TestCase):
         self.store.add("working", "sensitive local note")
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
+    def test_symlinked_parent_directory_is_rejected(self):
+        real_parent = Path(self.tmp.name) / "real-parent"
+        real_parent.mkdir()
+        symlink_parent = Path(self.tmp.name) / "linked-parent"
+        try:
+            symlink_parent.symlink_to(real_parent, target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"directory symlinks are unavailable: {exc}")
+        with self.assertRaises(OSError):
+            MemoryStore(symlink_parent / "memory")
+        self.assertFalse((real_parent / "memory").exists())
+
     def test_symlinked_memory_tier_is_rejected(self):
         self.store.set_enabled(True)
         outside = Path(self.tmp.name) / "outside.jsonl"
