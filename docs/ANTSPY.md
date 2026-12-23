@@ -48,3 +48,18 @@ antspy purge --older-than-days 90 --confirm
 3. Structured alert scoring and HORÚS AI read-only triage integration.
 4. Human-approved response actions with pre-action audit and rollback guidance.
 5. Resource limits, rotation, and tests in a disposable Debian Trixie VM.
+
+
+## Validation record — 2026-12-23
+
+The repaired endpoint-integration check and Debian package-list formatting
+passed on commit `247b6a5be98ac6bd85a0574cff407f3de97043ab`:
+[HARPY CORE and INSTALLER workflow 51227560518](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51227560518).
+The same run passed shell syntax, CORE, INSTALLER, HDE, Security Arsenal,
+HORÚS source tests, ANTSPY endpoint tests, Debian Trixie package/dependency
+validation, Calamares YAML and nftables checks.
+
+This confirms source and package-manifest integration only. Process/network
+visibility, retention cleanup and the event/audit store still require runtime
+validation in a disposable Debian VM, resource/retention testing, and review
+before any EDR/SIEM or automated-response claim.
