@@ -102,7 +102,8 @@ func validatePQCTrustedRoot(rootBytes []byte) error {
 }
 
 type pqcPolicyFetcher struct {
-	inner fetcher.ContextFetcher
+	inner            fetcher.ContextFetcher
+	metadataBaseURL  *url.URL
 }
 
 func (f *pqcPolicyFetcher) DownloadFile(urlPath string, maxLength int64, timeout time.Duration) ([]byte, error) {
@@ -113,7 +114,7 @@ func (f *pqcPolicyFetcher) DownloadFile(urlPath string, maxLength int64, timeout
 	if err != nil {
 		return nil, err
 	}
-	if err := validateDownloadedRootMetadata(urlPath, data); err != nil {
+	if err := validateDownloadedRootMetadata(urlPath, f.metadataBaseURL, data); err != nil {
 		return nil, err
 	}
 	return data, nil
@@ -137,11 +138,24 @@ func (f *pqcPolicyFetcher) DownloadFileContext(ctx context.Context, urlPath stri
 // including every numbered rotation (N.root.json). Checking only the final
 // root after Refresh would miss an intermediate classical root in a multi-step
 // rotation chain.
-func validateDownloadedRootMetadata(rawURL string, data []byte) error {
+func validateDownloadedRootMetadata(rawURL string, metadataBaseURL *url.URL, data []byte) error {
 	parsed, err := url.Parse(rawURL)
-	if err != nil {
+	if err != nil || metadataBaseURL == nil {
 		return nil // The underlying fetcher/updater will report malformed URLs.
 	}
+	if parsed.Scheme != metadataBaseURL.Scheme ||
+		!strings.EqualFold(parsed.Host, metadataBaseURL.Host) {
+		return nil
+	}
+
+	baseDirectory := path.Clean(metadataBaseURL.Path)
+	if baseDirectory == "." || baseDirectory == "" {
+		baseDirectory = "/"
+	}
+	if path.Dir(parsed.Path) != baseDirectory {
+		return nil // Do not interpret targets or other files as top-level metadata.
+	}
+
 	name := path.Base(parsed.Path)
 	isRoot := name == "root.json"
 	if !isRoot && strings.HasSuffix(name, ".root.json") {
@@ -158,7 +172,7 @@ func validateDownloadedRootMetadata(rawURL string, data []byte) error {
 	return nil
 }
 
-func installPQCPolicyFetcher(cfg *config.UpdaterConfig) error {
+func installPQCPolicyFetcher(cfg *config.UpdaterConfig, metadataBaseURL string) error {
 	if cfg == nil {
 		return errors.New("TUF updater configuration is required")
 	}
@@ -166,6 +180,10 @@ func installPQCPolicyFetcher(cfg *config.UpdaterConfig) error {
 	if !ok {
 		return errors.New("HARPY HPM requires a context-aware TUF metadata fetcher")
 	}
-	cfg.Fetcher = &pqcPolicyFetcher{inner: inner}
+	base, err := url.Parse(metadataBaseURL)
+	if err != nil || base.Scheme == "" || base.Host == "" {
+		return errors.New("HARPY HPM metadata base URL is invalid")
+	}
+	cfg.Fetcher = &pqcPolicyFetcher{inner: inner, metadataBaseURL: base}
 	return nil
 }
