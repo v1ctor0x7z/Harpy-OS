@@ -127,6 +127,7 @@ class HivePhaseTwoTests(unittest.TestCase):
         )
         self.assertIn("soc_investigative_context",
                       {item["agent_id"] for item in opted_in["selected_agents"]})
+        self.assertEqual(registry.get("soc_investigative_context").depends_on, ())
         agent_plan = {"protocol_version": "1.0", "selected_agents": [
             {"agent_id": "soc_triage"}, {"agent_id": "soc_evidence"},
             {"agent_id": "soc_investigative_context"}]}
