@@ -139,9 +139,9 @@ The protocol policy must authenticate negotiation, bind algorithm identifiers an
 - ML-DSA: EVP key generation, DER import/export, signing and verification implemented for 44/65/87; selected ACVP key-generation and 6 signature-verification cases passed, plus bidirectional interoperability.
 - SLH-DSA: EVP key generation, DER import/export, signing and verification implemented for all 12 FIPS 205 SHA2/SHAKE `s`/`f` parameter sets; 12 selected key-generation cases, 24 signature-verification cases, functional tests and bidirectional interoperability passed.
 - CI: full Debian Trixie cryptographic workflow passed in GitHub Actions run [51209834441](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441), commit `4717f627bfe7ca0cfc68bf743d205b2a1c004b48`. It included provider discovery, operation smoke tests, 18 selected NIST ACVP key-generation cases, 30 selected NIST ACVP signature-verification cases, strict C build and functional tests for all 18 algorithm variants, five-iteration benchmark, and bidirectional OpenSSL/liboqs interoperability for all 18 variants.
-- Benchmark: five-iteration measurements for all 18 variants were uploaded as [CI artifact](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441/artifacts/17612050682). Results are GitHub-runner observations only; target-device measurements remain pending.
+- Benchmark: five-iteration measurements for all 18 variants were uploaded as [CI artifact](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51210975883/artifacts/17610279253). Results are GitHub-runner observations only; target-device measurements remain pending.
 - Independent interoperability: all 18 variants passed bidirectional OpenSSL/liboqs tests with liboqs built using `OQS_USE_OPENSSL=OFF`.
-- Fuzzing and side-channel evaluation: not implemented.
+- ASan/UBSan: the full 18-variant adapter regression suite passed with leak detection in GitHub Actions run [51210975883](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51210975883). Coverage-guided fuzzing and side-channel evaluation remain pending.
 - Provider qualification, NIST CAVP validation and FIPS 140 module validation: not established.
 - Key-management integration: not implemented.
 - HPM/TUF package repository integration: not implemented.
