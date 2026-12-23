@@ -84,8 +84,9 @@ func FetchVerifiedTarget(ctx context.Context, options ClientOptions, targetPath 
 	if err != nil {
 		return nil, fmt.Errorf("prepare target cache: %w", err)
 	}
-	if metadataDir == targetsDir {
-		return nil, errors.New("metadata and target cache directories must be different")
+	if metadataDir == targetsDir || isSameOrNestedDirectory(metadataDir, targetsDir) ||
+		isSameOrNestedDirectory(targetsDir, metadataDir) {
+		return nil, errors.New("metadata and target cache directories must be separate, non-nested directories")
 	}
 
 	cfg, err := config.New(metadataURL.String(), options.TrustedRoot)
@@ -158,9 +159,14 @@ func validateRepositoryURL(raw string, allowInsecureLoopbackHTTP bool) (*url.URL
 		parsed.RawQuery != "" || parsed.Fragment != "" {
 		return nil, errors.New("URL must be absolute and must not contain user information, query or fragment")
 	}
-	if strings.Contains(parsed.Path, "\\") || path.Clean(parsed.Path) != parsed.Path {
-		return nil, errors.New("URL path must not contain backslashes or traversal segments")
+	if strings.Contains(parsed.Path, "\\") {
+		return nil, errors.New("URL path must not contain backslashes")
 	}
+	normalizedPath := strings.TrimRight(parsed.Path, "/")
+	if normalizedPath != "" && path.Clean(normalizedPath) != normalizedPath {
+		return nil, errors.New("URL path must not contain traversal segments")
+	}
+	parsed.Path = normalizedPath
 
 	switch parsed.Scheme {
 	case "https":
@@ -176,7 +182,6 @@ func validateRepositoryURL(raw string, allowInsecureLoopbackHTTP bool) (*url.URL
 	default:
 		return nil, fmt.Errorf("unsupported URL scheme %q; use HTTPS", parsed.Scheme)
 	}
-	parsed.Path = strings.TrimRight(parsed.Path, "/")
 	return parsed, nil
 }
 
@@ -188,20 +193,56 @@ func ensurePrivateDirectory(rawPath string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	volumeRoot := filepath.VolumeName(absolute) + string(os.PathSeparator)
+	if absolute == volumeRoot {
+		return "", errors.New("filesystem root cannot be used as an HPM cache directory")
+	}
+
+	// Inspect existing path components before creating anything, then check
+	// again after MkdirAll to reduce symlink/path-redirection risk.
+	for current := absolute; ; current = filepath.Dir(current) {
+		info, statErr := os.Lstat(current)
+		if statErr == nil {
+			if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+				return "", fmt.Errorf("cache path component %q is not a real directory", current)
+			}
+		} else if !errors.Is(statErr, os.ErrNotExist) {
+			return "", statErr
+		}
+		parent := filepath.Dir(current)
+		if parent == current {
+			break
+		}
+	}
 	if err := os.MkdirAll(absolute, 0o700); err != nil {
 		return "", err
 	}
-	info, err := os.Lstat(absolute)
-	if err != nil {
-		return "", err
-	}
-	if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
-		return "", errors.New("cache path must be a real directory, not a symlink or file")
+	for current := absolute; ; current = filepath.Dir(current) {
+		info, statErr := os.Lstat(current)
+		if statErr != nil {
+			return "", statErr
+		}
+		if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+			return "", fmt.Errorf("cache path component %q is not a real directory", current)
+		}
+		parent := filepath.Dir(current)
+		if parent == current {
+			break
+		}
 	}
 	if err := os.Chmod(absolute, 0o700); err != nil {
 		return "", err
 	}
 	return absolute, nil
+}
+
+func isSameOrNestedDirectory(parent, child string) bool {
+	relative, err := filepath.Rel(parent, child)
+	if err != nil {
+		return false
+	}
+	return relative == "." ||
+		(relative != ".." && !strings.HasPrefix(relative, ".."+string(os.PathSeparator)))
 }
 
 func newSecureTUFHTTPClient() *http.Client {
