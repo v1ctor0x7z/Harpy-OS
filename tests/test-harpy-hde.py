@@ -61,7 +61,12 @@ assert "WIFI" not in qml
 assert "Harpia harpyja" in (HDE / "assets/harpy-wallpaper.svg").read_text(encoding="utf-8")
 assert ".section(" not in backend
 assert "HARPY_HDE_SMOKE_TEST" in main_cpp
+assert 'setContextProperty(QStringLiteral("harpySmokeTest"), smokeTest)' in main_cpp
 assert "QTimer::singleShot" in main_cpp
+assert "HARPY_HDE_SMOKE_OK: 4 SVG images loaded" in qml
+assert "Image.Ready" in qml
+for image_id in ("wallpaperImage", "topLogoImage", "centerLogoImage", "launcherLogoImage"):
+    assert f"id: {image_id}" in qml
 assert "if (!QFileInfo::exists(systemctl))" in backend
 for svg in (HDE / "assets").glob("*.svg"):
     ET.parse(svg)

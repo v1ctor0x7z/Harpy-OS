@@ -1,5 +1,6 @@
 #include "SystemInfo.h"
 
+#include <QDebug>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -14,16 +15,22 @@ int main(int argc, char *argv[])
     QGuiApplication::setOrganizationName(QStringLiteral("HARPY OS"));
     QGuiApplication::setDesktopFileName(QStringLiteral("harpy-hde"));
 
+    const bool smokeTest = qEnvironmentVariableIsSet("HARPY_HDE_SMOKE_TEST");
     SystemInfo systemInfo;
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("systemInfo"), &systemInfo);
+    engine.rootContext()->setContextProperty(QStringLiteral("harpySmokeTest"), smokeTest);
     engine.loadFromModule(QStringLiteral("Harpy.Desktop"), QStringLiteral("Main"));
     if (engine.rootObjects().isEmpty())
         return 1;
 
-    // CI-only smoke-test mode: load the real QML scene, then exit cleanly.
-    if (qEnvironmentVariableIsSet("HARPY_HDE_SMOKE_TEST"))
-        QTimer::singleShot(1500, &app, &QCoreApplication::quit);
+    // Fail the CI smoke run if the QML-side SVG assertions never complete.
+    if (smokeTest) {
+        QTimer::singleShot(7000, &app, [&app] {
+            qCritical().noquote() << "HARPY_HDE_SMOKE_TIMEOUT: SVG assertions did not complete";
+            app.exit(2);
+        });
+    }
 
     return app.exec();
 }

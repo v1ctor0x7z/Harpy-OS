@@ -30,6 +30,32 @@ ApplicationWindow {
         }
     }
 
+    // CI verifies that required SVG assets are decoded, not merely that the
+    // QML scene starts without printing a subset of known warning messages.
+    Timer {
+        id: svgSmokeCheck
+        interval: 1700
+        running: harpySmokeTest
+        repeat: false
+        onTriggered: {
+            const requiredImages = [
+                {name: "wallpaper", status: wallpaperImage.status},
+                {name: "top-logo", status: topLogoImage.status},
+                {name: "center-logo", status: centerLogoImage.status},
+                {name: "launcher-logo", status: launcherLogoImage.status}
+            ]
+            const failures = requiredImages.filter(item => item.status !== Image.Ready)
+            if (failures.length > 0) {
+                console.error("HARPY_HDE_SMOKE_FAIL: " +
+                              failures.map(item => item.name + "=" + item.status).join(", "))
+                Qt.exit(1)
+                return
+            }
+            console.log("HARPY_HDE_SMOKE_OK: 4 SVG images loaded")
+            Qt.exit(0)
+        }
+    }
+
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
@@ -40,6 +66,7 @@ ApplicationWindow {
     }
 
     Image {
+        id: wallpaperImage
         anchors.fill: parent
         source: "file:///usr/share/harpy/hde/harpy-wallpaper.svg"
         fillMode: Image.PreserveAspectCrop
@@ -68,6 +95,7 @@ ApplicationWindow {
             anchors.rightMargin: 18
             spacing: 18
             Image {
+                id: topLogoImage
                 source: "file:///usr/share/harpy/hde/harpy-mark.svg"
                 Layout.preferredWidth: 34
                 Layout.preferredHeight: 34
@@ -166,6 +194,7 @@ ApplicationWindow {
         anchors.verticalCenterOffset: -8
         spacing: 8
         Image {
+            id: centerLogoImage
             anchors.horizontalCenter: parent.horizontalCenter
             source: "file:///usr/share/harpy/hde/harpy-mark.svg"
             width: 126
@@ -229,6 +258,7 @@ ApplicationWindow {
             spacing: 12
             RowLayout {
                 Image {
+                    id: launcherLogoImage
                     source: "file:///usr/share/harpy/hde/harpy-mark.svg"
                     Layout.preferredWidth: 46
                     Layout.preferredHeight: 46

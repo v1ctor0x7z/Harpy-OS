@@ -73,6 +73,10 @@ jobs:
                 echo "HDE smoke test could not decode a required image asset." >&2
                 exit 1
               fi
+              if ! grep -Fq "HARPY_HDE_SMOKE_OK: 4 SVG images loaded" hde-smoke.log; then
+                echo "HDE smoke test did not confirm that all required SVG images reached Image.Ready." >&2
+                exit 1
+              fi
               sh -n /workspace/config/hooks/live/0100-harpy-core-setup.hook.chroot
               sh -n /workspace/config/hooks/live/0200-harpy-installer-setup.hook.chroot
               sh -n /workspace/config/hooks/live/0300-harpy-hde-build.hook.chroot
