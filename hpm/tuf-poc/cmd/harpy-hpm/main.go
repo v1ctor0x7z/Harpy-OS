@@ -61,7 +61,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 		fmt.Fprintln(stderr, "WARNING: insecure loopback HTTP enabled for local development only.")
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Hour)
 	defer cancel()
 
 	target, err := harpyhpm.FetchVerifiedTarget(ctx, harpyhpm.ClientOptions{
@@ -78,7 +78,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 
 	fmt.Fprintf(stdout, "TUF metadata verified and target authenticated.\n")
 	fmt.Fprintf(stdout, "Target: %s\n", *targetPath)
-	fmt.Fprintf(stdout, "Bytes: %d\n", len(target.Data))
+	fmt.Fprintf(stdout, "Bytes: %d\n", target.Size)
 	fmt.Fprintf(stdout, "Verified cache path: %s\n", target.Path)
 	fmt.Fprintln(stdout, "No package was installed or executed.")
 	return nil
