@@ -44,7 +44,7 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
           apt-get install -y --no-install-recommends \
-            ca-certificates curl gnupg xz-utils git \
+            ca-certificates curl gnupg openssl xz-utils git \
             gcc-14 g++-14 binutils make bc bison flex \
             libelf-dev libssl-dev dwarves perl python3 rsync \
             cpio zstd kmod fakeroot dpkg-dev

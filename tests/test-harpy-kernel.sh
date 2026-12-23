@@ -49,6 +49,7 @@ grep -Fq 'modules-summary.txt' "$WORKFLOW"
 grep -Fq 'source/certs/signing_key.x509' "$WORKFLOW"
 grep -Fq 'modinfo -F signer "$sample_module"' "$WORKFLOW"
 grep -Fq 'module-signing-cert.x509' "$WORKFLOW"
+grep -Fq 'gnupg openssl xz-utils git' "$WORKFLOW"
 grep -Fq 'modules.sha256' "$WORKFLOW"
 grep -Fq 'test ! -e build-output/signing_key.pem' "$WORKFLOW"
 
