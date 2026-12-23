@@ -59,3 +59,18 @@ Users must review the source and consent to execution.
 
 The run command must only be used after the user has reviewed the file and accepts
 the risk of running it under their own account.
+
+
+## Validation record — 2026-12-23
+
+The WINBRIDGE compatibility source tests and its shared ANTSPY dependency
+checks passed on commit `92638cbf78a01164ea5286dc9774ff605f89dca6`:
+[HARPY CORE and INSTALLER workflow 51227567083](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51227567083).
+The run passed shell syntax, CORE, INSTALLER, HDE, Security Arsenal, HORÚS,
+ANTSPY, WINBRIDGE, Debian Trixie package/dependency validation,
+Calamares YAML and nftables checks.
+
+This is source/configuration validation, not proof that Windows programs run
+correctly. Wine prefix lifecycle, actual application compatibility, user
+permissions, host-file exposure, graphics/audio/USB behavior, HDE integration,
+and QEMU/KVM guest workflows remain unvalidated in a disposable VM.
