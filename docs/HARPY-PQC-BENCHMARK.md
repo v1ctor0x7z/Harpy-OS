@@ -52,4 +52,6 @@ No default SLH-DSA variant is selected from this benchmark alone. The target dev
 
 Repeat the same harness on the target Intel i5-1145G7 vPro and other supported hardware. Record CPU model, firmware, power/performance mode, compiler, OpenSSL/provider build, and system load; increase repetitions and measure peak resident memory and cold/warm behavior. Keep target-device results separate from this GitHub-hosted baseline.
 
+A newer five-iteration rerun was produced by full validation run [51212508576](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51212508576); its raw CSV is available as [artifact 17613520108](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51212508576/artifacts/17613520108). The original table above remains the historical baseline for the first benchmark run; the newer CSV should be treated as a second runner observation rather than directly averaged with it.
+
 These measurements do not establish constant-time behavior, side-channel resistance, provider certification, NIST CAVP validation, FIPS 140 module validation, or production security.
