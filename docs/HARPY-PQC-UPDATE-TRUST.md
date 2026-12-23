@@ -96,19 +96,60 @@ The current five-iteration Debian Trixie/GitHub-hosted benchmark measured ML-DSA
 
 These are runner-specific observations, not target-device guarantees. HPM decisions must use repeated measurements on the Intel i5-1145G7 vPro development device and on other supported hardware, plus realistic repository metadata sizes.
 
-## 7. Implementation gates
+## 7. TUF implementation evaluation (2026-12-23)
+
+### Preferred prototype candidate: go-tuf/v2
+
+The current upstream `theupdateframework/go-tuf` master was inspected at commit `f95f06c8d387a69c30a385b364fbce6646cce2fe`. Its current source:
+- exposes ML-DSA key type and schemes `ml-dsa-44/1`, `ml-dsa-65/1` and `ml-dsa-87/1`;
+- uses Go `crypto/mldsa` public-key types and checks the key parameters against the declared scheme;
+- implements the TAP 21 v1 payload as `"tuf" || version || SHA-512(canonical TUF JSON)`;
+- calls `Metadata.Sign(signature.Signer)`, so key custody can remain outside go-tuf;
+- verifies the generated signature against the public key before storing the signature in metadata.
+
+This makes `go-tuf/v2` the preferred candidate for a bounded HPM proof-of-concept, not a final production selection.
+
+**Potential HARPY adapter bridge:** implement a Go `signature.Signer` that returns a Go `*mldsa.PublicKey` parsed from the DER SubjectPublicKeyInfo exported by the HARPY EVP adapter, while its `SignMessage` method invokes the adapter with the exact TAP 21 pre-signing bytes and an empty ML-DSA context. The go-tuf signing path then verifies the OpenSSL-produced signature using Go's independent ML-DSA verifier before adding it to metadata. This gives a useful cross-implementation check at the TUF layer.
+
+The bridge is only a design proposal. The current C adapter does not persist or import private keys, provide a protected key store, or expose a production key-custody service. Any HPM prototype must use an ephemeral test key or a separately reviewed signer until key custody is designed.
+
+### Debian Trixie toolchain constraint
+
+The current go-tuf master declares Go 1.27 in `go.mod`, while Debian 13 Trixie packages Go 1.24. A Go-based HPM therefore cannot be built using only the distribution's default Go compiler. A viable release process would need to:
+- pin and verify an exact Go 1.27 toolchain in the reproducible build pipeline;
+- compile HPM for supported architectures, test the resulting binary on the minimum supported Debian runtime, and publish provenance/SBOM;
+- avoid requiring end users to install the Go compiler;
+- pin go-tuf and all module dependencies to immutable versions/checksums;
+- decide whether the C/OpenSSL bridge is built through cgo or a separate authenticated local signer interface.
+
+### Python alternative
+
+The current `secure-systems-lab/securesystemslib` source supports ML-DSA and implements the TAP 21 payload transformation, but its current ML-DSA signer path requires `cryptography>=48.0.0`. Debian Trixie's `python3-cryptography` package is 43.0.0, so a Python HPM would need a separately versioned virtual environment or bundled Python dependencies rather than relying on the base OS package. The current python-tuf conformance client also contains an explicit ML-DSA verifier-registration workaround; this needs an end-to-end conformance test before treating Python-TUF as a drop-in verifier.
+
+### Prototype decision
+
+Proceed first with a small go-tuf/v2 integration proof in a separate HPM feature branch:
+1. Create ephemeral ML-DSA-65 test key material through the experimental EVP adapter.
+2. Parse the adapter's public SPKI DER as Go's ML-DSA public-key type.
+3. Implement the external `signature.Signer` bridge for tests only.
+4. Create and sign a minimal TUF root/targets/snapshot/timestamp repository using TAP 21 `ml-dsa-65/1`.
+5. Verify metadata using go-tuf's normal client path and a second independent TUF implementation.
+6. Test wrong key, wrong role, wrong parameter set, wrong context, wrong version, altered metadata, malformed key/signature encodings and downgrade attempts.
+7. Only after conformance succeeds, design a key store and lifecycle for offline root, online roles, rotation, revocation, recovery and operator approval.
+
+This proof must remain separate from the release HPM until the Go toolchain, key custody, update-client behavior and platform packaging are reviewed.
+
+## 8. Implementation gates
 
 Before HPM can claim TUF/ML-DSA update signing:
-1. Pin the exact TUF specification and TAP 21 revision used by the repository implementation.
-2. Select a TUF implementation with tested TAP 21 ML-DSA support; evaluate the documented go-tuf and securesystemslib implementations rather than assuming the experimental adapter alone supplies TUF support.
-3. Implement and test TUF canonical JSON, TAP 21 v1 pre-signing bytes, SHA-512, empty-context pure ML-DSA, key serialization and signature hex encoding.
-4. Verify official TAP 21/TUF conformance vectors and cross-verify signatures between the selected TUF implementation and the HARPY OpenSSL adapter.
-5. Test wrong key, wrong role, wrong parameter set, wrong context, wrong version, altered metadata, malformed key/signature encodings and algorithm downgrade attempts.
-6. Test Root rotation, threshold enforcement, expiry, version rollback, snapshot consistency and freeze/replay resistance.
-7. Fuzz metadata parsing and the DER/PEM boundary; conduct code review and target-device performance measurements.
-8. Complete key custody, operator approval, revocation and recovery design before production use.
+1. Pin the exact TUF specification, TAP 21 revision, go-tuf version and module checksums used by the repository implementation.
+2. Pass official TAP 21/TUF conformance vectors and cross-verify signatures between OpenSSL, Go ML-DSA, liboqs and an independent TUF implementation.
+3. Test wrong key, wrong role, wrong parameter set, wrong context, wrong version, altered metadata, malformed key/signature encodings and algorithm downgrade attempts.
+4. Test Root rotation, threshold enforcement, expiry, version rollback, snapshot consistency and freeze/replay resistance.
+5. Fuzz metadata parsing and the DER/PEM boundary; conduct code review and target-device performance measurements.
+6. Complete key custody, operator approval, revocation and recovery design before production use.
 
-The current CI evidence for the EVP adapter is necessary groundwork, not TUF conformance, repository integration or a production-readiness decision.
+The PQC adapter's successful CI is necessary groundwork, not TUF conformance, repository integration or a production-readiness decision.
 
 ## 8. Explicit non-goals
 
