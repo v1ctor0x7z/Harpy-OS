@@ -65,6 +65,8 @@ func BuildRepository(payload []byte) (*Repository, error) {
 
 	expiry := time.Now().UTC().Add(metadataExpiry).Truncate(time.Second)
 	root := metadata.Root(expiry)
+	// This proof writes the four top-level metadata files without versioned filenames.
+	root.Signed.ConsistentSnapshot = false
 	roleSigners := []struct {
 		role   string
 		signer *bridge.Signer
@@ -202,6 +204,10 @@ func VerifyRepository(repository *Repository) error {
 	if !ok || targetsMeta == nil {
 		return errors.New("snapshot metadata does not bind targets.json")
 	}
+	if targetsMeta.Version != targets.Signed.Version {
+		return fmt.Errorf("snapshot targets.json version %d does not match targets metadata version %d",
+			targetsMeta.Version, targets.Signed.Version)
+	}
 	if err := targetsMeta.VerifyLengthHashes(repository.TargetsBytes); err != nil {
 		return fmt.Errorf("snapshot targets.json length/hash check failed: %w", err)
 	}
@@ -209,6 +215,10 @@ func VerifyRepository(repository *Repository) error {
 	snapshotMeta, ok := timestamp.Signed.Meta["snapshot.json"]
 	if !ok || snapshotMeta == nil {
 		return errors.New("timestamp metadata does not bind snapshot.json")
+	}
+	if snapshotMeta.Version != snapshot.Signed.Version {
+		return fmt.Errorf("timestamp snapshot.json version %d does not match snapshot metadata version %d",
+			snapshotMeta.Version, snapshot.Signed.Version)
 	}
 	if err := snapshotMeta.VerifyLengthHashes(repository.SnapshotBytes); err != nil {
 		return fmt.Errorf("timestamp snapshot.json length/hash check failed: %w", err)
