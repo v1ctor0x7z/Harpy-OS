@@ -23,7 +23,7 @@ class InvestigativeContextTests(unittest.TestCase):
         self.assertEqual(result["incident_matches"][0]["incident_id"], "HINC-001")
         self.assertEqual(result["incident_matches"][0]["evidence_refs"], ["E001"])
         self.assertEqual(result["recurrence_matches"][0]["rule_id"], "HORUS-AUTH-001")
-        self.assertEqual(result["stored_ioc_context"][0]["finding_ref"], "IOC-1")
+        self.assertEqual(result["stored_ioc_context"][0]["finding_ref"], "HORUS-IOC-001")
         self.assertTrue(result["human_review_required"])
         self.assertFalse(result["execution_authorized"])
 
@@ -43,7 +43,11 @@ class InvestigativeContextTests(unittest.TestCase):
             ]},
         }]}
         result = build_investigative_context(evidence, incidents, {"findings": []})
-        self.assertEqual(result["stored_ioc_context"], [])
+        # Only the third item is an exact source-IP match; the mismatched IP
+        # and destination-IP observation must not enter investigative context.
+        self.assertEqual(len(result["stored_ioc_context"]), 1)
+        self.assertEqual(result["stored_ioc_context"][0]["indicator"], "192.0.2.10")
+        self.assertEqual(result["stored_ioc_context"][0]["event_ref"], "E0002")
 
     def test_no_join_for_different_or_invalid_ip_and_no_inference(self):
         result = build_investigative_context(
