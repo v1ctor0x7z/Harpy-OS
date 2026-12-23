@@ -5,9 +5,11 @@ import (
 	"crypto"
 	"crypto/mldsa"
 	"crypto/rand"
+	"crypto/sha512"
 	"errors"
 	"testing"
 
+	"github.com/secure-systems-lab/go-securesystemslib/cjson"
 	"github.com/theupdateframework/go-tuf/v2/metadata"
 
 	"github.com/v1ctor0x7z/harpy-hpm-tuf-poc"
@@ -49,6 +51,88 @@ func TestBuildRepositoryUsesTAP21AndDistinctRoleKeys(t *testing.T) {
 		t.Fatal("targets metadata is missing payload.bin")
 	} else if err := got.VerifyLengthHashes(payload); err != nil {
 		t.Fatalf("target payload verification failed: %v", err)
+	}
+}
+
+
+func TestTAP21SignaturesUseExactDomainSeparatedPayload(t *testing.T) {
+	repository, err := harpyhpm.BuildRepository([]byte("TAP 21 payload reconstruction fixture"))
+	if err != nil {
+		t.Fatalf("BuildRepository() error = %v", err)
+	}
+
+	roles := []struct {
+		name       string
+		signed     any
+		signatures []metadata.Signature
+	}{
+		{metadata.ROOT, repository.Root.Signed, repository.Root.Signatures},
+		{metadata.TARGETS, repository.Targets.Signed, repository.Targets.Signatures},
+		{metadata.SNAPSHOT, repository.Snapshot.Signed, repository.Snapshot.Signatures},
+		{metadata.TIMESTAMP, repository.Timestamp.Signed, repository.Timestamp.Signatures},
+	}
+
+	for _, role := range roles {
+		t.Run(role.name, func(t *testing.T) {
+			canonical, err := cjson.EncodeCanonical(role.signed)
+			if err != nil {
+				t.Fatalf("EncodeCanonical(%s) error = %v", role.name, err)
+			}
+
+			digest := sha512.Sum512(canonical)
+			tap21Payload := make([]byte, 0, 4+len(digest))
+			tap21Payload = append(tap21Payload, 't', 'u', 'f', 0x01)
+			tap21Payload = append(tap21Payload, digest[:]...)
+
+			keyID := repository.RoleKeyIDs[role.name]
+			key := repository.Root.Signed.Keys[keyID]
+			if key == nil {
+				t.Fatalf("%s role key %s not found in root", role.name, keyID)
+			}
+			publicValue, err := key.ToPublicKey()
+			if err != nil {
+				t.Fatalf("TUF key ToPublicKey() error = %v", err)
+			}
+			publicKey, ok := publicValue.(*mldsa.PublicKey)
+			if !ok || publicKey.Parameters() != mldsa.MLDSA65() {
+				t.Fatalf("TUF key converted to %T, want ML-DSA-65", publicValue)
+			}
+
+			var roleSignature []byte
+			for _, candidate := range role.signatures {
+				if candidate.KeyID == keyID {
+					roleSignature = candidate.Signature
+					break
+				}
+			}
+			if len(roleSignature) == 0 {
+				t.Fatalf("%s signature for key ID %s not found", role.name, keyID)
+			}
+
+			if err := mldsa.Verify(publicKey, tap21Payload, roleSignature,
+				&mldsa.Options{Context: ""}); err != nil {
+				t.Fatalf("Go crypto/mldsa rejected the reconstructed TAP 21 payload: %v", err)
+			}
+
+			wrongVersion := append([]byte(nil), tap21Payload...)
+			wrongVersion[3] = 0x02
+			if err := mldsa.Verify(publicKey, wrongVersion, roleSignature,
+				&mldsa.Options{Context: ""}); err == nil {
+				t.Fatal("ML-DSA signature verified with TAP 21 version byte 0x02")
+			}
+
+			wrongDomain := append([]byte(nil), tap21Payload...)
+			wrongDomain[0] ^= 0x01
+			if err := mldsa.Verify(publicKey, wrongDomain, roleSignature,
+				&mldsa.Options{Context: ""}); err == nil {
+				t.Fatal("ML-DSA signature verified with a modified TUF domain separator")
+			}
+
+			if err := mldsa.Verify(publicKey, tap21Payload, roleSignature,
+				&mldsa.Options{Context: "wrong-context"}); err == nil {
+				t.Fatal("ML-DSA signature verified with a non-empty context")
+			}
+		})
 	}
 }
 
