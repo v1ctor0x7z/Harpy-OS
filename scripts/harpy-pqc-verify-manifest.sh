@@ -60,13 +60,15 @@ IFS= read -r key_description <<< "$key_description_output"
   exit 65
 }
 openssl pkey -pubin -in "$public_key" -pubcheck -noout >/dev/null
+trust_key_fingerprint="$(openssl pkey -pubin -in "$public_key" -pubout -outform DER | sha256sum | awk '{print $1}')"
+echo "HARPY_PQC_TRUST_KEY_SHA256=$trust_key_fingerprint"
 
 openssl pkeyutl -verify -in "$manifest" -pubin -inkey "$public_key" \
   -sigfile "$signature" -pkeyopt context-string:HARPY-RELEASE-MANIFEST-v1
 echo "HARPY_PQC_MANIFEST_SIGNATURE=VALID"
 
 expected_hash="${lines[6]#sha256=}"
-actual_hash="$(sha256sum "$artifact" | awk '{print $1}')"
+actual_hash="$(sha256sum -- "$artifact" | awk '{print $1}')"
 [[ "$actual_hash" == "$expected_hash" ]] || {
   echo "Artifact SHA-256 does not match the signed manifest." >&2
   exit 1
