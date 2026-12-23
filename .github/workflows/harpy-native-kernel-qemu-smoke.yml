@@ -40,7 +40,6 @@ jobs:
           test -s kernel-artifact/build-output/System.map
           (cd kernel-artifact && sha256sum --check build-output/artifacts.sha256)
           grep -Fxq '6.18.69' kernel-artifact/build-output/kernel-release.txt
-          file kernel-artifact/build-output/bzImage
 
       - name: Install QEMU and a static initramfs userspace
         shell: bash
