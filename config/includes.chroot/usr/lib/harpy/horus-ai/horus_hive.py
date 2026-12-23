@@ -339,7 +339,9 @@ def default_registry(model_call: Callable[[str, str], str] | None = None) -> Age
             ("forensic_manifest", "exact_observable_overlap", "incident_context",
              "recurrence_context", "stored_ioc_context"),
             ("investigative_context", "cross_source_context"),
-            priority=26, depends_on=("soc_triage", "soc_evidence"),
+            # Deterministic joins do not consume model triage/evidence outputs, so
+            # optional model agents must not gate this specialist's execution.
+            priority=26, depends_on=(),
             status="implemented", enabled=True,
         ),
         investigative_context,
