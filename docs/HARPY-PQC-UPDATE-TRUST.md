@@ -1,6 +1,6 @@
 # HARPY PQC Update Trust Profile — TUF / HPM
 
-**Status:** architecture specified; an isolated signing/metadata proof-of-concept is implemented on `feat/harpy-hpm-tap21-poc`, with CI validation pending. No release HPM integration or production trust claim.  
+**Status:** architecture specified; an isolated TAP 21 signing/metadata proof and single-target TUF fetch prototype are implemented on `feat/harpy-hpm-tap21-poc`. The redirect-hardened revision passed CI on `1bf2557`; the new ML-DSA-65 root/rotation policy is awaiting CI on the current branch head. No release HPM integration or production trust claim.  
 **Scope:** authenticating HARPY package-repository metadata and updates.  
 **Preferred foundation:** The Update Framework (TUF), with accepted TUF TAP 21 for ML-DSA.  
 **Signature backend candidate:** the experimental OpenSSL EVP adapter in `include/harpy/pqc.h` and `src/pqc/pqc.c`.
@@ -134,22 +134,26 @@ The generated repository includes root, targets, snapshot and timestamp metadata
 
 The proof uses go-tuf's default role threshold of one and a self-signed root for an isolated bootstrap fixture. These are test choices only; they are not approved production trust policy.
 
-**Current status:** source, tests, command and a dedicated Debian Trixie CI workflow are committed. The latest workflow run is pending. Do not record the PoC as tested until that exact revision passes CI.
+**Current status:** the signer bridge, local repository fixture, TUF updater fetch prototype and CLI are committed on `feat/harpy-hpm-tap21-poc`. The redirect-hardened revision passed its dedicated Debian Trixie HPM workflow. A subsequent hardening change now requires ML-DSA-65/1 for all four top-level roles, checks distinct canonical role keys and re-validates the trusted root after TUF refresh; CI for that enhanced policy is pending.
+
+### Single-target TUF fetch prototype
+
+The same isolated branch includes `FetchVerifiedTarget()` and a small `harpy-hpm` command. It requires an operator-provisioned out-of-band root, uses the pinned go-tuf updater to refresh top-level metadata and download one target, and streams the target to a private temporary file before checking the exact signed length and SHA-256/SHA-512 digests. It supports consistent-snapshot target names, rejects path traversal and unsafe cache directories, requires HTTPS outside explicitly enabled IP-literal loopback tests, and refuses all HTTP redirects. It does not install or execute downloaded bytes.
+
+HARPY's additional trust-policy layer requires every top-level role (root, timestamp, snapshot and targets) to use distinct, canonical ML-DSA-65/1 keys with valid thresholds. It checks both the out-of-band starting root and the root resulting from TUF refresh, before target lookup or download. Thus a cryptographically valid TUF root rotation that changes to a classical or alternate-parameter key profile is rejected by this HARPY client.
 
 ### Explicit limitations
 
-This proves a signing/metadata bridge, not a complete HPM client. It does not yet:
-- fetch remote metadata or targets;
-- implement TUF client refresh, consistent-snapshot download, rollback/freeze protection, expiry policy or trusted-time handling;
-- implement root rotation between trusted old/new roots;
-- configure production root/targets/snapshot/timestamp threshold policy;
-- use offline keys, HSM/TPM/KMS, a signing service or operator approvals;
-- implement private-key backup, recovery, rotation, revocation or custody;
-- validate compatibility against a second independent TUF client;
-- implement TAP 21 conformance across the complete official vector suite;
-- sign real package manifests or allow package installation.
+This is still an isolated prototype, not the production HPM runtime or update installer. It does not yet:
+- provision or authenticate the initial root through an approved release bootstrap ceremony;
+- define production role thresholds, offline root custody, signing-service policy, operator approvals or multiple-person recovery;
+- implement private-key backup, recovery, rotation, revocation or hardware-backed custody;
+- install packages, enforce package transaction policy, or integrate into the release image;
+- complete independent TUF/TAP 21 conformance vectors or validate with a second independent TUF client;
+- complete extensive root-rotation, rollback/freeze, trusted-time and downgrade campaigns across supported client versions;
+- complete external cryptographic review, side-channel review or target-device performance qualification.
 
-Keep it on its feature branch until the CI result, full TUF client workflow, root rotation, threshold/rollback/downgrade testing, key custody and threat model are independently reviewed.
+Keep it on its feature branch until the enhanced-policy CI passes and the remaining bootstrap, conformance, key custody, compatibility, recovery and threat-model gates are independently reviewed.
 
 ## 8. Implementation gates
 
