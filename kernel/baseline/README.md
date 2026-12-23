@@ -77,3 +77,17 @@ The Debian baseline enables `CONFIG_MODULE_SIG_ALL=y` and uses `certs/signing_ke
 | 51232527806 | `4d6fd3d60470f4189a481a554172b1329487fdd7cec25ac2b5836a85ea187c98` | `0591d37e35a404a9014587a54f95fa3d211be6c1d9bfddbb54e957b002982b16` |
 
 The revised workflow preserves the public X.509 certificate and fingerprint, records the signer reported by `modinfo`, and calculates SHA-256 hashes for every installed module. The corresponding private `signing_key.pem` remains inside the ephemeral build workspace and is deliberately excluded from the artifact. A production release must use a separately managed signing key with controlled custody; a publicly reproducible private key is not an acceptable shortcut.
+## Phase 3 virtual boot evidence
+
+A separate QEMU TCG smoke workflow successfully booted the experimental `bzImage` from run [51232527806](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51232527806). The boot test used an emulated `qemu64` CPU, two virtual CPUs, 1 GiB RAM, a minimal BusyBox static initramfs, and a serial console.
+
+Successful run: [51322368549](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51322368549). The job verified the artifact SHA-256 before boot and the guest printed:
+
+```text
+Linux version 6.18.69-harpy-exp1
+HARPY_KERNEL_QEMU_RELEASE=6.18.69-harpy-exp1
+HARPY_KERNEL_QEMU_BOOT_OK
+HARPY_KERNEL_QEMU_SMOKE=PASS
+```
+
+This is a minimal virtual boot proof only. It does not validate hardware devices, module loading, a full root filesystem, the installer, Secure Boot, the PQC boot chain, rollback, or physical hardware. The smoke workflow itself is protected by static assertions in `tests/test-harpy-kernel.sh`.

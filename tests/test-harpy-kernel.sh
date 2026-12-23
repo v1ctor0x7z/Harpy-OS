@@ -38,6 +38,14 @@ if grep -q 'PQC boot-chain verification: enabled' <<<"$out"; then
 fi
 
 # Protect the Phase 3 output contract: kernel image and its exact module tree.
+QEMU_WORKFLOW="$ROOT/.github/workflows/harpy-native-kernel-qemu-smoke.yml"
+test -s "$QEMU_WORKFLOW"
+grep -Fq 'qemu-system-x86_64' "$QEMU_WORKFLOW"
+grep -Fq -- '-machine pc,accel=tcg' "$QEMU_WORKFLOW"
+grep -Fq 'HARPY_KERNEL_QEMU_BOOT_OK' "$QEMU_WORKFLOW"
+grep -Fq 'HARPY_KERNEL_QEMU_RELEASE=6.18.69-harpy-exp1' "$QEMU_WORKFLOW"
+grep -Fq 'sha256sum --check build-output/artifacts.sha256' "$QEMU_WORKFLOW"
+
 WORKFLOW="$ROOT/.github/workflows/harpy-native-kernel-phase3.yml"
 grep -Fq 'LOCALVERSION=-harpy-exp1 -j"${build_jobs}" bzImage modules' "$WORKFLOW"
 grep -Fq 'LOCALVERSION=-harpy-exp1 INSTALL_MOD_PATH="$PWD/build-output" modules_install' "$WORKFLOW"
