@@ -45,6 +45,7 @@ The root is self-signed only to bootstrap an isolated test repository. Its role 
 
 The proof now includes `FetchVerifiedTarget()` and the `cmd/harpy-hpm` executable. The client:
 - requires an operator-provided, out-of-band trusted `root.json`; it never downloads an initial root and treats it as trusted automatically;
+- accepts only roots whose `root`, `timestamp`, `snapshot` and `targets` roles use distinct, canonical ML-DSA-65/1 keys with valid thresholds; it re-checks the root after TUF refresh so a validly signed root rotation cannot downgrade the profile to classical or alternate-parameter keys;
 - requires HTTPS for non-local repositories; HTTP is allowed only when explicitly enabled and only for an IP-literal loopback address;
 - limits target paths and root metadata size, rejects path traversal and URL credentials, and refuses all HTTP redirects so metadata/target requests cannot silently move to an unconfigured origin;
 - stores metadata and downloaded targets in separate cache directories with owner-only permissions;
