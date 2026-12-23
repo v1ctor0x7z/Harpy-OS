@@ -3,13 +3,13 @@
 
 static int __init harpy_sig_probe_init(void)
 {
-    pr_info("HARPY signed-module probe loaded\\n");
+    pr_info("HARPY signed-module probe loaded\n");
     return 0;
 }
 
 static void __exit harpy_sig_probe_exit(void)
 {
-    pr_info("HARPY signed-module probe unloaded\\n");
+    pr_info("HARPY signed-module probe unloaded\n");
 }
 
 module_init(harpy_sig_probe_init);
