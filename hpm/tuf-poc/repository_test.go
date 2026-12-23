@@ -25,6 +25,9 @@ func TestBuildRepositoryUsesTAP21AndDistinctRoleKeys(t *testing.T) {
 	}
 
 	roles := []string{metadata.ROOT, metadata.TARGETS, metadata.SNAPSHOT, metadata.TIMESTAMP}
+	if repository.Root.Signed.ConsistentSnapshot {
+		t.Fatal("isolated proof uses flat metadata filenames; consistent_snapshot must be false")
+	}
 	seen := make(map[string]struct{}, len(roles))
 	for _, role := range roles {
 		roleInfo := repository.Root.Signed.Roles[role]
@@ -224,7 +227,7 @@ func TestTAP21BridgeRejectsUnsupportedContextAndHashModes(t *testing.T) {
 	if _, err := signer.Sign(rand.Reader, message, crypto.SHA512); !errors.Is(err, bridge.ErrUnsupportedOption) {
 		t.Fatalf("pre-hash signing error = %v, want ErrUnsupportedOption", err)
 	}
-	if _, err := signer.SignMessage(bytes.NewReader(message), nil); err != nil {
+	if _, err := signer.SignMessage(bytes.NewReader(message)); err != nil {
 		t.Fatalf("TUF SignMessage with no extra options failed: %v", err)
 	}
 }
