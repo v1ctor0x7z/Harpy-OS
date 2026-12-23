@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: harpy-native-kernel-phase3-bzimage-${{ github.ref }}
+  group: harpy-native-kernel-phase3-full-modules-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -118,7 +118,7 @@ jobs:
           cp toolchain-packages.txt build-output/
           cp source-verification.txt build-output/
 
-      - name: Compile the first experimental kernel image (bzImage only)
+      - name: Compile kernel image and install the matching module tree
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -129,15 +129,51 @@ jobs:
           echo "Building with ${build_jobs} parallel jobs."
           cat /proc/meminfo | head -n 12 | tee build-output/memory-before-build.txt
           df -hT source /tmp | tee build-output/storage-before-compile.txt
+          kernel_release="$(make -s -C source ARCH=x86_64 CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 LOCALVERSION=-harpy-exp1 kernelrelease)"
+          test "$kernel_release" = "6.18.69-harpy-exp1"
+          printf '%s\n' "$kernel_release" > build-output/kernel-release.txt
+
           make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 \
-            LOCALVERSION=-harpy-exp1 -j"${build_jobs}" bzImage
+            LOCALVERSION=-harpy-exp1 -j"${build_jobs}" bzImage modules
           test -s source/arch/x86/boot/bzImage
           test -s source/System.map
+
           install -D -m 0644 source/arch/x86/boot/bzImage build-output/bzImage
           install -D -m 0644 source/System.map build-output/System.map
-          sha256sum build-output/bzImage build-output/System.map > build-output/artifacts.sha256
-          printf 'BUILD_RESULT=PASS\n' > build-output/build-result.txt
-          printf 'ARTIFACT_SCOPE=experimental bzImage and System.map only; kernel modules are deferred to the next build phase; not a Debian package, installer, boot test, or release\n' >> build-output/build-result.txt
+
+          # Stage modules beneath the same release string used by bzImage.
+          make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 \
+            LOCALVERSION=-harpy-exp1 INSTALL_MOD_PATH="$PWD/build-output" modules_install
+          depmod -b "$PWD/build-output" "$kernel_release"
+
+          module_root="build-output/lib/modules/$kernel_release"
+          test -d "$module_root"
+          test -s "$module_root/modules.dep"
+          test -s "$module_root/modules.alias"
+          module_count="$(find "$module_root" -type f -name '*.ko*' -print | wc -l)"
+          test "$module_count" -gt 0
+          sample_module="$(find "$module_root" -type f -name '*.ko*' -print -quit)"
+          test -n "$sample_module"
+          sample_vermagic="$(modinfo -F vermagic "$sample_module")"
+          case "$sample_vermagic" in
+            "$kernel_release "*) ;;
+            *) echo "Module vermagic does not match $kernel_release: $sample_vermagic" >&2; exit 1 ;;
+          esac
+
+          find "$module_root" -type f -name '*.ko*' -printf '%P\\n' | LC_ALL=C sort > build-output/modules-manifest.txt
+          module_bytes="$(du -sb "$module_root" | awk '{print $1}')"
+          {
+            printf 'KERNEL_RELEASE=%s\\n' "$kernel_release"
+            printf 'MODULE_FILES=%s\\n' "$module_count"
+            printf 'MODULE_TREE_BYTES=%s\\n' "$module_bytes"
+            printf 'SAMPLE_MODULE=%s\\n' "$sample_module"
+            printf 'SAMPLE_VERMAGIC=%s\\n' "$sample_vermagic"
+          } > build-output/modules-summary.txt
+
+          sha256sum build-output/bzImage build-output/System.map \
+            "$module_root/modules.dep" "$module_root/modules.alias" > build-output/artifacts.sha256
+          printf 'BUILD_RESULT=PASS\\n' > build-output/build-result.txt
+          printf 'ARTIFACT_SCOPE=experimental bzImage, System.map, and matching installed module tree; not a Debian package, installer, boot test, Secure Boot validation, or release\\n' >> build-output/build-result.txt
 
       - name: Upload build evidence
         uses: actions/upload-artifact@v4
