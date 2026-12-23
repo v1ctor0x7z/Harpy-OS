@@ -2,11 +2,11 @@ name: HARPY Native Kernel — QEMU boot smoke test
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feature/harpy-native-kernel-foundation
-    paths:
-      - ".github/workflows/harpy-native-kernel-qemu-smoke.yml"
+    inputs:
+      artifact_run_id:
+        description: "Successful HARPY Native Kernel Phase 3 GitHub Actions run ID"
+        required: true
+        type: string
 
 permissions:
   actions: read
@@ -27,9 +27,9 @@ jobs:
       - name: Download the verified Phase 3 bzImage artifact
         uses: actions/download-artifact@v4
         with:
-          name: harpy-native-kernel-phase3-51232527806
+          name: harpy-native-kernel-phase3-${{ inputs.artifact_run_id }}
           path: kernel-artifact
-          run-id: 51232527806
+          run-id: ${{ inputs.artifact_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Validate the downloaded kernel artifact
@@ -39,7 +39,11 @@ jobs:
           test -s kernel-artifact/build-output/bzImage
           test -s kernel-artifact/build-output/System.map
           (cd kernel-artifact && sha256sum --check build-output/artifacts.sha256)
-          grep -Fxq '6.18.69' kernel-artifact/build-output/kernel-release.txt
+          grep -Fxq '6.18.69-harpy-exp1' kernel-artifact/build-output/kernel-release.txt
+          test -d kernel-artifact/build-output/lib/modules/6.18.69-harpy-exp1
+          test -s kernel-artifact/build-output/lib/modules/6.18.69-harpy-exp1/modules.dep
+          test -s kernel-artifact/build-output/module-signing-cert.x509
+          test -s kernel-artifact/build-output/modules.sha256
 
       - name: Install QEMU and a static initramfs userspace
         shell: bash

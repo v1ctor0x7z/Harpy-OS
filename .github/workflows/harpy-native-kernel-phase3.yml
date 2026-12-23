@@ -203,6 +203,86 @@ jobs:
           printf 'BUILD_RESULT=PASS\n' > build-output/build-result.txt
           printf 'ARTIFACT_SCOPE=experimental bzImage, System.map, matching installed module tree, public per-run signing certificate and checksums; private signing key excluded; not a Debian package, installer, boot test, Secure Boot validation, or release\n' >> build-output/build-result.txt
 
+      - name: Install QEMU for the signed-kernel boot smoke
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          df -hT source /tmp build-output
+          apt-get update
+          apt-get install -y --no-install-recommends qemu-system-x86 busybox-static cpio gzip
+
+      - name: Boot the exact build and verify forced module-signature policy
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          rootfs="$RUNNER_TEMP/harpy-initramfs"
+          initrd="$RUNNER_TEMP/harpy-initramfs.cpio.gz"
+          log="build-output/qemu-boot.log"
+          mkdir -p "$rootfs/bin" "$rootfs/dev" "$rootfs/proc" "$rootfs/sys"
+          install -m 0755 "$(command -v busybox)" "$rootfs/bin/busybox"
+          for applet in sh mount uname cat poweroff; do
+            ln -s busybox "$rootfs/bin/$applet"
+          done
+          mknod -m 0600 "$rootfs/dev/console" c 5 1
+          mknod -m 0666 "$rootfs/dev/null" c 1 3
+          cat > "$rootfs/init" <<'INIT'
+          #!/bin/sh
+          PATH=/bin:/sbin
+          export PATH
+          exec </dev/console >/dev/console 2>&1
+          mount -t proc proc /proc
+          mount -t sysfs sysfs /sys
+          release="$(uname -r)"
+          echo "HARPY_KERNEL_QEMU_RELEASE=$release"
+          if [ "$release" != "6.18.69-harpy-exp1" ]; then
+            echo "HARPY_KERNEL_QEMU_FAIL: unexpected kernel release"
+            poweroff -f
+            exit 19
+          fi
+          sig_enforce="$(cat /sys/module/module/parameters/sig_enforce)"
+          echo "HARPY_KERNEL_QEMU_MODULE_SIG_FORCE=$sig_enforce"
+          if [ "$sig_enforce" != "Y" ] && [ "$sig_enforce" != "1" ]; then
+            echo "HARPY_KERNEL_QEMU_FAIL: module signature enforcement is not active"
+            poweroff -f
+            exit 20
+          fi
+          echo "HARPY_KERNEL_QEMU_BOOT_OK"
+          poweroff -f
+          INIT
+          chmod 0755 "$rootfs/init"
+          (
+            cd "$rootfs"
+            find . -print0 | cpio --null --create --format=newc --quiet
+          ) | gzip -n -9 > "$initrd"
+
+          set +e
+          timeout 120s qemu-system-x86_64 \
+            -machine pc,accel=tcg \
+            -cpu qemu64 \
+            -m 1024 \
+            -smp 2 \
+            -kernel build-output/bzImage \
+            -initrd "$initrd" \
+            -append "console=ttyS0,115200n8 rdinit=/init panic=1" \
+            -display none \
+            -serial stdio \
+            -monitor none \
+            -no-reboot \
+            > "$log" 2>&1
+          qemu_status=$?
+          set -e
+          cat "$log"
+          if (( qemu_status != 0 )); then
+            echo "QEMU exited with status $qemu_status." >&2
+            exit "$qemu_status"
+          fi
+          grep -Fq 'HARPY_KERNEL_QEMU_RELEASE=6.18.69-harpy-exp1' "$log"
+          grep -Fq 'HARPY_KERNEL_QEMU_MODULE_SIG_FORCE=Y' "$log"
+          grep -Fq 'HARPY_KERNEL_QEMU_BOOT_OK' "$log"
+          echo "HARPY_KERNEL_QEMU_SMOKE=PASS"
+          printf 'QEMU_BOOT_SMOKE=PASS\\nMODULE_SIG_FORCE=Y\\n' > build-output/qemu-boot-summary.txt
+
       - name: Upload build evidence
         uses: actions/upload-artifact@v4
         with:
