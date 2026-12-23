@@ -76,8 +76,8 @@ func TestFetchVerifiedTargetRequiresTrustedRootAndRejectsTampering(t *testing.T)
 	if verified.Info.Path != "payload.bin" {
 		t.Fatalf("verified target path = %q, want payload.bin", verified.Info.Path)
 	}
-	if !bytes.Equal(verified.Data, payload) {
-		t.Fatalf("verified bytes = %q, want %q", verified.Data, payload)
+	if verified.Size != int64(len(payload)) {
+		t.Fatalf("verified size = %d, want %d", verified.Size, len(payload))
 	}
 	onDisk, err := os.ReadFile(verified.Path)
 	if err != nil {
