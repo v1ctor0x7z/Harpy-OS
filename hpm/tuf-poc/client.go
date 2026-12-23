@@ -144,6 +144,9 @@ func FetchVerifiedTarget(ctx context.Context, options ClientOptions, targetPath 
 	if err := validatePQCTrustedRoot(refreshedRoot); err != nil {
 		return nil, fmt.Errorf("refreshed TUF root violates the HARPY ML-DSA-65/1 policy: %w", err)
 	}
+	if err := validatePQCDelegatedTargetSet(trusted.Targets); err != nil {
+		return nil, fmt.Errorf("cached/refreshed TUF delegations violate the HARPY PQC policy: %w", err)
+	}
 
 	targetInfo, err := client.GetTargetInfoContext(ctx, targetPath)
 	if err != nil {
@@ -151,6 +154,10 @@ func FetchVerifiedTarget(ctx context.Context, options ClientOptions, targetPath 
 	}
 	if targetInfo == nil {
 		return nil, fmt.Errorf("TUF repository did not provide target %q", targetPath)
+	}
+	trusted = client.GetTrustedMetadataSet()
+	if err := validatePQCDelegatedTargetSet(trusted.Targets); err != nil {
+		return nil, fmt.Errorf("loaded TUF delegations violate the HARPY PQC policy: %w", err)
 	}
 	if err := validateTargetPath(targetInfo.Path); err != nil {
 		return nil, fmt.Errorf("repository returned an unsafe target path: %w", err)
