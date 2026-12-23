@@ -65,7 +65,26 @@ manifest_artifact="${lines[5]#artifact=}"
   exit 65
 }
 
-key_description="$(openssl pkey -pubin -in "$public_key" -text_pub -noout 2>/dev/null | head -n 1)"
+key_description_output="$(openssl pkey -pubin -in "$public_key" -text_pub -noout 2>/dev/null)"
+key_description="${key_description_output%%
+[[ "$key_description" == "ML-DSA-65 Public-Key:" ]] || {
+  echo "Trust key must be an ML-DSA-65 public key." >&2
+  exit 65
+}
+openssl pkey -pubin -in "$public_key" -pubcheck -noout >/dev/null
+
+openssl pkeyutl -verify -in "$manifest" -pubin -inkey "$public_key" \
+  -sigfile "$signature" -pkeyopt context-string:HARPY-RELEASE-MANIFEST-v1
+echo "HARPY_PQC_MANIFEST_SIGNATURE=VALID"
+
+expected_hash="${lines[6]#sha256=}"
+actual_hash="$(sha256sum "$artifact" | awk '{print $1}')"
+[[ "$actual_hash" == "$expected_hash" ]] || {
+  echo "Artifact SHA-256 does not match the signed manifest." >&2
+  exit 1
+}
+echo "HARPY_PQC_ARTIFACT_SHA256=VALID"
+\n'*}"
 [[ "$key_description" == "ML-DSA-65 Public-Key:" ]] || {
   echo "Trust key must be an ML-DSA-65 public key." >&2
   exit 65
