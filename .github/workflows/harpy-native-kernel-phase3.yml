@@ -150,6 +150,22 @@ jobs:
           # Stage modules beneath the same release string used by bzImage.
           make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 \
             LOCALVERSION=-harpy-exp1 INSTALL_MOD_PATH="$PWD/build-output" modules_install
+
+          # modules_install creates build/source symlinks for external-module
+          # development. They point back into the full source tree; artifact
+          # upload follows them and bloats the archive with duplicate files.
+          # They are not required to load the installed modules, so omit them.
+          module_root="build-output/lib/modules/$kernel_release"
+          for dev_link in "$module_root/build" "$module_root/source"; do
+            if [ -L "$dev_link" ]; then
+              rm "$dev_link"
+            elif [ -e "$dev_link" ]; then
+              echo "Unexpected non-symlink development path: $dev_link" >&2
+              exit 1
+            fi
+          done
+          test ! -e "$module_root/build"
+          test ! -e "$module_root/source"
           depmod -b "$PWD/build-output" "$kernel_release"
 
           module_root="build-output/lib/modules/$kernel_release"
