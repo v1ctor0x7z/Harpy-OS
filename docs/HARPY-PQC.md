@@ -132,7 +132,7 @@ The protocol policy must authenticate negotiation, bind algorithm identifiers an
 
 - Architecture specification: documented.
 - Adapter API/security contract: documented in docs/HARPY-PQC-ADAPTER.md.
-- HPM update-trust profile: architecture documented in docs/HARPY-PQC-UPDATE-TRUST.md using accepted TUF TAP 21 ML-DSA profile; not implemented.
+- HPM update-trust profile: architecture documented in docs/HARPY-PQC-UPDATE-TRUST.md using TUF TAP 21 ML-DSA-65/1. An isolated OpenSSL-to-Go go-tuf signing/metadata proof is implemented on `feat/harpy-hpm-tap21-poc`; CI validation is pending and it is not integrated into release HPM.
 - Experimental EVP adapter: implemented on `feat/harpy-pqc-evp-adapter`; not merged and not integrated into OS components.
 - Provider: OpenSSL 3.5.10 default provider is the prototype backend only; production selection remains open.
 - ML-KEM: EVP key generation, DER import/export, encapsulation and decapsulation implemented for all three parameter sets; selected ACVP key-generation cases and bidirectional OpenSSL/liboqs interoperability passed.
@@ -143,8 +143,8 @@ The protocol policy must authenticate negotiation, bind algorithm identifiers an
 - Independent interoperability: all 18 variants passed bidirectional OpenSSL/liboqs tests with liboqs built using `OQS_USE_OPENSSL=OFF`.
 - ASan/UBSan: the full 18-variant adapter regression suite passed with leak detection in run [51212508576](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51212508576). The DER-import libFuzzer run passed 20,000 executions from 108 seeds at 435 MiB peak RSS, and a second signature-verification campaign passed 20,000 executions from 105 seeds at 379 MiB peak RSS; see docs/HARPY-PQC-FUZZING.md. KEM decapsulation and future HPM/TUF fuzzing plus side-channel evaluation remain pending.
 - Provider qualification, NIST CAVP validation and FIPS 140 module validation: not established.
-- Key-management integration: not implemented.
-- HPM/TUF package repository integration: not implemented.
+- Production key-management integration: not implemented.
+- HPM production client/update integration: not implemented; the isolated TAP 21 proof only creates and verifies an ephemeral local repository.
 - PQC-enabled release artifact: none.
 ## 11. References
 
