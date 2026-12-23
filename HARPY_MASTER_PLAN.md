@@ -28,7 +28,7 @@
 | WINBRIDGE | Wine prefixes; QEMU/KVM for full Windows guests | Not implemented |
 | HORÚS AI | Local-first orchestrator; optional cloud providers; SOC triage and deterministic math | Initial source framework and source tests exist; model runtime, connectors, policy broker, approval UI, benchmarks, and runtime validation pending |
 | ANTSPY | Endpoint, privacy, telemetry, and evidence-protection components | Not implemented |
-| HARPY PQC | Standardized ML-KEM, ML-DSA, and SLH-DSA integrations | Architecture specification and experimental OpenSSL EVP adapter implemented on `feat/harpy-pqc-evp-adapter`; CI qualification, independent interoperability, key lifecycle, protocol integration, and release integration pending |
+| HARPY PQC | Standardized ML-KEM, ML-DSA, and SLH-DSA integrations | Experimental OpenSSL EVP adapter for all 18 parameter sets; selected ACVP keygen/SigVer, strict functional tests, and bidirectional liboqs interoperability passed in Debian Trixie CI. Production provider qualification, fuzzing, target-device benchmarks, key lifecycle, HPM/TUF protocol integration, and release integration remain pending |
 | Native kernel research | Separate research track | Not implemented; not required for first usable release |
 | Release engineering | ISO pipeline, signatures, SBOM, checksums, test matrix | Configuration validation exists; full ISO build and VM validation pending |
 
@@ -64,7 +64,7 @@ Use NIST FIPS 203 ML-KEM for key encapsulation, FIPS 204 ML-DSA and FIPS 205 SLH
 
 ML-KEM establishes shared secret material; symmetric authenticated encryption remains responsible for bulk data encryption. PQC is not a substitute for AES-based disk encryption, nor does it mean the kernel itself is encrypted with PQC.
 
-Provider selection, key lifecycle, protocol negotiation, hybrid migration, downgrade resistance, test vectors, interoperability, and recovery must be specified and validated before enabling any integration. See docs/HARPY-PQC.md.
+Provider selection, key lifecycle, protocol negotiation, hybrid migration, downgrade resistance, test vectors, interoperability, and recovery must be specified and validated before enabling any integration. See docs/HARPY-PQC.md, docs/HARPY-PQC-ADAPTER.md, and docs/HARPY-PQC-UPDATE-TRUST.md.
 
 ## 7. Release gates
 A component is not tested until there is a repeatable test, recorded environment, and observed result. A release candidate must pass:
