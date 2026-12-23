@@ -36,6 +36,7 @@ assert "setContextProperty" in main_cpp and "systemInfo" in main_cpp
 assert "QProcess::startDetached" in backend
 assert 'appId == QStringLiteral("horus")' in backend
 assert 'QStringLiteral("/usr/bin/harpy-horus-chat")' in backend
+assert "\\n        program = QStringLiteral" not in backend, "C++ launcher source contains a literal escaped newline"
 assert "QProcess" in chat_backend and 'QStringLiteral("ask")' in chat_backend
 assert "responseReady" in chat_backend and "requestFailed" in chat_backend
 assert "horusChat.sendMessage(context)" in chat_qml
