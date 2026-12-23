@@ -40,8 +40,33 @@ The root is self-signed only to bootstrap an isolated test repository. Its role 
 - OpenSSL-produced ML-DSA-65 signatures verify with Go's independent ML-DSA implementation through go-tuf.
 - Go-produced ML-DSA-65 signatures verify with the HARPY OpenSSL EVP adapter.
 
+
+## TUF client fetch prototype
+
+The proof now includes `FetchVerifiedTarget()` and the `cmd/harpy-hpm` executable. The client:
+- requires an operator-provided, out-of-band trusted `root.json`; it never downloads an initial root and treats it as trusted automatically;
+- requires HTTPS for non-local repositories; HTTP is allowed only when explicitly enabled and only for an IP-literal loopback address;
+- limits target paths and root metadata size, rejects path traversal and URL credentials, and rejects transport-scheme changes across redirects;
+- stores metadata and downloaded targets in separate cache directories with owner-only permissions;
+- uses the official go-tuf updater to refresh root, timestamp, snapshot and targets metadata, check signatures/versions/expiry and download targets;
+- returns the verified target path and bytes only after the signed target length and hashes match.
+
+Example:
+
+```sh
+go run ./cmd/harpy-hpm \
+  --trusted-root /etc/harpy/trust/root.json \
+  --metadata-url https://updates.example.invalid/metadata \
+  --targets-url https://updates.example.invalid/targets \
+  --target releases/harpy-os-amd64.deb
+```
+
+The command only downloads and authenticates the target. It intentionally does not install, execute or grant privileges to downloaded content. The loopback HTTP option is only for local development and should never be used for production repositories.
+
+The test suite also exercises the updater against a local HTTP repository: it refreshes all top-level metadata, downloads the correctly signed target and rejects a response whose bytes have been altered after metadata signing.
+
 ## Explicit non-goals
 
-This is not a production HPM client or update installer. It does not download packages, verify a remote repository, enforce rollback/freeze protection in a client update loop, provision persistent roots, store private keys, manage signing services, implement offline signing ceremonies, or modify the release repository. It does not make the experimental adapter production-ready and it is not a complete TUF conformance suite or FIPS 140 validation.
+This is not a production HPM release client or update installer. The current preview can fetch and authenticate one target using a pre-trusted root and the go-tuf updater, but it has not completed independent TUF conformance testing, root-rotation/rollback/freeze test campaigns, production root provisioning, package lifecycle policy, transaction-safe installation or OS recovery. It does not persist signing private keys, manage signing services, implement offline signing ceremonies, or modify the release repository. It does not make the experimental adapter production-ready and it is not a complete TUF conformance suite or FIPS 140 validation.
 
 Do not use the generated ephemeral repository to distribute real packages. Keep this proof isolated until HPM client behavior, TUF conformance, root custody, recovery and the release threat model have been independently reviewed.
