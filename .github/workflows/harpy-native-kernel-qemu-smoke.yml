@@ -44,6 +44,14 @@ jobs:
           test -s kernel-artifact/build-output/lib/modules/6.18.69-harpy-exp1/modules.dep
           test -s kernel-artifact/build-output/module-signing-cert.x509
           test -s kernel-artifact/build-output/modules.sha256
+          test -s kernel-artifact/build-output/modules-manifest.txt
+          test -s kernel-artifact/build-output/modules-summary.txt
+          module_root="kernel-artifact/build-output/lib/modules/6.18.69-harpy-exp1"
+          manifest_count="$(wc -l < kernel-artifact/build-output/modules-manifest.txt)"
+          checksum_count="$(wc -l < kernel-artifact/build-output/modules.sha256)"
+          test "$manifest_count" -gt 0
+          test "$manifest_count" -eq "$checksum_count"
+          (cd "$module_root" && sha256sum --check ../../../modules.sha256)
 
       - name: Install QEMU and a static initramfs userspace
         shell: bash
