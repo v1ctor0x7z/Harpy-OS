@@ -80,14 +80,16 @@
 - [x] AddressSanitizer and UndefinedBehaviorSanitizer passed the 18-variant adapter functional suite with leak detection enabled: [PQC run 51210975883](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51210975883), commit `15a50b79667f881b1380cd00269d76b176830619`.
 - [x] Five-iteration benchmark completed for all 18 variants; latest CSV uploaded as [GitHub Actions artifact](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51212508576/artifacts/17613520108).
 - [x] Dedicated Debian Trixie PQC workflow passed: [run 51209834441](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441), commit `4717f627bfe7ca0cfc68bf743d205b2a1c004b48`.
-- [x] HPM update-trust architecture documented in docs/HARPY-PQC-UPDATE-TRUST.md using accepted TUF TAP 21 ML-DSA profile; implementation remains pending.
+- [x] HPM update-trust architecture documented in docs/HARPY-PQC-UPDATE-TRUST.md using accepted TUF TAP 21 ML-DSA-65/1 profile.
+- [x] Isolated HPM proof-of-concept added on `feat/harpy-hpm-tap21-poc`: OpenSSL EVP ML-DSA-65 signer bridged to go-tuf v2.6.0, four separate ephemeral role keys, TUF root/targets/snapshot/timestamp metadata, target hashes, round-trip, tamper, wrong-key, scheme/version and threshold tests.
+- [ ] Dedicated Go 1.27.5/OpenSSL TAP 21 CI run must pass before this proof is marked tested.
 - [ ] Select and qualify a production provider and supported algorithm profile for the target Debian release.
 - [x] Initial DER import fuzzing passed 20,000 libFuzzer executions from 108 seeds covering all 18 algorithm identifiers (435 MiB peak RSS, no crash or sanitizer finding): [PQC run 51212508576](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51212508576).
 - [x] Signature-verification libFuzzer campaign passed 20,000 executions from 105 seeds across all 15 signature algorithms (66 inline coverage counters / 81 features, 379 MiB peak RSS, no crash/sanitizer finding): [PQC run 51214176928](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51214176928).
 - [ ] Complete signature fuzz review and extend coverage to ML-KEM decapsulation/ciphertexts and future HPM/TUF metadata parsing.
 - [ ] Complete side-channel evaluation, external cryptographic review and target-device benchmarks.
 - [ ] Implement protected key storage, role separation, rotation, revocation, backup and recovery procedures.
-- [ ] Implement TUF TAP 21 ML-DSA signing/verification in HPM and test repository root rotation, thresholds, rollback, expiry and downgrade resistance.
+- [ ] Implement the production HPM TUF client, trusted bootstrap, root rotation, threshold policy, rollback/freeze/expiry handling, downgrade resistance and compatibility tests; the current branch is a local ephemeral signing proof only.
 - [ ] Complete protocol threat modeling and operator approval controls before integration into any production workflow.
 - [ ] No PQC implementation is merged into `main` or included in a HARPY OS release artifact; this adapter remains isolated on its feature branch.
 
@@ -104,7 +106,7 @@
 - [ ] Physical hardware compatibility is recorded.
 
 ## Not yet implemented
-- [ ] HARPY Package Manager (HPM) and signed repository.
+- [ ] HARPY Package Manager (HPM) production client and signed repository (an isolated TAP 21 signing/metadata proof exists on `feat/harpy-hpm-tap21-poc`; no release integration).
 - [ ] ANTSPY endpoint components.
 - [ ] WINBRIDGE integration.
 - [ ] HARPY PQC production integration, key management and protocol binding (experimental EVP adapter exists only on an unmerged feature branch).
