@@ -11,7 +11,6 @@ import hashlib
 import json
 import os
 import secrets
-import threading
 import time
 import urllib.error
 import urllib.parse
@@ -160,9 +159,9 @@ class _CallbackHandler(BaseHTTPRequestHandler):
         state = query.get("state", [""])[0]
         if not secrets.compare_digest(state, self.expected_state or ""):
             self.send_error(400, "Invalid state")
-            self.result = {"error": "state_mismatch"}
+            type(self).result = {"error": "state_mismatch"}
         else:
-            self.result = {key: values[0] for key, values in query.items() if values}
+            type(self).result = {key: values[0] for key, values in query.items() if values}
             message = "Autorização recebida. Você pode fechar esta janela e voltar ao HARPY."
             body = message.encode("utf-8")
             self.send_response(200)
@@ -170,7 +169,6 @@ class _CallbackHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
-        threading.Thread(target=self.server.shutdown, daemon=True).start()
 
     def log_message(self, *_args):
         return
