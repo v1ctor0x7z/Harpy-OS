@@ -1,6 +1,6 @@
 # HARPY PQC — Initial Integration Contract
 
-**Status:** engineering self-test only; no production key service, package verifier, boot-chain verifier, or system-wide PQC claim.
+**Status:** ML-DSA/ML-KEM/SLH-DSA primitive self-tests passed in Debian Trixie CI; an experimental single-artifact ML-DSA manifest verifier is implemented and its local positive/tamper/unknown-key cases passed. No production key service, package integration, boot-chain verifier, or system-wide PQC claim.
 
 ## Standards and roles
 
@@ -25,15 +25,18 @@ The script:
 2. Generates a temporary ML-DSA-65 key pair, signs a fixture release manifest using the context `HARPY-RELEASE-MANIFEST-v1`, verifies it, and requires a modified manifest to fail verification.
 3. Generates a temporary ML-KEM-768 key pair, encapsulates to the public key, decapsulates with the private key, and compares the shared secrets.
 4. Attempts an SLH-DSA-SHA2-128s sign/verify round trip and reports `NOT_AVAILABLE` if the installed provider does not expose it.
-5. Deletes all temporary private keys and test material on exit.
+5. Exercises `scripts/harpy-pqc-verify-manifest.sh` with a fixed-order seven-line v1 manifest, checks the signed artifact digest, and requires modified artifacts and an unrelated ML-DSA key to be rejected.
+6. Deletes all temporary private keys and test material on exit.
 
 All private keys are ephemeral test fixtures. They are never stored in the repository or CI artifacts.
 
 ## Non-goals and security boundary
 
-This self-test proves only that the selected OpenSSL build can perform these primitive operations for the test vectors/fixtures. It does not prove:
+The experimental verifier accepts a caller-supplied ML-DSA-65 public key, checks the fixed-order manifest fields, verifies the exact signed bytes using the `HARPY-RELEASE-MANIFEST-v1` context, and checks the named artifact SHA-256. The caller remains responsible for obtaining that public key from an independently trusted source.
+
+This self-test and verifier prove only primitive operations and a narrow local verification path. They do not prove:
 - that HARPY package installation, GRUB, shim, UEFI firmware, initramfs, or kernel module loader enforces ML-DSA;
-- that a production release manifest format, canonicalization rules, trust-anchor distribution, revocation, expiry, or rollback policy exists;
+- that the experimental v1 manifest format is a production standard, or that trust-anchor distribution, revocation, expiry, or rollback protection exists;
 - that ML-KEM output is a directly usable encryption key;
 - that any disk, kernel image, or running memory is encrypted with PQC;
 - FIPS 140 validation, independent cryptographic review, side-channel resistance, or production key custody.
@@ -42,9 +45,9 @@ ML-KEM output must be passed through an approved KDF and used in a defined authe
 
 ## Next gates
 
-1. Freeze a canonical, versioned release-manifest schema and deterministic serialization.
-2. Build a standalone verifier that accepts only an explicitly configured trust anchor and fails closed on unknown algorithm IDs, malformed manifests, bad signatures, and rollback.
-3. Define public-key fingerprinting, trust-anchor rotation, revocation, recovery, and offline update procedures.
+1. Review and freeze the experimental v1 manifest schema, canonical serialization, and versioning rules.
+2. Add a protected trust-anchor configuration and anti-rollback state; the current verifier intentionally does not manage either.
+3. Define public-key fingerprint pinning, trust-anchor rotation, revocation, recovery, and offline update procedures.
 4. Integrate dual classical/PQC release signatures without weakening current Secure Boot.
 5. Validate exact ML-DSA kernel module support separately from the userspace OpenSSL self-test.
 6. Evaluate SLH-DSA size/performance and operational tradeoffs before selecting any production role.
