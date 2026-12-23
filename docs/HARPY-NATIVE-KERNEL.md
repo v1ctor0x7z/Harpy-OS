@@ -1,7 +1,7 @@
 # HARPY NATIVE KERNEL — Engineering and PQC Security Specification
 
 **Classification:** critical platform security foundation  
-**Status:** architecture baseline + read-only diagnostic prototype; no native kernel image or PQC boot chain is production-ready  
+**Status:** authenticated Linux 6.18.69 engineering baseline; experimental `bzImage` and matching module-tree build passed CI, and a minimal earlier QEMU boot passed; no production kernel, PQC module signing, or PQC boot chain is validated  
 **Initial target:** amd64 / Debian Trixie userspace  
 **Kernel direction:** maintained upstream Linux LTS base, HARPY configuration and minimal patch series
 
@@ -112,11 +112,11 @@ Key lifecycle must include generation, ownership, hardware-backed custody where 
 - [ ] Review architecture and signing design independently.
 
 ### Phase 1 — Reproducible native kernel build
-- [ ] Select and pin upstream LTS baseline after Debian compatibility review.
-- [ ] Capture Debian kernel config as a comparison baseline.
-- [ ] Create a minimal HARPY config fragment and config-diff report.
-- [ ] Build unsigned test packages in CI; no ISO integration.
-- [ ] Generate provenance, SBOM, and reproducible-build comparison.
+- [x] Select and authenticate the upstream Linux 6.18.69 source archive and stable commit for engineering builds; retain Debian Trixie kernel as fallback.
+- [x] Capture Debian Trixie kernel config as a comparison baseline and migrate it with `olddefconfig`.
+- [x] Generate an auditable Debian-to-HARPY Kconfig diff.
+- [x] Compile an experimental `bzImage` and matching module tree in CI; no ISO integration.
+- [ ] Pin an immutable build environment, generate SBOM/provenance, and establish independent reproducible-build comparison.
 
 ### Phase 2 — Hardening and driver compatibility
 - [ ] Apply reviewed hardening config and minimal patches.
@@ -126,7 +126,8 @@ Key lifecycle must include generation, ownership, hardware-backed custody where 
 
 ### Phase 3 — PQC artifact and module signatures
 - [ ] Validate ML-DSA support in the exact target kernel source and certificate parser.
-- [ ] Test module sign/verify, rejection of tampered and unsigned modules, and key rotation/revocation.
+- [x] Implement an experimental classical RSA module-signature enforcement profile and QEMU signed/unsigned module probe in CI; end-to-end run pending.
+- [ ] Test ML-DSA sign/verify, rejection of tampered and unsigned modules, and key rotation/revocation.
 - [ ] Define PQC-signed package/release manifest format and independent verifier.
 - [ ] Evaluate SLH-DSA for separate trust metadata.
 - [ ] Conduct interoperability and cryptographic review.
@@ -167,6 +168,6 @@ The native kernel remains experimental until all applicable gates pass. No produ
 
 ## 9. Baseline evaluation and configuration tooling
 
-The comparison keeps Debian Trixie's amd64 `linux-image-amd64 6.12.122-1` as the compatibility fallback and identifies upstream Linux 6.18.69 (stable commit `359caa91964a05083003897172d71d822cf93e98`) as the native evaluation candidate. This is not a production source lock: archive SHA-256, detached OpenPGP verification, signer trust, source-tree identity, toolchain, config, and patch series remain pending. See [the baseline decision record](../kernel/baseline/BASELINE-DECISION.md) and [source verification record](../kernel/baseline/SOURCE-VERIFICATION.md).
+The comparison keeps Debian Trixie's amd64 `linux-image-amd64 6.12.122-1` as the compatibility fallback and uses authenticated upstream Linux 6.18.69 (stable commit `359caa91964a05083003897172d71d822cf93e98`) as the native engineering baseline. The archive SHA-256 and detached OpenPGP signature were verified in CI against the pinned kernel.org signer fingerprint. This is not production source approval: immutable toolchain/container, complete dependency lock, reviewed config, patch series, SBOM, and reproducibility evidence remain pending. See [the baseline decision record](../kernel/baseline/BASELINE-DECISION.md) and [source verification record](../kernel/baseline/SOURCE-VERIFICATION.md).
 
 `scripts/harpy-kernel-config-diff.sh` compares captured Debian and HARPY Kconfig files without sourcing either file. It reports added, removed, and changed symbols. It is an inspection aid only: a configuration difference is not automatically a hardening improvement and must be reviewed against the selected architecture and runtime requirements.
