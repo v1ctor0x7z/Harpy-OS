@@ -2,9 +2,11 @@
 """Local, opt-in, four-tier memory store for HORUS AI."""
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import re
+import stat
 import time
 import uuid
 from pathlib import Path
@@ -14,6 +16,8 @@ LEVELS = ("working", "episodic", "semantic", "procedural")
 MAX_RECORD_CHARS = 8_000
 MAX_FILE_BYTES = 2_000_000
 MAX_RESULTS = 100
+MAX_QUERY_CHARS = 2_000
+MAX_QUERY_TERMS = 32
 
 _SECRET_PATTERNS = (
     (re.compile(r"(?i)(authorization\s*:\s*bearer\s+)[A-Za-z0-9._~+/-]+=*"), r"\1[REDACTED]"),
@@ -37,26 +41,50 @@ class MemoryStore:
             Path.home() / ".local" / "share" / "harpy" / "horus" / "memory"
         )
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        directory_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        directory_flags |= getattr(os, "O_CLOEXEC", 0)
+        directory_fd = os.open(self.root, directory_flags)
         try:
-            self.root.chmod(0o700)
-        except OSError:
-            pass
+            info = os.fstat(directory_fd)
+            if not stat.S_ISDIR(info.st_mode):
+                raise PermissionError("Diretório de memória não é um diretório regular.")
+            if hasattr(os, "getuid") and info.st_uid != os.getuid():
+                raise PermissionError("Diretório de memória pertence a outro usuário.")
+            os.fchmod(directory_fd, 0o700)
+        finally:
+            os.close(directory_fd)
         self.enabled_file = self.root / ".enabled"
         self.audit_file = self.root / "audit.jsonl"
 
     @property
     def enabled(self) -> bool:
-        return self.enabled_file.is_file() and self.enabled_file.read_text(
-            encoding="utf-8"
-        ).strip() == "enabled"
+        try:
+            marker = self._read_text_file(self.enabled_file, 64)
+        except FileNotFoundError:
+            return False
+        return marker.strip() == "enabled"
 
     def set_enabled(self, enabled: bool) -> None:
         if enabled:
-            fd = os.open(self.enabled_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            flags = os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+            flags |= getattr(os, "O_CLOEXEC", 0)
+            fd = os.open(self.enabled_file, flags, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                info = os.fstat(handle.fileno())
+                if not stat.S_ISREG(info.st_mode):
+                    raise PermissionError("Marcador de memória não é um arquivo regular.")
+                if hasattr(os, "getuid") and info.st_uid != os.getuid():
+                    raise PermissionError("Marcador de memória pertence a outro usuário.")
+                if info.st_nlink != 1:
+                    raise PermissionError("Marcador de memória possui links adicionais.")
+                os.fchmod(handle.fileno(), 0o600)
+                os.ftruncate(handle.fileno(), 0)
                 handle.write("enabled\n")
+                handle.flush()
+                os.fsync(handle.fileno())
             self._audit("memory_enabled")
         else:
+            # unlink removes a symlink itself; it never follows its target.
             self.enabled_file.unlink(missing_ok=True)
             self._audit("memory_disabled")
 
@@ -72,23 +100,64 @@ class MemoryStore:
     @staticmethod
     def _append(path: Path, record: dict[str, Any], max_bytes: int) -> None:
         encoded = (json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
-        current = path.stat().st_size if path.exists() else 0
-        if current + len(encoded) > max_bytes:
-            raise RuntimeError(f"Limite de armazenamento atingido: {path.name}")
-        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+        flags |= getattr(os, "O_CLOEXEC", 0)
+        fd = os.open(path, flags, 0o600)
         with os.fdopen(fd, "ab") as handle:
-            handle.write(encoded)
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            try:
+                info = os.fstat(handle.fileno())
+                if not stat.S_ISREG(info.st_mode):
+                    raise PermissionError(f"Memória não é um arquivo regular: {path.name}")
+                if hasattr(os, "getuid") and info.st_uid != os.getuid():
+                    raise PermissionError(f"Arquivo de memória pertence a outro usuário: {path.name}")
+                if info.st_nlink != 1:
+                    raise PermissionError(f"Arquivo de memória possui links adicionais: {path.name}")
+                os.fchmod(handle.fileno(), 0o600)
+                if info.st_size + len(encoded) > max_bytes:
+                    raise RuntimeError(f"Limite de armazenamento atingido: {path.name}")
+                handle.write(encoded)
+                handle.flush()
+                os.fsync(handle.fileno())
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+    @staticmethod
+    def _read_text_file(path: Path, max_bytes: int) -> str:
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+        fd = os.open(path, flags)
+        with os.fdopen(fd, "rb") as handle:
+            info = os.fstat(handle.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                raise PermissionError(f"Memória não é um arquivo regular: {path.name}")
+            if hasattr(os, "getuid") and info.st_uid != os.getuid():
+                raise PermissionError(f"Arquivo de memória pertence a outro usuário: {path.name}")
+            if info.st_nlink != 1:
+                raise PermissionError(f"Arquivo de memória possui links adicionais: {path.name}")
+            os.fchmod(handle.fileno(), 0o600)
+            if info.st_size > max_bytes:
+                raise RuntimeError(f"Arquivo excede o limite de armazenamento: {path.name}")
+            raw = handle.read(max_bytes + 1)
+            if len(raw) > max_bytes:
+                raise RuntimeError(f"Arquivo excede o limite de armazenamento: {path.name}")
+        return raw.decode("utf-8")
 
     def add(self, level: str, content: str, *, tags: list[str] | None = None) -> str:
         if not self.enabled:
             raise PermissionError("Memória desativada. Habilite explicitamente com 'horus memory enable'.")
         path = self._path(level)
-        clean = redact(str(content)).strip()
+        if not isinstance(content, str):
+            raise TypeError("O conteúdo da memória deve ser texto.")
+        clean = redact(content).strip()
         if not clean:
             raise ValueError("A memória não pode estar vazia.")
         if len(clean) > MAX_RECORD_CHARS:
             raise ValueError(f"Registro excede {MAX_RECORD_CHARS} caracteres.")
-        safe_tags = [redact(str(tag))[:64] for tag in (tags or [])[:12]]
+        if tags is not None and not isinstance(tags, list):
+            raise TypeError("As tags da memória devem ser uma lista de textos.")
+        if tags and any(not isinstance(tag, str) for tag in tags):
+            raise TypeError("Cada tag da memória deve ser um texto.")
+        safe_tags = [redact(tag)[:64] for tag in (tags or [])[:12]]
         record = {
             "id": uuid.uuid4().hex,
             "time": int(time.time()),
@@ -103,36 +172,66 @@ class MemoryStore:
     def search(self, query: str, *, level: str | None = None, limit: int = 20) -> list[dict[str, Any]]:
         if not self.enabled:
             return []
+        if not isinstance(query, str) or len(query) > MAX_QUERY_CHARS:
+            raise ValueError(f"A consulta deve ter até {MAX_QUERY_CHARS} caracteres.")
         paths = [self._path(level)] if level is not None else [self._path(item) for item in LEVELS]
         terms = [term.casefold() for term in query.split() if term]
+        if len(terms) > MAX_QUERY_TERMS:
+            raise ValueError(f"A consulta pode ter até {MAX_QUERY_TERMS} termos.")
+        try:
+            result_limit = max(1, min(int(limit), MAX_RESULTS))
+        except (TypeError, ValueError):
+            raise ValueError("Limite de resultados inválido.") from None
         found: list[dict[str, Any]] = []
         for path in paths:
-            if not path.exists():
+            try:
+                raw = self._read_text_file(path, MAX_FILE_BYTES)
+            except FileNotFoundError:
                 continue
-            with path.open("r", encoding="utf-8") as handle:
-                for line in handle:
-                    try:
-                        record = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    haystack = (record.get("content", "") + " " + " ".join(record.get("tags", []))).casefold()
-                    if not terms or all(term in haystack for term in terms):
-                        found.append(record)
-        found.sort(key=lambda item: item.get("time", 0), reverse=True)
-        return found[:max(1, min(int(limit), MAX_RESULTS))]
+            for line in raw.splitlines():
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(record, dict) or not isinstance(record.get("content"), str):
+                    continue
+                tags = record.get("tags", [])
+                if not isinstance(tags, list):
+                    tags = []
+                safe_tags = [tag for tag in tags if isinstance(tag, str)]
+                haystack = (record["content"] + " " + " ".join(safe_tags)).casefold()
+                if not terms or all(term in haystack for term in terms):
+                    found.append(record)
+        found.sort(key=lambda item: item.get("time", 0) if isinstance(item.get("time", 0), int) else 0,
+                   reverse=True)
+        return found[:result_limit]
 
-    def clear(self, level: str) -> None:
+    def clear(self, level: str, *, confirm: bool = False) -> None:
         path = self._path(level)
+        if not confirm:
+            raise PermissionError("Limpeza de memória exige confirmação explícita (--confirm).")
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            info = None
+        if info is not None:
+            if not stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode):
+                raise PermissionError("A camada de memória não é um arquivo regular; limpeza bloqueada.")
+            if hasattr(os, "getuid") and info.st_uid != os.getuid():
+                raise PermissionError("A camada de memória pertence a outro usuário.")
+            if info.st_nlink != 1:
+                raise PermissionError("A camada de memória possui links adicionais.")
+        self._audit("memory_clear_requested", level)
         path.unlink(missing_ok=True)
         self._audit("memory_cleared", level)
 
     def status(self) -> dict[str, Any]:
         counts = {}
         for level in LEVELS:
-            path = self._path(level)
-            if path.exists():
-                with path.open("r", encoding="utf-8") as handle:
-                    counts[level] = sum(1 for _ in handle)
-            else:
+            try:
+                raw = self._read_text_file(self._path(level), MAX_FILE_BYTES)
+            except FileNotFoundError:
                 counts[level] = 0
+            else:
+                counts[level] = sum(1 for line in raw.splitlines() if line.strip())
         return {"enabled": self.enabled, "root": str(self.root), "records": counts}
