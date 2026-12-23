@@ -50,3 +50,19 @@ The exact Debian reference config must come from the `/boot/config-*` file insid
 ## Freeze boundary
 
 The engineering source lock and initial compiler/linker selection are complete. This is not a production source approval. Do not compile release packages, change the boot default, integrate into an ISO, or remove the Debian fallback until the remaining configuration, driver, build-environment, reproducibility, VM, recovery, PQC, and security gates have evidence-backed approval.
+
+## Phase 3 compile evidence — experimental, not release-approved
+
+The first Debian-config migration builds have completed in GitHub Actions:
+
+| Run | Build target | Result |
+|---|---|---|
+| [51227868752](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51227868752) | Linux 6.18.69 `bzImage` and modules | PASS |
+| [51232235702](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51232235702) | Linux 6.18.69 `bzImage` and modules | PASS |
+| [51232527806](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51232527806) | Linux 6.18.69 `bzImage` only | PASS |
+
+The full-build log for run 51232235702 records 4,201 linked `.ko` module outputs. The original artifact upload did not include the installed module tree; it contained the kernel image, `System.map`, configuration and build evidence only. The successful compile therefore did not, by itself, produce a deployable kernel-plus-modules set.
+
+The current Phase 3 workflow closes that packaging gap. It derives the exact `6.18.69-harpy-exp1` release string, builds `bzImage` and modules, runs `modules_install` into the artifact tree, generates module dependency metadata with `depmod`, checks `modules.dep` and `modules.alias`, and verifies that a sample module's `vermagic` matches the kernel release. It also records a sorted module manifest, a module summary and SHA-256 checksums.
+
+This is still a compile-and-package experiment. It is not a Debian kernel package, does not change the bootloader, and has not passed VM boot, hardware, Secure Boot, PQC boot-chain, rollback or recovery validation. The Debian fallback kernel remains required.

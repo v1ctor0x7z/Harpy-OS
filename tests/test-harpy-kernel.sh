@@ -37,5 +37,15 @@ if grep -q 'PQC boot-chain verification: enabled' <<<"$out"; then
   exit 1
 fi
 
+# Protect the Phase 3 output contract: kernel image and its exact module tree.
+WORKFLOW="$ROOT/.github/workflows/harpy-native-kernel-phase3.yml"
+grep -Fq 'LOCALVERSION=-harpy-exp1 -j"${build_jobs}" bzImage modules' "$WORKFLOW"
+grep -Fq 'LOCALVERSION=-harpy-exp1 INSTALL_MOD_PATH="$PWD/build-output" modules_install' "$WORKFLOW"
+grep -Fq 'depmod -b "$PWD/build-output" "$kernel_release"' "$WORKFLOW"
+grep -Fq 'test -s "$module_root/modules.dep"' "$WORKFLOW"
+grep -Fq 'modinfo -F vermagic "$sample_module"' "$WORKFLOW"
+grep -Fq 'modules-manifest.txt' "$WORKFLOW"
+grep -Fq 'modules-summary.txt' "$WORKFLOW"
+
 sh -n "$DOCTOR"
 echo '[PASS] HARPY kernel doctor fixture tests'
