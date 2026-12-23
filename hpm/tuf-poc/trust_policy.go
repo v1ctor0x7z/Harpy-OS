@@ -128,7 +128,7 @@ func (f *pqcPolicyFetcher) DownloadFileContext(ctx context.Context, urlPath stri
 	if err != nil {
 		return nil, err
 	}
-	if err := validateDownloadedRootMetadata(urlPath, data); err != nil {
+	if err := validateDownloadedRootMetadata(urlPath, f.metadataBaseURL, data); err != nil {
 		return nil, err
 	}
 	return data, nil
