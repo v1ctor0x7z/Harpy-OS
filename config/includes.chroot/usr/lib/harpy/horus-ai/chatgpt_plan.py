@@ -7,6 +7,7 @@ in the OS keyring; no API key or OAuth token is written to HARPY configuration.
 from __future__ import annotations
 
 import base64
+import fcntl
 import hashlib
 import json
 import os
@@ -306,10 +307,20 @@ def _refresh(profile):
 
 
 def get_access_token():
-    profile = _refresh(_load_profile())
-    if REQUIRED_SCOPE not in profile.get("scopes", []):
-        raise RuntimeError("A conta não autorizou o uso do plano ChatGPT.")
-    return profile["access_token"]
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    lock_path = CONFIG_DIR / "chatgpt-refresh.lock"
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        # Reload after acquiring the lock: another HORÚS process may have
+        # already rotated and persisted the refresh token.
+        profile = _refresh(_load_profile())
+        if REQUIRED_SCOPE not in profile.get("scopes", []):
+            raise RuntimeError("A conta não autorizou o uso do plano ChatGPT.")
+        return profile["access_token"]
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
 
 
 def list_models():
