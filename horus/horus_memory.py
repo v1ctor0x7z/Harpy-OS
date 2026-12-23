@@ -148,16 +148,18 @@ class MemoryStore:
         path = self._path(level)
         if not isinstance(content, str):
             raise TypeError("O conteúdo da memória deve ser texto.")
+        if len(content) > MAX_RECORD_CHARS:
+            raise ValueError(f"Registro excede {MAX_RECORD_CHARS} caracteres.")
         clean = redact(content).strip()
         if not clean:
             raise ValueError("A memória não pode estar vazia.")
-        if len(clean) > MAX_RECORD_CHARS:
-            raise ValueError(f"Registro excede {MAX_RECORD_CHARS} caracteres.")
         if tags is not None and not isinstance(tags, list):
             raise TypeError("As tags da memória devem ser uma lista de textos.")
-        if tags and any(not isinstance(tag, str) for tag in tags):
-            raise TypeError("Cada tag da memória deve ser um texto.")
-        safe_tags = [redact(tag)[:64] for tag in (tags or [])[:12]]
+        if tags is not None and len(tags) > 12:
+            raise ValueError("Cada registro pode conter até 12 tags.")
+        if tags and any(not isinstance(tag, str) or len(tag) > 256 for tag in tags):
+            raise TypeError("Cada tag deve ser texto com até 256 caracteres.")
+        safe_tags = [redact(tag)[:64] for tag in (tags or [])]
         record = {
             "id": uuid.uuid4().hex,
             "time": int(time.time()),
