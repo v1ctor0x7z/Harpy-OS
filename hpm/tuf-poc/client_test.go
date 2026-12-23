@@ -119,6 +119,9 @@ func TestFetchVerifiedTargetRejectsRemotePlainHTTPAndTraversal(t *testing.T) {
 	if _, err := validateRepositoryURL("https://user:password@example.com/metadata", false); err == nil {
 		t.Fatal("repository URL with embedded credentials was accepted")
 	}
+	if _, err := validateRepositoryURL("https://example.com/metadata/", false); err != nil {
+		t.Fatalf("clean trailing slash in metadata URL was rejected: %v", err)
+	}
 	if _, err := validateRepositoryURL("https://example.com/metadata/../evil", false); err == nil {
 		t.Fatal("repository URL with path traversal was accepted")
 	}
@@ -139,6 +142,45 @@ func TestFetchVerifiedTargetRejectsRemotePlainHTTPAndTraversal(t *testing.T) {
 	}
 	if err := validateTargetPath("releases/harpy-os-amd64.deb"); err != nil {
 		t.Fatalf("valid relative TUF target path rejected: %v", err)
+	}
+}
+
+
+func TestCacheDirectoriesMustBePrivateAndNonNested(t *testing.T) {
+	base := t.TempDir()
+	permissive := filepath.Join(base, "permissive")
+	if err := os.Mkdir(permissive, 0o755); err != nil {
+		t.Fatalf("Mkdir(permissive) error = %v", err)
+	}
+	if _, err := ensurePrivateDirectory(permissive); err == nil {
+		t.Fatal("ensurePrivateDirectory() accepted a group/other-accessible directory")
+	}
+	info, err := os.Stat(permissive)
+	if err != nil {
+		t.Fatalf("Stat(permissive) error = %v", err)
+	}
+	if info.Mode().Perm() != 0o755 {
+		t.Fatalf("ensurePrivateDirectory() changed caller directory permissions to %04o", info.Mode().Perm())
+	}
+
+	private := filepath.Join(base, "private")
+	got, err := ensurePrivateDirectory(private)
+	if err != nil {
+		t.Fatalf("ensurePrivateDirectory(private) error = %v", err)
+	}
+	info, err = os.Stat(got)
+	if err != nil {
+		t.Fatalf("Stat(private) error = %v", err)
+	}
+	if info.Mode().Perm() != 0o700 {
+		t.Fatalf("new cache directory mode = %04o, want 0700", info.Mode().Perm())
+	}
+
+	if !isSameOrNestedDirectory(private, filepath.Join(private, "targets")) {
+		t.Fatal("nested target directory was not identified as nested")
+	}
+	if isSameOrNestedDirectory(private, filepath.Join(base, "sibling")) {
+		t.Fatal("sibling directory was incorrectly identified as nested")
 	}
 }
 
