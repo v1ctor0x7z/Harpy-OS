@@ -57,6 +57,9 @@ func run(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if *allowLoopbackHTTP {
+		fmt.Fprintln(stderr, "WARNING: insecure loopback HTTP enabled for local development only.")
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
@@ -88,6 +91,9 @@ func readTrustedRoot(path string) ([]byte, error) {
 	}
 	if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() {
 		return nil, errors.New("trusted root must be a regular file, not a symlink or device")
+	}
+	if info.Mode().Perm()&0o022 != 0 {
+		return nil, errors.New("trusted root must not be writable by group or other users")
 	}
 	if info.Size() <= 0 || info.Size() > maxRootBytes {
 		return nil, fmt.Errorf("trusted root file must be between 1 and %d bytes", maxRootBytes)
