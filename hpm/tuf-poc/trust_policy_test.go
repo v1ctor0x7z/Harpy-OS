@@ -258,3 +258,177 @@ func TestPQCPolicyFetcherDoesNotTreatTargetFilesAsRootMetadata(t *testing.T) {
 		t.Fatalf("returned target bytes = %q", data)
 	}
 }
+
+
+func delegatedTargetsFixture(t *testing.T, useClassicalKey bool) ([]byte, string) {
+	t.Helper()
+	repository, err := BuildRepository([]byte("HARPY delegated metadata policy fixture"))
+	if err != nil {
+		t.Fatalf("BuildRepository() error = %v", err)
+	}
+
+	var keyID string
+	var key *metadata.Key
+	if useClassicalKey {
+		publicKey, _, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatalf("GenerateKey(Ed25519): %v", err)
+		}
+		key, err = metadata.KeyFromPublicKey(publicKey)
+		if err != nil {
+			t.Fatalf("KeyFromPublicKey(Ed25519): %v", err)
+		}
+		keyID, err = key.ID()
+		if err != nil {
+			t.Fatalf("derive Ed25519 key ID: %v", err)
+		}
+	} else {
+		root := cloneRootForTrustPolicyTest(t, repository.RootBytes)
+		keyID = root.Signed.Roles[metadata.TARGETS].KeyIDs[0]
+		key = root.Signed.Keys[keyID]
+	}
+
+	targets := metadata.Targets()
+	targets.Signed.Delegations = &metadata.Delegations{
+		Keys: map[string]*metadata.Key{keyID: key},
+		Roles: []metadata.DelegatedRole{{
+			Name: "packages",
+			KeyIDs: []string{keyID},
+			Threshold: 1,
+			Paths: []string{"packages/*"},
+		}},
+	}
+	data, err := targets.ToBytes(false)
+	if err != nil {
+		t.Fatalf("serialize delegated targets fixture: %v", err)
+	}
+	return data, keyID
+}
+
+func TestValidatePQCDelegationsAcceptsDistinctMLDSA65Delegation(t *testing.T) {
+	data, _ := delegatedTargetsFixture(t, false)
+	targets, err := metadata.Targets().FromBytes(data)
+	if err != nil {
+		t.Fatalf("parse delegated targets fixture: %v", err)
+	}
+	if err := validatePQCDelegations(targets); err != nil {
+		t.Fatalf("validatePQCDelegations() rejected ML-DSA-65 delegation: %v", err)
+	}
+}
+
+func TestValidatePQCDelegationsRejectsClassicalDelegationKey(t *testing.T) {
+	data, _ := delegatedTargetsFixture(t, true)
+	targets, err := metadata.Targets().FromBytes(data)
+	if err != nil {
+		t.Fatalf("parse classical delegated targets fixture: %v", err)
+	}
+	if err := validatePQCDelegations(targets); err == nil {
+		t.Fatal("accepted a delegated role using a classical Ed25519 key")
+	}
+}
+
+func TestValidatePQCDelegationsRejectsInvalidThresholdAndKeyReuse(t *testing.T) {
+	t.Run("threshold-too-large", func(t *testing.T) {
+		data, _ := delegatedTargetsFixture(t, false)
+		targets, err := metadata.Targets().FromBytes(data)
+		if err != nil {
+			t.Fatalf("parse delegated targets fixture: %v", err)
+		}
+		targets.Signed.Delegations.Roles[0].Threshold = 2
+		if err := validatePQCDelegations(targets); err == nil {
+			t.Fatal("accepted delegated role threshold greater than its key count")
+		}
+	})
+
+	t.Run("same-key-used-by-different-roles", func(t *testing.T) {
+		data, _ := delegatedTargetsFixture(t, false)
+		targets, err := metadata.Targets().FromBytes(data)
+		if err != nil {
+			t.Fatalf("parse delegated targets fixture: %v", err)
+		}
+		first := targets.Signed.Delegations.Roles[0]
+		second := first
+		second.Name = "packages-secondary"
+		second.Paths = []string{"packages/secondary/*"}
+		targets.Signed.Delegations.Roles = append(targets.Signed.Delegations.Roles, second)
+		if err := validatePQCDelegations(targets); err == nil {
+			t.Fatal("accepted one delegated signing key shared across distinct roles")
+		}
+	})
+
+	t.Run("missing-key", func(t *testing.T) {
+		data, _ := delegatedTargetsFixture(t, false)
+		targets, err := metadata.Targets().FromBytes(data)
+		if err != nil {
+			t.Fatalf("parse delegated targets fixture: %v", err)
+		}
+		keyID := targets.Signed.Delegations.Roles[0].KeyIDs[0]
+		delete(targets.Signed.Delegations.Keys, keyID)
+		if err := validatePQCDelegations(targets); err == nil {
+			t.Fatal("accepted delegated role referencing an absent public key")
+		}
+	})
+}
+
+func TestPQCPolicyFetcherRejectsClassicalDelegatedMetadataBeforeTUF(t *testing.T) {
+	data, _ := delegatedTargetsFixture(t, true)
+	inner := &staticPolicyFetcher{data: data}
+	policy := &pqcPolicyFetcher{
+		inner: inner,
+		metadataBaseURL: &url.URL{
+			Scheme: "https", Host: "updates.example.invalid", Path: "/metadata",
+		},
+	}
+	_, err := policy.DownloadFileContext(
+		context.Background(),
+		"https://updates.example.invalid/metadata/targets.json",
+		5_000_000,
+	)
+	if err == nil {
+		t.Fatal("policy fetcher returned classical delegated metadata to go-tuf")
+	}
+}
+
+func TestPQCPolicyFetcherAcceptsNestedMLDSADelegatedMetadata(t *testing.T) {
+	data, _ := delegatedTargetsFixture(t, false)
+	inner := &staticPolicyFetcher{data: data}
+	policy := &pqcPolicyFetcher{
+		inner: inner,
+		metadataBaseURL: &url.URL{
+			Scheme: "https", Host: "updates.example.invalid", Path: "/metadata",
+		},
+	}
+	got, err := policy.DownloadFileContext(
+		context.Background(),
+		"https://updates.example.invalid/metadata/vendor/tools/targets.json",
+		5_000_000,
+	)
+	if err != nil {
+		t.Fatalf("policy fetcher rejected nested ML-DSA delegation: %v", err)
+	}
+	if string(got) != string(data) {
+		t.Fatal("policy fetcher changed delegated metadata bytes")
+	}
+}
+
+func TestPQCPolicyFetcherIgnoresTargetNamespaceOutsideMetadataBase(t *testing.T) {
+	data, _ := delegatedTargetsFixture(t, true)
+	inner := &staticPolicyFetcher{data: data}
+	policy := &pqcPolicyFetcher{
+		inner: inner,
+		metadataBaseURL: &url.URL{
+			Scheme: "https", Host: "updates.example.invalid", Path: "/metadata",
+		},
+	}
+	got, err := policy.DownloadFileContext(
+		context.Background(),
+		"https://updates.example.invalid/targets/releases/targets.json",
+		5_000_000,
+	)
+	if err != nil {
+		t.Fatalf("metadata policy incorrectly inspected target download namespace: %v", err)
+	}
+	if string(got) != string(data) {
+		t.Fatal("policy fetcher changed target bytes")
+	}
+}
