@@ -3,6 +3,7 @@
 # This is an interoperability/availability test, not production key management.
 set -Eeuo pipefail
 umask 077
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if ! command -v openssl >/dev/null 2>&1; then
   echo "OpenSSL is required for HARPY PQC self-tests." >&2
@@ -40,6 +41,33 @@ if openssl pkeyutl -verify -in "$tmp/manifest-tampered.txt" -pubin \
 fi
 echo "HARPY_PQC_ML_DSA_65=PASS"
 echo "HARPY_PQC_ML_DSA_TAMPER_REJECTED=PASS"
+
+# Exercise the repository verifier against a canonical manifest, then prove
+# it rejects an artifact whose digest no longer matches the signed metadata.
+printf '%s\\n' 'HARPY kernel artifact fixture' > "$tmp/harpy-kernel.bin"
+artifact_hash="$(sha256sum "$tmp/harpy-kernel.bin" | awk '{print $1}')"
+{
+  printf '%s\\n' 'format=HARPY-MANIFEST-v1'
+  printf '%s\\n' 'product=HARPY-OS'
+  printf '%s\\n' 'architecture=amd64'
+  printf '%s\\n' 'release=6.18.69-harpy-exp1'
+  printf '%s\\n' 'sequence=1'
+  printf '%s\\n' 'artifact=harpy-kernel.bin'
+  printf 'sha256=%s\\n' "$artifact_hash"
+} > "$tmp/release.manifest"
+openssl pkeyutl -sign -in "$tmp/release.manifest" -inkey "$tmp/mldsa-private.pem" \\
+  -out "$tmp/release.manifest.sig" -pkeyopt "context-string:$context"
+bash "$ROOT/scripts/harpy-pqc-verify-manifest.sh" "$tmp/release.manifest" \\
+  "$tmp/release.manifest.sig" "$tmp/mldsa-public.pem" "$tmp/harpy-kernel.bin"
+printf '%s\\n' 'modified artifact bytes' >> "$tmp/harpy-kernel.bin"
+if bash "$ROOT/scripts/harpy-pqc-verify-manifest.sh" "$tmp/release.manifest" \\
+  "$tmp/release.manifest.sig" "$tmp/mldsa-public.pem" "$tmp/harpy-kernel.bin" \\
+  >"$tmp/artifact-tamper.log" 2>&1; then
+  echo "Manifest verifier accepted a modified artifact." >&2
+  exit 1
+fi
+echo "HARPY_PQC_MANIFEST_VERIFIER=PASS"
+echo "HARPY_PQC_ARTIFACT_TAMPER_REJECTED=PASS"
 
 # FIPS 203 ML-KEM-768: encapsulate to the recipient public key and verify
 # that decapsulation recovers the same shared secret. The KEM output is
