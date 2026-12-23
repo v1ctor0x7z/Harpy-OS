@@ -104,6 +104,7 @@ if [[ ! -s "$ROOT/horus/chatgpt_plan.py" ]]; then
     exit 1
 fi
 install -m 0644 "$ROOT/horus/chatgpt_plan.py" "$HORUS_TARGET/chatgpt_plan.py"
+test -s "$HORUS_TARGET/chatgpt_plan.py"
 HORUS_LAUNCHER="$TARGET_CONFIG/includes.chroot/usr/bin/horus"
 if [[ -f "$HORUS_LAUNCHER" ]]; then chmod 0755 "$HORUS_LAUNCHER"; else
     echo "HORÚS launcher is missing from chroot overlay." >&2
