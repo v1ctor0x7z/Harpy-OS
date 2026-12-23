@@ -487,7 +487,7 @@ def memory_command(args) -> int:
         elif action == "search":
             print(json.dumps(store.search(" ".join(args.text or []), level=args.level), ensure_ascii=False, indent=2))
         elif action == "clear":
-            store.clear(args.level)
+            store.clear(args.level, confirm=args.confirm)
             print(f"Camada {args.level} limpa.")
         return 0
     except (ImportError, OSError, RuntimeError, ValueError, PermissionError) as exc:
@@ -592,6 +592,7 @@ def main() -> int:
     memory.add_argument("memory_action", choices=["status", "enable", "disable", "add", "search", "clear"])
     memory.add_argument("--level", choices=["working", "episodic", "semantic", "procedural"])
     memory.add_argument("--text", nargs="+", help="conteúdo para add ou termos para search")
+    memory.add_argument("--confirm", action="store_true", help="confirma uma operação de limpeza de memória")
 
     args = parser.parse_args()
     if args.command in {None, "status"}:
@@ -621,6 +622,8 @@ def main() -> int:
             parser.error("esta ação exige --level")
         if args.memory_action == "add" and not args.text:
             parser.error("memory add exige --text")
+        if args.memory_action == "clear" and not args.confirm:
+            parser.error("memory clear exige --confirm")
         return memory_command(args)
     if args.command == "telemetry":
         try:
