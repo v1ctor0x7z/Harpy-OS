@@ -28,6 +28,7 @@ jobs:
             -v "$RUNNER_TEMP/harpy-pqc-results:/results" \
             --env HARPY_PQC_BENCH_ITERATIONS=5 \
             --env HARPY_PQC_BENCH_OUTPUT=/results/pqc-benchmark.csv \
+            --env HARPY_PQC_FUZZ_ARTIFACT_DIR=/results/pqc-fuzz-artifacts \
             debian:trixie-slim \
             bash -euxo pipefail -c '
               apt-get update
@@ -69,6 +70,21 @@ jobs:
             sudo chown "$(id -u):$(id -g)" "$benchmark_file"
             chmod 0644 "$benchmark_file"
           fi
+          fuzz_artifacts="$RUNNER_TEMP/harpy-pqc-results/pqc-fuzz-artifacts"
+          if [[ -d "$fuzz_artifacts" ]]; then
+            sudo chown -R "$(id -u):$(id -g)" "$fuzz_artifacts"
+            find "$fuzz_artifacts" -type d -exec chmod 0755 {} +
+            find "$fuzz_artifacts" -type f -exec chmod 0644 {} +
+          fi
+
+      - name: Upload PQC fuzz findings (if any)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-pqc-fuzz-findings-${{ github.sha }}
+          path: ${{ runner.temp }}/harpy-pqc-results/pqc-fuzz-artifacts
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Upload PQC benchmark CSV
         if: always()
