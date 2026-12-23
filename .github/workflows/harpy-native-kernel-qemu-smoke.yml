@@ -1,0 +1,117 @@
+name: HARPY Native Kernel — QEMU boot smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/harpy-native-kernel-foundation
+    paths:
+      - ".github/workflows/harpy-native-kernel-qemu-smoke.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: harpy-native-kernel-qemu-smoke-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  qemu-boot:
+    name: Boot the experimental bzImage with a minimal initramfs
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie-slim
+    timeout-minutes: 20
+    steps:
+      - name: Download the verified Phase 3 bzImage artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: harpy-native-kernel-phase3-51232527806
+          path: kernel-artifact
+          run-id: 51232527806
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate the downloaded kernel artifact
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -s kernel-artifact/build-output/bzImage
+          test -s kernel-artifact/build-output/System.map
+          (cd kernel-artifact && sha256sum --check build-output/artifacts.sha256)
+          grep -Fxq '6.18.69' kernel-artifact/build-output/kernel-release.txt
+          file kernel-artifact/build-output/bzImage
+
+      - name: Install QEMU and a static initramfs userspace
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends qemu-system-x86 busybox-static cpio gzip file
+          command -v qemu-system-x86_64
+          command -v busybox
+          busybox --list | grep -Fxq poweroff
+          busybox --list | grep -Fxq mount
+
+      - name: Create a minimal initramfs and boot the kernel in QEMU TCG
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          rootfs="$RUNNER_TEMP/harpy-initramfs"
+          initrd="$RUNNER_TEMP/harpy-initramfs.cpio.gz"
+          log="$RUNNER_TEMP/harpy-qemu-boot.log"
+          mkdir -p "$rootfs/bin" "$rootfs/dev" "$rootfs/proc" "$rootfs/sys"
+          install -m 0755 "$(command -v busybox)" "$rootfs/bin/busybox"
+          for applet in sh mount uname poweroff; do
+            ln -s busybox "$rootfs/bin/$applet"
+          done
+          mknod -m 0600 "$rootfs/dev/console" c 5 1
+          mknod -m 0666 "$rootfs/dev/null" c 1 3
+          cat > "$rootfs/init" <<'INIT'
+          #!/bin/sh
+          PATH=/bin:/sbin
+          export PATH
+          exec </dev/console >/dev/console 2>&1
+          mount -t proc proc /proc
+          mount -t sysfs sysfs /sys
+          release="$(uname -r)"
+          echo "HARPY_KERNEL_QEMU_RELEASE=$release"
+          if [ "$release" != "6.18.69-harpy-exp1" ]; then
+            echo "HARPY_KERNEL_QEMU_FAIL: unexpected kernel release"
+            poweroff -f
+            exit 19
+          fi
+          echo "HARPY_KERNEL_QEMU_BOOT_OK"
+          poweroff -f
+          INIT
+          chmod 0755 "$rootfs/init"
+          (
+            cd "$rootfs"
+            find . -print0 | cpio --null --create --format=newc --quiet
+          ) | gzip -n -9 > "$initrd"
+
+          set +e
+          timeout 120s qemu-system-x86_64 \
+            -machine pc,accel=tcg \
+            -cpu qemu64 \
+            -m 1024 \
+            -smp 2 \
+            -kernel kernel-artifact/build-output/bzImage \
+            -initrd "$initrd" \
+            -append "console=ttyS0,115200n8 rdinit=/init panic=1" \
+            -display none \
+            -serial stdio \
+            -monitor none \
+            -no-reboot \
+            > "$log" 2>&1
+          qemu_status=$?
+          set -e
+          cat "$log"
+          if (( qemu_status != 0 )); then
+            echo "QEMU exited with status $qemu_status." >&2
+            exit "$qemu_status"
+          fi
+          grep -Fq 'HARPY_KERNEL_QEMU_BOOT_OK' "$log"
+          grep -Fq 'HARPY_KERNEL_QEMU_RELEASE=6.18.69-harpy-exp1' "$log"
+          echo "HARPY_KERNEL_QEMU_SMOKE=PASS"
