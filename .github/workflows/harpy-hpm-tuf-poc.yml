@@ -25,12 +25,12 @@ jobs:
   tap21-proof:
     name: Debian Trixie Go/OpenSSL TAP 21 interop
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Build and test OpenSSL-to-Go TUF signing proof
+      - name: Build, test and fuzz the HPM TUF client
         run: |
           mkdir -p "$RUNNER_TEMP/harpy-hpm-tuf-poc"
           docker run --rm \
@@ -58,47 +58,7 @@ jobs:
               go mod tidy
               go vet ./...
               go test -mod=readonly -race -count=1 ./...
-              go test -run '^              go run -mod=readonly ./cmd/harpy-tuf-poc --out /results/repository
-
-              test -s /results/repository/root.json
-              test -s /results/repository/targets.json
-              test -s /results/repository/snapshot.json
-              test -s /results/repository/timestamp.json
-              test -s /results/repository/payload.bin
-              echo "--- BEGIN HARPY HPM TUF POC go.sum ---"
-              cat go.sum
-              echo "--- END HARPY HPM TUF POC go.sum ---"
-              sha256sum go.sum
-              find /results/repository -maxdepth 1 -type f -printf "%f %s bytes\n" | sort
-            '
-
-      - name: Make proof output readable by the runner
-        if: always()
-        run: |
-          if [[ -d "$RUNNER_TEMP/harpy-hpm-tuf-poc" ]]; then
-            sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/harpy-hpm-tuf-poc"
-            find "$RUNNER_TEMP/harpy-hpm-tuf-poc" -type d -exec chmod 0755 {} +
-            find "$RUNNER_TEMP/harpy-hpm-tuf-poc" -type f -exec chmod 0644 {} +
-          fi
-
-      - name: Upload ephemeral TUF proof repository
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: harpy-hpm-tap21-ephemeral-repository-${{ github.sha }}
-          path: ${{ runner.temp }}/harpy-hpm-tuf-poc/repository/
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Upload Go module checksum lock
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: harpy-hpm-tap21-go-sum-${{ github.sha }}
-          path: hpm/tuf-poc/go.sum
-          if-no-files-found: ignore
-          retention-days: 7
- -fuzz=FuzzTUFMetadataParsing -fuzztime=20s -parallel=4 .
+              go test -run "^$" -fuzz=FuzzTUFMetadataParsing -fuzztime=20s -parallel=4 .
               go run -mod=readonly ./cmd/harpy-tuf-poc --out /results/repository
 
               test -s /results/repository/root.json
