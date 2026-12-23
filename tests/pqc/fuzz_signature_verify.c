@@ -96,7 +96,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         return 0;
     context_len = (size_t)data[offset];
     offset += 1;
-    if (context_len > 255 || offset > size || context_len > size - offset)
+    /* The one-byte context length is intrinsically bounded to 0..255. */
+    if (offset > size || context_len > size - offset)
         return 0;
     context = data + offset;
     offset += context_len;
