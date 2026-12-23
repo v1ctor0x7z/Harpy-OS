@@ -20,6 +20,7 @@ class MemoryStoreTests(unittest.TestCase):
         self.store = MemoryStore(Path(self.tmp.name) / "memory")
 
     def tearDown(self):
+        self.store.close()
         self.tmp.cleanup()
 
     def test_memory_is_disabled_by_default(self):
@@ -76,6 +77,39 @@ class MemoryStoreTests(unittest.TestCase):
         path.chmod(0o644)
         self.store.add("working", "sensitive local note")
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+
+    def test_operations_remain_pinned_if_path_is_replaced(self):
+        self.store.set_enabled(True)
+        original_directory = self.store.root
+        moved_directory = Path(self.tmp.name) / "moved-memory"
+        outside_directory = Path(self.tmp.name) / "outside"
+        outside_directory.mkdir()
+        original_directory.rename(moved_directory)
+        try:
+            original_directory.symlink_to(outside_directory, target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            moved_directory.rename(original_directory)
+            self.skipTest(f"directory symlinks are unavailable: {exc}")
+
+        self.store.add("semantic", "kept in the validated directory")
+        self.assertTrue((moved_directory / "semantic.jsonl").is_file())
+        self.assertFalse((outside_directory / "semantic.jsonl").exists())
+        self.assertEqual(self.store.search("validated", level="semantic")[0]["content"],
+                         "kept in the validated directory")
+
+    def test_concurrent_memory_store_initialization_is_safe(self):
+        root = Path(self.tmp.name) / "shared" / "memory"
+        def create_store(_):
+            store = MemoryStore(root)
+            try:
+                return store.status()["enabled"]
+            finally:
+                store.close()
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(create_store, range(16)))
+        self.assertEqual(results, [False] * 16)
+        self.assertEqual(root.stat().st_mode & 0o777, 0o700)
 
     def test_symlinked_parent_directory_is_rejected(self):
         real_parent = Path(self.tmp.name) / "real-parent"
