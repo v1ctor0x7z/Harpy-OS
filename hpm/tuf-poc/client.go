@@ -121,7 +121,7 @@ func FetchVerifiedTarget(ctx context.Context, options ClientOptions, targetPath 
 	if err := cfg.SetDefaultFetcherHTTPClient(httpClient); err != nil {
 		return nil, fmt.Errorf("configure TUF HTTPS fetcher: %w", err)
 	}
-	if err := installPQCPolicyFetcher(cfg); err != nil {
+	if err := installPQCPolicyFetcher(cfg, metadataURL.String()); err != nil {
 		return nil, fmt.Errorf("install HARPY PQC root policy fetcher: %w", err)
 	}
 
