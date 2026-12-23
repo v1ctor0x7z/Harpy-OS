@@ -23,6 +23,7 @@ qml = (HDE / "qml/Main.qml").read_text(encoding="utf-8")
 chat_qml = (HDE / "qml/HorusChat.qml").read_text(encoding="utf-8")
 chat_backend = (HDE / "src/HorusChat.cpp").read_text(encoding="utf-8")
 chat_header = (HDE / "src/HorusChat.h").read_text(encoding="utf-8")
+chat_cpp = (HDE / "src/HorusChat.cpp").read_text(encoding="utf-8")
 session = (HDE / "data/harpy-hde.desktop").read_text(encoding="utf-8")
 session_script = (HDE / "data/harpy-hde-session").read_text(encoding="utf-8")
 autostart = (HDE / "data/labwc/autostart").read_text(encoding="utf-8")
@@ -43,6 +44,9 @@ assert "responseReady" in chat_backend and "requestFailed" in chat_backend
 assert "#include <QByteArray>\n#include <QObject>" in chat_header
 assert "QProcess m_process;\n    QByteArray m_pendingMessage;" in chat_header
 assert r"\\n" not in chat_header, "HorusChat.h contains literal escaped newlines"
+assert r"\\n" not in chat_cpp, "HorusChat.cpp contains literal escaped newlines"
+assert "m_process.write(m_pendingMessage);" in chat_cpp
+assert 'm_process.start(program, {QStringLiteral("ask"), QStringLiteral("--stdin")});' in chat_cpp
 assert "horusChat.sendMessage(context)" in chat_qml
 assert "Como posso ajudar?" in chat_qml
 assert "ShiftModifier" in chat_qml
