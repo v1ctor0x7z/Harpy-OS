@@ -1,6 +1,6 @@
 # HARPY PQC DER Import Fuzzing
 
-**Status:** first bounded coverage-guided fuzz run passed; broader fuzz campaign remains pending.  
+**Status:** bounded DER-import fuzz run passed; signature-verification fuzz target is now wired to CI and its first run is pending.  
 **Target:** DER SubjectPublicKeyInfo import/export and algorithm binding in `harpy_pqc_public_key_import()`.  
 **Harness:** `tests/pqc/fuzz_der_import.c`.  
 **Corpus generator:** `tests/pqc/der_seed_corpus.c`.  
@@ -71,15 +71,16 @@ The coverage counters are specific to the compiled harness and linked code. They
 
 ## 5. Scope limits and next steps
 
-This is a first bounded fuzz pass for the public-key DER import boundary. It does **not** fuzz:
-- signature verification with arbitrary messages, contexts and signatures;
+The first completed target fuzzes the public-key DER import boundary. A second libFuzzer target has now been added for signature verification across all 15 signature parameter sets. It consumes bounded structured inputs (algorithm, DER public key, message, context and signature), skips incomplete/malformed structures safely, and exercises the adapter's pure-message verifier. Its seed generator creates 105 inputs: seven per scheme (valid, mutated message, mutated context, mutated signature, wrong key-type identifier, truncated signature and overlong signature). It runs under ASan/UBSan with a 20,000-execution default and 1.5 GiB RSS limit. The first CI result is pending.
+
+The completed DER target and the new signature target do **not** fuzz:
 - ML-KEM decapsulation with mutated ciphertexts;
 - HPM/TUF JSON metadata, canonicalization or key serialization;
 - the operating system, kernel, boot chain or package installer.
 
 Next work:
 1. increase execution counts and run longer scheduled campaigns with retained, reviewed corpora;
-2. add a separate bounded signature-verification fuzz target using public ACVP and generated-key seeds;
+2. complete and review the signature-verification fuzz target; expand its corpus with additional ACVP and generated-key cases after the first CI run;
 3. add ML-KEM ciphertext/decapsulation fuzzing with a test-only key generated once per fuzz process;
 4. fuzz the future HPM/TUF parsing and serialization boundary after an implementation exists;
 5. preserve all discovered crash inputs as regression tests and review every finding before changing parser behavior.
