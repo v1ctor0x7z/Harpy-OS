@@ -54,3 +54,23 @@ Do not apply a generic “hardening fragment” blindly. The first migration pre
 ## Explicit exclusions
 
 No physical-hardware test is implied. No Secure Boot or PQC module-signature support is claimed. No private signing keys are created or stored. Debian remains the recovery kernel. No ISO, release, merge, or change to `main` is part of this phase.
+
+
+## First compile failure and constrained retry
+
+The first Phase 3A compile reached the full kernel/module build and failed because
+the hosted runner filesystem filled while GCC/binutils wrote temporary
+assembly and DWARF sections (the log reports `No space left on device` under
+`/tmp`). Source authentication, Debian config extraction, Kconfig migration,
+and diff generation had already passed.
+
+The retry preserves the broad Debian driver/module configuration but selects
+`CONFIG_DEBUG_INFO_NONE=y` for this compile-only bootstrap and asserts that
+DWARF/BTF generation is disabled. The Linux Kconfig help explicitly describes
+this setting as producing a faster, smaller build. It is a resource-bounded
+engineering profile, not the final HARPY kernel configuration and not a release
+recommendation. The original Debian config remains preserved as a separate
+artifact. Disk capacity is recorded before compilation.
+
+The full debug-symbol policy must be revisited when the build moves to a pinned,
+larger build environment and the crash-dump/debugging requirements are reviewed.
