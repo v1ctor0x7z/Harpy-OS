@@ -541,8 +541,12 @@ feed, contact external services, or infer a missing match. It does not infer
 causality, compromise, attribution, or maliciousness from an IP overlap.
 
 The specialist is selected only when requested, and the runtime independently
-enforces the opt-in flag. It is read-only, bounded, requires human review, and
-always returns `execution_authorized=false`. The forensic manifest hashes
+enforces the opt-in flag. It performs deterministic joins over operator-supplied
+evidence and persisted incident context; it does not consume LLM triage/evidence
+outputs, so those model specialists do not gate this result. A missing-evidence
+error is therefore reported as a failed specialist result rather than being
+masked as a dependency skip. It is read-only, bounded, requires human review,
+and always returns `execution_authorized=false`. The forensic manifest hashes
 operator-supplied text but does not verify acquisition authenticity or provide
 a certified chain of custody.
 
