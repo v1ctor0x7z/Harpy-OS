@@ -1,0 +1,100 @@
+name: HARPY HPM TUF TAP 21 proof
+
+on:
+  push:
+    paths:
+      - "hpm/tuf-poc/**"
+      - "src/pqc/pqc.c"
+      - "include/harpy/pqc.h"
+      - ".github/workflows/harpy-hpm-tuf-poc.yml"
+  pull_request:
+    paths:
+      - "hpm/tuf-poc/**"
+      - "src/pqc/pqc.c"
+      - "include/harpy/pqc.h"
+      - ".github/workflows/harpy-hpm-tuf-poc.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harpy-hpm-tuf-poc-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tap21-proof:
+    name: Debian Trixie Go/OpenSSL TAP 21 interop
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build and test OpenSSL-to-Go TUF signing proof
+        run: |
+          mkdir -p "$RUNNER_TEMP/harpy-hpm-tuf-poc"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -v "$RUNNER_TEMP/harpy-hpm-tuf-poc:/results" \
+            debian:trixie-slim \
+            bash -euxo pipefail -c '
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                ca-certificates curl build-essential libssl-dev
+              update-ca-certificates
+
+              curl --fail --location --silent --show-error \
+                "https://go.dev/dl/go1.27.5.linux-amd64.tar.gz" \
+                -o /tmp/go.tar.gz
+              echo "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91  /tmp/go.tar.gz" | sha256sum --check -
+              tar -C /usr/local -xzf /tmp/go.tar.gz
+              export PATH="/usr/local/go/bin:$PATH"
+              export GOTOOLCHAIN=local
+              export GOPROXY="https://proxy.golang.org,direct"
+              export GOSUMDB="sum.golang.org"
+
+              go version
+              cd /workspace/hpm/tuf-poc
+              go mod tidy
+              go vet ./...
+              go test -mod=readonly -race -count=1 ./...
+              go run -mod=readonly ./cmd/harpy-tuf-poc --out /results/repository
+
+              test -s /results/repository/root.json
+              test -s /results/repository/targets.json
+              test -s /results/repository/snapshot.json
+              test -s /results/repository/timestamp.json
+              test -s /results/repository/payload.bin
+              echo "--- BEGIN HARPY HPM TUF POC go.sum ---"
+              cat go.sum
+              echo "--- END HARPY HPM TUF POC go.sum ---"
+              sha256sum go.sum
+              find /results/repository -maxdepth 1 -type f -printf "%f %s bytes\n" | sort
+            '
+
+      - name: Make proof output readable by the runner
+        if: always()
+        run: |
+          if [[ -d "$RUNNER_TEMP/harpy-hpm-tuf-poc" ]]; then
+            sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/harpy-hpm-tuf-poc"
+            find "$RUNNER_TEMP/harpy-hpm-tuf-poc" -type d -exec chmod 0755 {} +
+            find "$RUNNER_TEMP/harpy-hpm-tuf-poc" -type f -exec chmod 0644 {} +
+          fi
+
+      - name: Upload ephemeral TUF proof repository
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-hpm-tap21-ephemeral-repository-${{ github.sha }}
+          path: ${{ runner.temp }}/harpy-hpm-tuf-poc/repository/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Go module checksum lock
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-hpm-tap21-go-sum-${{ github.sha }}
+          path: hpm/tuf-poc/go.sum
+          if-no-files-found: ignore
+          retention-days: 7
