@@ -66,3 +66,14 @@ The full-build log for run 51232235702 records 4,201 linked `.ko` module outputs
 The current Phase 3 workflow closes that packaging gap. It derives the exact `6.18.69-harpy-exp1` release string, builds `bzImage` and modules, runs `modules_install` into the artifact tree, generates module dependency metadata with `depmod`, checks `modules.dep` and `modules.alias`, and verifies that a sample module's `vermagic` matches the kernel release. It also records a sorted module manifest, a module summary and SHA-256 checksums.
 
 This is still a compile-and-package experiment. It is not a Debian kernel package, does not change the bootloader, and has not passed VM boot, hardware, Secure Boot, PQC boot-chain, rollback or recovery validation. The Debian fallback kernel remains required.
+### Module-signing identity and reproducibility boundary
+
+The Debian baseline enables `CONFIG_MODULE_SIG_ALL=y` and uses `certs/signing_key.pem`. The clean CI build logs show that the kernel build generates this key and its X.509 certificate afresh for each run. This means the image bytes are not currently bit-for-bit reproducible even when the captured `.config`, toolchain inventory and `System.map` match.
+
+| Run | `bzImage` SHA-256 | `System.map` SHA-256 |
+|---|---|---|
+| 51227868752 | `522e9924ecd3e46cf20b058a11acb30a6ca8af33fcfc42eb48bdfbbabf6c9349` | `0591d37e35a404a9014587a54f95fa3d211be6c1d9bfddbb54e957b002982b16` |
+| 51232235702 | `ea1e5a29d7bcea257622caad3a8ff5030ae045f4d02e3a5891d3cef47fed5c8c` | `0591d37e35a404a9014587a54f95fa3d211be6c1d9bfddbb54e957b002982b16` |
+| 51232527806 | `4d6fd3d60470f4189a481a554172b1329487fdd7cec25ac2b5836a85ea187c98` | `0591d37e35a404a9014587a54f95fa3d211be6c1d9bfddbb54e957b002982b16` |
+
+The revised workflow preserves the public X.509 certificate and fingerprint, records the signer reported by `modinfo`, and calculates SHA-256 hashes for every installed module. The corresponding private `signing_key.pem` remains inside the ephemeral build workspace and is deliberately excluded from the artifact. A production release must use a separately managed signing key with controlled custody; a publicly reproducible private key is not an acceptable shortcut.

@@ -159,21 +159,42 @@ jobs:
             "$kernel_release "*) ;;
             *) echo "Module vermagic does not match $kernel_release: $sample_vermagic" >&2; exit 1 ;;
           esac
+          sample_signer="$(modinfo -F signer "$sample_module")"
+          test -n "$sample_signer"
+
+          # Keep the public certificate needed to identify the per-build
+          # module signer. Never copy the corresponding private PEM key.
+          test -s source/certs/signing_key.x509
+          install -D -m 0644 source/certs/signing_key.x509 build-output/module-signing-cert.x509
+          openssl x509 -inform DER -in source/certs/signing_key.x509 \
+            -noout -fingerprint -sha256 -subject -nameopt RFC2253 \
+            | tee build-output/module-signing-cert.txt
+          module_signing_cert_sha256="$(sha256sum source/certs/signing_key.x509 | awk '{print $1}')"
+          test ! -e build-output/signing_key.pem
 
           find "$module_root" -type f -name '*.ko*' -printf '%P\n' | LC_ALL=C sort > build-output/modules-manifest.txt
           module_bytes="$(du -sb "$module_root" | awk '{print $1}')"
+          (
+            cd "$module_root"
+            find . -type f -name '*.ko*' -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
+          ) > build-output/modules.sha256
+          test -s build-output/modules.sha256
           {
             printf 'KERNEL_RELEASE=%s\n' "$kernel_release"
             printf 'MODULE_FILES=%s\n' "$module_count"
             printf 'MODULE_TREE_BYTES=%s\n' "$module_bytes"
             printf 'SAMPLE_MODULE=%s\n' "$sample_module"
             printf 'SAMPLE_VERMAGIC=%s\n' "$sample_vermagic"
+            printf 'MODULE_SIGNER=%s\n' "$sample_signer"
+            printf 'MODULE_SIGNING_CERT_SHA256=%s\n' "$module_signing_cert_sha256"
+            printf 'PRIVATE_SIGNING_KEY_INCLUDED=no\n'
           } > build-output/modules-summary.txt
 
           sha256sum build-output/bzImage build-output/System.map \
+            build-output/module-signing-cert.x509 build-output/modules.sha256 \
             "$module_root/modules.dep" "$module_root/modules.alias" > build-output/artifacts.sha256
           printf 'BUILD_RESULT=PASS\n' > build-output/build-result.txt
-          printf 'ARTIFACT_SCOPE=experimental bzImage, System.map, and matching installed module tree; not a Debian package, installer, boot test, Secure Boot validation, or release\n' >> build-output/build-result.txt
+          printf 'ARTIFACT_SCOPE=experimental bzImage, System.map, matching installed module tree, public per-run signing certificate and checksums; private signing key excluded; not a Debian package, installer, boot test, Secure Boot validation, or release\n' >> build-output/build-result.txt
 
       - name: Upload build evidence
         uses: actions/upload-artifact@v4

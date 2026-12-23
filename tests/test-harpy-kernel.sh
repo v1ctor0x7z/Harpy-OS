@@ -46,6 +46,11 @@ grep -Fq 'test -s "$module_root/modules.dep"' "$WORKFLOW"
 grep -Fq 'modinfo -F vermagic "$sample_module"' "$WORKFLOW"
 grep -Fq 'modules-manifest.txt' "$WORKFLOW"
 grep -Fq 'modules-summary.txt' "$WORKFLOW"
+grep -Fq 'source/certs/signing_key.x509' "$WORKFLOW"
+grep -Fq 'modinfo -F signer "$sample_module"' "$WORKFLOW"
+grep -Fq 'module-signing-cert.x509' "$WORKFLOW"
+grep -Fq 'modules.sha256' "$WORKFLOW"
+grep -Fq 'test ! -e build-output/signing_key.pem' "$WORKFLOW"
 
 sh -n "$DOCTOR"
 echo '[PASS] HARPY kernel doctor fixture tests'
