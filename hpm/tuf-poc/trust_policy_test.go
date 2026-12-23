@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
@@ -207,7 +208,7 @@ func TestPQCPolicyFetcherRejectsDowngradedIntermediateRoot(t *testing.T) {
 	classicalRoot := rootBytesForTrustPolicyTest(t, root)
 
 	inner := &staticPolicyFetcher{data: classicalRoot}
-	policy := &pqcPolicyFetcher{inner: inner}
+	policy := &pqcPolicyFetcher{inner: inner, metadataBaseURL: &url.URL{Scheme: "https", Host: "updates.example.invalid", Path: "/metadata"}}
 	_, err = policy.DownloadFileContext(
 		context.Background(),
 		"https://updates.example.invalid/metadata/2.root.json",
@@ -223,7 +224,7 @@ func TestPQCPolicyFetcherRejectsDowngradedIntermediateRoot(t *testing.T) {
 
 func TestPQCPolicyFetcherLeavesNonRootMetadataToTUF(t *testing.T) {
 	inner := &staticPolicyFetcher{data: []byte("not a root document")}
-	policy := &pqcPolicyFetcher{inner: inner}
+	policy := &pqcPolicyFetcher{inner: inner, metadataBaseURL: &url.URL{Scheme: "https", Host: "updates.example.invalid", Path: "/metadata"}}
 	data, err := policy.DownloadFileContext(
 		context.Background(),
 		"https://updates.example.invalid/metadata/timestamp.json",
@@ -234,5 +235,26 @@ func TestPQCPolicyFetcherLeavesNonRootMetadataToTUF(t *testing.T) {
 	}
 	if string(data) != "not a root document" {
 		t.Fatalf("returned non-root bytes = %q", data)
+	}
+}
+
+func TestPQCPolicyFetcherDoesNotTreatTargetFilesAsRootMetadata(t *testing.T) {
+	inner := &staticPolicyFetcher{data: []byte("arbitrary target bytes")}
+	policy := &pqcPolicyFetcher{
+		inner: inner,
+		metadataBaseURL: &url.URL{
+			Scheme: "https", Host: "updates.example.invalid", Path: "/metadata",
+		},
+	}
+	data, err := policy.DownloadFileContext(
+		context.Background(),
+		"https://updates.example.invalid/targets/2.root.json",
+		1024,
+	)
+	if err != nil {
+		t.Fatalf("policy fetcher misclassified a target as root metadata: %v", err)
+	}
+	if string(data) != "arbitrary target bytes" {
+		t.Fatalf("returned target bytes = %q", data)
 	}
 }
