@@ -1,6 +1,6 @@
 # HARPY PQC Update Trust Profile — TUF / HPM
 
-**Status:** architecture specified; an isolated TAP 21 signing/metadata proof and single-target TUF fetch prototype are implemented on `feat/harpy-hpm-tap21-poc`. The redirect-hardened revision passed CI on `1bf2557`; the new ML-DSA-65 root/rotation policy is awaiting CI on the current branch head. No release HPM integration or production trust claim.  
+**Status:** isolated TAP 21 signing/metadata proof and single-target TUF fetch prototype implemented on `feat/harpy-hpm-tap21-poc`; the root, delegation and redirect hardening passed exact-commit Debian Trixie CI on `e20c1f8` (HPM run `51227075116`, PQC run `51227075376`, CORE/INSTALLER run `51227075349`). No release HPM integration or production trust claim.  
 **Scope:** authenticating HARPY package-repository metadata and updates.  
 **Preferred foundation:** The Update Framework (TUF), with accepted TUF TAP 21 for ML-DSA.  
 **Signature backend candidate:** the experimental OpenSSL EVP adapter in `include/harpy/pqc.h` and `src/pqc/pqc.c`.
@@ -134,13 +134,13 @@ The generated repository includes root, targets, snapshot and timestamp metadata
 
 The proof uses go-tuf's default role threshold of one and a self-signed root for an isolated bootstrap fixture. These are test choices only; they are not approved production trust policy.
 
-**Current status:** the signer bridge, local repository fixture, TUF updater fetch prototype and CLI are committed on `feat/harpy-hpm-tap21-poc`. The redirect-hardened revision passed its dedicated Debian Trixie HPM workflow. A subsequent hardening change now requires ML-DSA-65/1 for all four top-level roles, checks distinct canonical role keys and re-validates the trusted root after TUF refresh; CI for that enhanced policy is pending.
+**Current status:** the signer bridge, local repository fixture, TUF updater fetch prototype, CLI and HARPY-specific root/delegation policy are committed on `feat/harpy-hpm-tap21-poc`. The exact revision `e20c1f82b3cf38aa5f6a63a53765ad5b9c4e294a` passed the dedicated Debian Trixie HPM client workflow (run `51227075116`), PQC validation (run `51227075376`) and CORE/INSTALLER source/configuration checks (run `51227075349`). These runs include `go vet`, race-enabled Go tests, metadata fuzzing, root/delegation downgrade tests, and OpenSSL/Go TAP 21 interop. This is source/CI evidence for the prototype, not independent TUF conformance, production HPM, FIPS 140 validation or release integration.
 
 ### Single-target TUF fetch prototype
 
 The same isolated branch includes `FetchVerifiedTarget()` and a small `harpy-hpm` command. It requires an operator-provisioned out-of-band root, uses the pinned go-tuf updater to refresh top-level metadata and download one target, and streams the target to a private temporary file before checking the exact signed length and SHA-256/SHA-512 digests. It supports consistent-snapshot target names, rejects path traversal and unsafe cache directories, requires HTTPS outside explicitly enabled IP-literal loopback tests, and refuses all HTTP redirects. It does not install or execute downloaded bytes.
 
-HARPY's additional trust-policy layer requires every top-level role (root, timestamp, snapshot and targets) to use distinct, canonical ML-DSA-65/1 keys with valid thresholds. It checks both the out-of-band starting root and the root resulting from TUF refresh, before target lookup or download. Thus a cryptographically valid TUF root rotation that changes to a classical or alternate-parameter key profile is rejected by this HARPY client.
+HARPY's additional trust-policy layer requires every top-level role (root, timestamp, snapshot and targets) to use distinct, canonical ML-DSA-65/1 keys with valid thresholds. It checks both the out-of-band starting root and each numbered root metadata object before go-tuf accepts a rotation; a cryptographically valid TUF root rotation that changes to a classical or alternate-parameter key profile is therefore rejected before it can become trusted. The policy fetcher also validates top-level and nested delegated-target metadata before go-tuf processes it, rejecting classical or alternate delegated keys, noncanonical key IDs, missing or duplicate keys, invalid thresholds, and delegated-key reuse across roles. After refresh and target lookup, the client rechecks the trusted cached delegated-target set as a defence against cached metadata and delegated-role loading paths.
 
 ### Explicit limitations
 
