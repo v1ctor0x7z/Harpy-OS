@@ -1,7 +1,7 @@
 # HARPY OS — Project Status
 
-**Last updated:** 2026-12-20  
-**Phase:** 1 — HARPY CORE source and integrated CI sign-off (ISO/VM runtime acceptance remains open)
+**Last updated:** 2026-12-23  
+**Phase:** HORÚS investigative SOC workflows and source hardening; full ISO and VM runtime acceptance remain open
 
 ## Repository foundation
 - [x] Project overview, master architecture, staged roadmap, and security principles.
@@ -91,6 +91,23 @@
 - [x] Failed prerequisites skip dependent work; unrelated specialists remain isolated.
 - [x] Runtime synchronized into the live image overlay.
 - [x] Exact phase 4 source CI validation passed in run 50641947234.
+
+## HORÚS advanced SOC / DFIR workflows implemented
+
+- [x] Digital Forensics AI specialist: operator-supplied evidence only, deterministic source manifest, bounded timeline and human-review invariant.
+- [x] Separate read-only Digital Forensics Workbench foundations for disk-image triage, filesystem artifact listing, selected memory-analysis plugins, browser-history review, timeline normalization and case metadata.
+- [x] Cross-source incident context and bounded persisted incident history, with opt-in runtime enforcement.
+- [x] Incident lifecycle timeline and multi-host authentication campaign correlation using explicit observed host, user, process and timestamp context.
+- [x] Offline IOC feed validation and exact structured Suricata field matching; no network lookup or automatic blocking.
+- [x] Opt-in investigative-context specialist joining operator evidence to persisted incidents and recurrence findings by exact normalized IP.
+- [x] Read-only incident case dossier with bounded lifecycle timeline, recurrence context and input digest.
+- [x] Deterministic defensive response plans with preconditions, risks, rollback considerations and required approvers; no commands or execution.
+- [x] Response-plan provenance digest and bounded JSON depth/node/text validation.
+- [x] Investigative-context scheduling correction: deterministic joins no longer depend on unrelated model-based triage/evidence handlers; missing evidence is reported as a failed specialist result, not hidden as a dependency skip.
+- [x] Source and packaged HORÚS runtime copies synchronized.
+- [x] Exact-commit HORÚS/CORE/INSTALLER source and Debian Trixie validation passed on commit `3f69018953d86592cc87eca1983b8f801bbbd18e` (run [51222492507](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51222492507)); Shell Checks passed in [51222492509](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51222492509).
+- [ ] Semantic verification that each AI claim is actually supported by cited evidence; structural source-reference checks alone do not prove semantic support.
+- [ ] Persistent tamper-resistant audit vault, independently authenticated operator identity, hard process-level CPU/memory isolation, and privileged response executor remain separate future milestones.
 
 ## HARPY HDE initial source implemented
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
