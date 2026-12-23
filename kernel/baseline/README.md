@@ -65,6 +65,8 @@ The full-build log for run 51232235702 records 4,201 linked `.ko` module outputs
 
 The current Phase 3 workflow closes that packaging gap. It derives the exact `6.18.69-harpy-exp1` release string, builds `bzImage` and modules, runs `modules_install` into the artifact tree, generates module dependency metadata with `depmod`, checks `modules.dep` and `modules.alias`, and verifies that a sample module's `vermagic` matches the kernel release. It also records a sorted module manifest, a module summary and SHA-256 checksums.
 
+The first matching-module-tree packaging run (`51319479605`) completed successfully and uploaded an 873 MB artifact. Its upload log exposed case-insensitive path-collision warnings caused by the `build` and `source` development symlinks created by `modules_install` pointing back into the source tree. The revised workflow removes those two symlinks from the staged module tree (they are not needed to load modules), rejects unexpected non-symlink entries at those paths, and the test suite guards this behavior. The manual artifact-verification workflow also recalculates every packaged module checksum and verifies the manifest and checksum counts agree. The revised compact-artifact workflow has not yet completed a new full build; its artifact size and upload warnings still need confirmation.
+
 This is still a compile-and-package experiment. It is not a Debian kernel package, does not change the bootloader, and has not passed VM boot, hardware, Secure Boot, PQC boot-chain, rollback or recovery validation. The Debian fallback kernel remains required.
 ### Module-signing identity and reproducibility boundary
 
