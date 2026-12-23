@@ -1,6 +1,6 @@
 # HARPY PQC DER Import Fuzzing
 
-**Status:** bounded DER-import fuzz run passed; signature-verification fuzz target is now wired to CI and its first run is pending.  
+**Status:** first bounded DER-import and signature-verification fuzz campaigns passed; KEM decapsulation and HPM/TUF fuzz targets remain pending.  
 **Target:** DER SubjectPublicKeyInfo import/export and algorithm binding in `harpy_pqc_public_key_import()`.  
 **Harness:** `tests/pqc/fuzz_der_import.c`.  
 **Corpus generator:** `tests/pqc/der_seed_corpus.c`.  
@@ -69,7 +69,37 @@ Observed results:
 
 The coverage counters are specific to the compiled harness and linked code. They are not a percentage of the full OpenSSL provider, all cryptographic operations, or HARPY OS.
 
-## 5. Scope limits and next steps
+## 5. Signature-verification fuzz target
+
+**Harness:** `tests/pqc/fuzz_signature_verify.c`.  
+**Corpus generator:** `tests/pqc/sigver_seed_corpus.c`.  
+**Runner:** `tests/test-harpy-pqc-fuzz-signature.sh`.
+
+Each structured input contains:
+- one signature algorithm identifier (the 3 ML-DSA or 12 SLH-DSA variants);
+- a bounded DER SubjectPublicKeyInfo public key;
+- a bounded message (up to 16 KiB);
+- a context string (one-byte length, therefore 0–255 bytes);
+- a bounded signature (up to 65536 bytes).
+
+The harness imports and type-checks the public key, then invokes `harpy_pqc_verify()`. Malformed signatures, invalid messages and wrong contexts are normal fuzz inputs; the target is checking crash safety, bounds, memory safety and provider error handling, not treating every invalid signature as a finding.
+
+The generator creates 105 seeds (seven per each of 15 signature parameter sets): valid signature, mutated message, mutated context, mutated signature, wrong algorithm/key-type pairing, truncated signature and overlong signature. Seeds are generated from ephemeral test keys and are removed with the temporary corpus after the run. No production or persistent private keys are used.
+
+The runner uses Clang 19/libFuzzer with ASan/UBSan, a deterministic seed, 20,000 executions by default, 5-second per-input timeout, 90,377-byte input limit and 1.5 GiB RSS ceiling. Findings, if any, are written to the dedicated CI artifact directory for review.
+
+### First CI result
+
+The first signature-verification fuzz campaign passed in GitHub Actions [run 51214176928](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51214176928), commit `261e2d7e377f904b32395288f9d473be4dac0315`:
+- 105 seed files loaded (2,318,295 corpus bytes);
+- 20,000 executions completed;
+- 66 inline coverage counters and 81 features reported by this instrumented target build;
+- peak RSS: 379 MiB;
+- no crash, AddressSanitizer, LeakSanitizer or UndefinedBehaviorSanitizer finding.
+
+The number of counters/features is instrumentation-specific; it is not a percentage of the verifier or OpenSSL provider. This first bounded run is not exhaustive. Keep discovered corpus mutations in local fuzz corpora only after reviewing whether they are useful as regression seeds; no crash artifact was produced in this run.
+
+## 6. Scope limits and next steps
 
 The first completed target fuzzes the public-key DER import boundary. A second libFuzzer target has now been added for signature verification across all 15 signature parameter sets. It consumes bounded structured inputs (algorithm, DER public key, message, context and signature), skips incomplete/malformed structures safely, and exercises the adapter's pure-message verifier. Its seed generator creates 105 inputs: seven per scheme (valid, mutated message, mutated context, mutated signature, wrong key-type identifier, truncated signature and overlong signature). It runs under ASan/UBSan with a 20,000-execution default and 1.5 GiB RSS limit. The first CI result is pending.
 
@@ -80,9 +110,8 @@ The completed DER target and the new signature target do **not** fuzz:
 
 Next work:
 1. increase execution counts and run longer scheduled campaigns with retained, reviewed corpora;
-2. complete and review the signature-verification fuzz target; expand its corpus with additional ACVP and generated-key cases after the first CI run;
-3. add ML-KEM ciphertext/decapsulation fuzzing with a test-only key generated once per fuzz process;
-4. fuzz the future HPM/TUF parsing and serialization boundary after an implementation exists;
-5. preserve all discovered crash inputs as regression tests and review every finding before changing parser behavior.
+2. add ML-KEM ciphertext/decapsulation fuzzing with a test-only key generated once per fuzz process;
+3. fuzz the future HPM/TUF parsing and serialization boundary after an implementation exists;
+4. preserve all discovered crash inputs as regression tests and review every finding before changing parser behavior.
 
 A clean 20,000-run test is useful evidence for this particular boundary, not proof of memory safety, side-channel resistance, cryptographic correctness or production readiness.
