@@ -1,6 +1,6 @@
 # HARPY PQC — Architecture and Foundation Plan
 
-**Status:** architecture specification only; no cryptographic implementation is integrated.
+**Status:** architecture specified; an experimental OpenSSL EVP adapter and CI harness are implemented on a feature branch, not yet qualified or integrated into HARPY OS.
 **Target standards:** NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA).
 **Initial platform:** Debian 13 Trixie, amd64.
 
@@ -49,11 +49,23 @@ Use standardized parameter sets and algorithm identifiers only. Do not design cu
 
 Debian 13 Trixie currently packages OpenSSL 3.5.x (the Debian package index reported 3.5.10-1~deb13u1 when this plan was prepared). OpenSSL 3.5 documentation lists ML-KEM-512/768/1024, ML-DSA-44/65/87, and SLH-DSA SHA2/SHAKE parameter sets in its default provider. This makes the distribution OpenSSL package the first candidate to evaluate, rather than immediately adding a separate cryptographic dependency. This is a documentation-based capability lead, not a completed runtime test, provider approval, FIPS module validation, or security certification.
 
-The repository adds Debian Trixie CI checks for OpenSSL's default-provider discovery and functional operation smoke tests. The operation harness exercises ML-KEM-768 and ML-KEM-1024 encapsulation/decapsulation, equal-secret agreement, unrelated-recipient behavior, same-length ciphertext tampering (FIPS 203 implicit rejection) and invalid ciphertext length. It exercises ML-DSA-65 and ML-DSA-87 signing/verification, modified messages, modified signatures, unrelated public keys and ML-DSA context-string binding. It exercises SLH-DSA-SHA2-128s and SLH-DSA-SHA2-256s signing/verification, modified messages/signatures and unrelated public keys.
+The repository adds Debian Trixie CI checks for OpenSSL's default-provider discovery and functional operation smoke tests. The lightweight command-line smoke harness exercises representative ML-KEM, ML-DSA and SLH-DSA operations, including equal-secret agreement, unrelated-recipient behavior, FIPS 203 implicit rejection, altered messages/signatures, unrelated public keys and context binding. The strict C adapter test harness exercises all three ML-KEM, all three ML-DSA and all 12 SLH-DSA parameter sets.
 
-A second layer adds deterministic key-generation checks against nine selected NIST ACVP test cases: ML-KEM-512/768/1024, ML-DSA-44/65/87, and SLH-DSA-SHA2-128s/192s/256s. A small C helper uses OpenSSL EVP seed parameters and compares exported public-key bytes exactly against pinned expected results. The source fixture is pinned to `usnistgov/ACVP-Server` commit `3adf0837732eab0f801b387692b2db2166687208`, and records the upstream prompt/expected-result blob IDs. The fixture uses selected cases only; it is not the complete ACVP test corpus. These checks are not a complete ACVP session, CAVP validation, independent implementation interoperability, side-channel evaluation, FIPS 140 module validation, or production-readiness evidence. A CI pass is necessary but not sufficient for provider qualification.
+A second layer adds deterministic key-generation checks against 18 selected NIST ACVP test cases: ML-KEM-512/768/1024, ML-DSA-44/65/87, and all 12 SLH-DSA SHA2/SHAKE `s`/`f` parameter sets. A small C helper uses OpenSSL EVP seed parameters and compares exported public-key bytes exactly against pinned expected results. A further signature-verification layer pins 30 ACVP cases (one accepted and one rejected signature per each of three ML-DSA and 12 SLH-DSA SHA2/SHAKE parameter sets) and verifies them through the HARPY adapter's own EVP verification API; all 30 passed in GitHub Actions run 51209834441. The source fixture is pinned to `usnistgov/ACVP-Server` commit `3adf0837732eab0f801b387692b2db2166687208`, and records the upstream prompt/expected-result blob IDs. The fixture uses selected cases only; it is not the complete ACVP test corpus. These checks are not a complete ACVP session, CAVP validation, independent implementation interoperability, side-channel evaluation, FIPS 140 module validation, or production-readiness evidence. A CI pass is necessary but not sufficient for provider qualification.
 
-No provider or library is selected by this document. Before selection, maintainers must verify:
+OpenSSL 3.5's default provider is the current experimental backend for the adapter prototype, but it is not yet selected as a production provider. The source implementation lives in `include/harpy/pqc.h` and `src/pqc/pqc.c` on the isolated `feat/harpy-pqc-evp-adapter` branch. See [docs/HARPY-PQC-ADAPTER.md](HARPY-PQC-ADAPTER.md) for the precise API, memory ownership, implicit-rejection, interoperability and integration contract. It uses EVP APIs only; it does not implement cryptographic primitives or application protocols.
+
+The prototype currently exposes:
+- ML-KEM-512/768/1024 key generation, DER SubjectPublicKeyInfo import/export, encapsulation and decapsulation.
+- ML-DSA-44/65/87 and all 12 FIPS 205 SLH-DSA parameter sets (SHA2/SHAKE, `s`/`f`, security categories 128/192/256) with key generation, DER public-key import/export, signing and verification with an optional context string.
+- Output initialization on error, family/algorithm checks, bounds on DER/signature/ciphertext lengths, and cleansing of adapter-owned output buffers.
+- C functional tests compiled with strict warnings in Debian Trixie CI, including round trips, tampering, wrong keys, malformed ciphertext length, invalid algorithm IDs and context validation.
+
+**Important KEM rule:** the returned ML-KEM shared secret is raw key material, not a ready-to-use encryption key. Protocol code must derive purpose-specific keys with a specified KDF, then use an authenticated symmetric cipher; it must also authenticate the peer's public key. This low-level adapter does not implement that KDF, AEAD, peer authentication, replay protection, framing or negotiation.
+
+The current prototype remains experimental and is not approved for application or release use. It has passed selected bidirectional interoperability tests, but has not passed fuzzing, target-device performance evaluation, side-channel assessment or external cryptographic review. The CI harness is necessary engineering evidence, not provider qualification, NIST CAVP validation or FIPS 140 module validation.
+
+No provider is selected for production use. Before that decision, maintainers must verify:
 - upstream maintenance status and security-advisory process;
 - exact Debian Trixie package version or a separately maintained, reproducible source build;
 - support for the exact FIPS 203/204/205 parameter sets and current standard revisions;
@@ -119,14 +131,21 @@ The protocol policy must authenticate negotiation, bind algorithm identifiers an
 ## 10. Current implementation status
 
 - Architecture specification: documented.
-- Provider selected: no.
-- ML-KEM implementation: not implemented.
-- ML-DSA implementation: not implemented.
-- SLH-DSA implementation: not implemented.
+- Adapter API/security contract: documented in docs/HARPY-PQC-ADAPTER.md.
+- HPM update-trust profile: architecture documented in docs/HARPY-PQC-UPDATE-TRUST.md using accepted TUF TAP 21 ML-DSA profile; not implemented.
+- Experimental EVP adapter: implemented on `feat/harpy-pqc-evp-adapter`; not merged and not integrated into OS components.
+- Provider: OpenSSL 3.5.10 default provider is the prototype backend only; production selection remains open.
+- ML-KEM: EVP key generation, DER import/export, encapsulation and decapsulation implemented for all three parameter sets; selected ACVP key-generation cases and bidirectional OpenSSL/liboqs interoperability passed.
+- ML-DSA: EVP key generation, DER import/export, signing and verification implemented for 44/65/87; selected ACVP key-generation and 6 signature-verification cases passed, plus bidirectional interoperability.
+- SLH-DSA: EVP key generation, DER import/export, signing and verification implemented for all 12 FIPS 205 SHA2/SHAKE `s`/`f` parameter sets; 12 selected key-generation cases, 24 signature-verification cases, functional tests and bidirectional interoperability passed.
+- CI: full Debian Trixie cryptographic workflow passed in GitHub Actions run [51209834441](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441), commit `4717f627bfe7ca0cfc68bf743d205b2a1c004b48`. It included provider discovery, operation smoke tests, 18 selected NIST ACVP key-generation cases, 30 selected NIST ACVP signature-verification cases, strict C build and functional tests for all 18 algorithm variants, five-iteration benchmark, and bidirectional OpenSSL/liboqs interoperability for all 18 variants.
+- Benchmark: five-iteration measurements for all 18 variants were uploaded as [CI artifact](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51209834441/artifacts/17612050682). Results are GitHub-runner observations only; target-device measurements remain pending.
+- Independent interoperability: all 18 variants passed bidirectional OpenSSL/liboqs tests with liboqs built using `OQS_USE_OPENSSL=OFF`.
+- Fuzzing and side-channel evaluation: not implemented.
+- Provider qualification, NIST CAVP validation and FIPS 140 module validation: not established.
 - Key-management integration: not implemented.
-- Protocol integration: not implemented.
+- HPM/TUF package repository integration: not implemented.
 - PQC-enabled release artifact: none.
-
 ## 11. References
 
 - NIST FIPS 203 — Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM): https://csrc.nist.gov/pubs/fips/203/final (check the current NIST errata before implementation)

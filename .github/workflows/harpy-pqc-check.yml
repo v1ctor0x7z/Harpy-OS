@@ -1,0 +1,78 @@
+name: HARPY PQC validation
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harpy-pqc-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pqc-validation:
+    name: Debian Trixie cryptographic validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate HARPY PQC provider, operations, vectors, adapter and interoperability
+        run: |
+          mkdir -p "$RUNNER_TEMP/harpy-pqc-results"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$RUNNER_TEMP/harpy-pqc-results:/results" \
+            --env HARPY_PQC_BENCH_ITERATIONS=5 \
+            --env HARPY_PQC_BENCH_OUTPUT=/results/pqc-benchmark.csv \
+            debian:trixie-slim \
+            bash -euxo pipefail -c '
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                ca-certificates openssl build-essential libssl-dev pkgconf \
+                git cmake ninja-build python3 zlib1g-dev libzstd-dev
+              update-ca-certificates
+
+              PYTHONPYCACHEPREFIX=/tmp/harpy-pycache python3 -m py_compile \
+                /workspace/tests/test-harpy-pqc-acvp-kat.py \
+                /workspace/tests/test-harpy-pqc-acvp-sigver.py \
+                /workspace/tests/test-harpy-pqc-acvp-fixtures.py
+              python3 /workspace/tests/test-harpy-pqc-acvp-fixtures.py
+
+              bash /workspace/tests/test-harpy-pqc-provider.sh
+              bash /workspace/tests/test-harpy-pqc-operations.sh
+
+              cc -std=c11 -Wall -Wextra -Wpedantic -Werror \
+                -Wconversion -Wshadow -Wformat=2 \
+                -fstack-protector-strong -D_FORTIFY_SOURCE=2 -O2 \
+                /workspace/tests/pqc/acvp_keygen_kat.c \
+                -o /tmp/harpy-pqc-acvp-keygen -lcrypto
+              HARPY_PQC_ACVP_KEYGEN_HELPER=/tmp/harpy-pqc-acvp-keygen \
+                python3 /workspace/tests/test-harpy-pqc-acvp-kat.py
+
+              bash /workspace/tests/test-harpy-pqc-acvp-sigver.sh
+              bash /workspace/tests/test-harpy-pqc-adapter.sh
+              bash /workspace/tests/test-harpy-pqc-benchmark.sh
+              bash /workspace/tests/test-harpy-pqc-liboqs-interop.sh
+            '
+
+      - name: Make benchmark CSV readable by the runner
+        if: always()
+        run: |
+          benchmark_file="$RUNNER_TEMP/harpy-pqc-results/pqc-benchmark.csv"
+          if [[ -f "$benchmark_file" ]]; then
+            sudo chown "$(id -u):$(id -g)" "$benchmark_file"
+            chmod 0644 "$benchmark_file"
+          fi
+
+      - name: Upload PQC benchmark CSV
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-pqc-benchmark-${{ github.sha }}
+          path: ${{ runner.temp }}/harpy-pqc-results/pqc-benchmark.csv
+          if-no-files-found: ignore
+          retention-days: 30

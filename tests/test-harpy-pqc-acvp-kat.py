@@ -69,6 +69,60 @@ EXPECTED = {
         "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
         "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
     },
+    "SLH-DSA-SHA2-128f": {
+        "algorithm": "SLH-DSA-SHA2-128f", "revision": "FIPS205",
+        "seed_bytes": 48, "public_bytes": 32,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
+    },
+    "SLH-DSA-SHA2-192f": {
+        "algorithm": "SLH-DSA-SHA2-192f", "revision": "FIPS205",
+        "seed_bytes": 72, "public_bytes": 48,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
+    },
+    "SLH-DSA-SHA2-256f": {
+        "algorithm": "SLH-DSA-SHA2-256f", "revision": "FIPS205",
+        "seed_bytes": 96, "public_bytes": 64,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
+    },
+    "SLH-DSA-SHAKE-128s": {
+        "algorithm": "SLH-DSA-SHAKE-128s", "revision": "FIPS205",
+        "seed_bytes": 48, "public_bytes": 32,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
+    },
+    "SLH-DSA-SHAKE-128f": {
+        "algorithm": "SLH-DSA-SHAKE-128f", "revision": "FIPS205",
+        "seed_bytes": 48, "public_bytes": 32,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
+    },
+    "SLH-DSA-SHAKE-192s": {
+        "algorithm": "SLH-DSA-SHAKE-192s", "revision": "FIPS205",
+        "seed_bytes": 72, "public_bytes": 48,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
+    },
+    "SLH-DSA-SHAKE-192f": {
+        "algorithm": "SLH-DSA-SHAKE-192f", "revision": "FIPS205",
+        "seed_bytes": 72, "public_bytes": 48,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
+    },
+    "SLH-DSA-SHAKE-256s": {
+        "algorithm": "SLH-DSA-SHAKE-256s", "revision": "FIPS205",
+        "seed_bytes": 96, "public_bytes": 64,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
+    },
+    "SLH-DSA-SHAKE-256f": {
+        "algorithm": "SLH-DSA-SHAKE-256f", "revision": "FIPS205",
+        "seed_bytes": 96, "public_bytes": 64,
+        "prompt_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/prompt.json",
+        "expected_path": "gen-val/json-files/SLH-DSA-keyGen-FIPS205/expectedResults.json",
+    }
 }
 
 

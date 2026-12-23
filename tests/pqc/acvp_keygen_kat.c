@@ -10,8 +10,29 @@
 #include <openssl/params.h>
 #include <openssl/provider.h>
 
+static int slh_security_parameter_bytes(const char *algorithm)
+{
+    const char *suffix;
+
+    if (algorithm == NULL ||
+        (strncmp(algorithm, "SLH-DSA-SHA2-", strlen("SLH-DSA-SHA2-")) != 0 &&
+         strncmp(algorithm, "SLH-DSA-SHAKE-", strlen("SLH-DSA-SHAKE-")) != 0))
+        return 0;
+
+    suffix = strrchr(algorithm, '-') + 1;
+    if (strcmp(suffix, "128s") == 0 || strcmp(suffix, "128f") == 0)
+        return 16;
+    if (strcmp(suffix, "192s") == 0 || strcmp(suffix, "192f") == 0)
+        return 24;
+    if (strcmp(suffix, "256s") == 0 || strcmp(suffix, "256f") == 0)
+        return 32;
+    return 0;
+}
+
 static int expected_seed_length(const char *algorithm)
 {
+    int slh_bytes;
+
     if (strcmp(algorithm, "ML-KEM-512") == 0 ||
         strcmp(algorithm, "ML-KEM-768") == 0 ||
         strcmp(algorithm, "ML-KEM-1024") == 0)
@@ -20,17 +41,15 @@ static int expected_seed_length(const char *algorithm)
         strcmp(algorithm, "ML-DSA-65") == 0 ||
         strcmp(algorithm, "ML-DSA-87") == 0)
         return 32;
-    if (strcmp(algorithm, "SLH-DSA-SHA2-128s") == 0)
-        return 48;
-    if (strcmp(algorithm, "SLH-DSA-SHA2-192s") == 0)
-        return 72;
-    if (strcmp(algorithm, "SLH-DSA-SHA2-256s") == 0)
-        return 96;
-    return -1;
+
+    slh_bytes = slh_security_parameter_bytes(algorithm);
+    return slh_bytes == 0 ? -1 : slh_bytes * 3;
 }
 
 static size_t expected_public_length(const char *algorithm)
 {
+    int slh_bytes;
+
     if (strcmp(algorithm, "ML-KEM-512") == 0)
         return 800;
     if (strcmp(algorithm, "ML-KEM-768") == 0)
@@ -43,13 +62,9 @@ static size_t expected_public_length(const char *algorithm)
         return 1952;
     if (strcmp(algorithm, "ML-DSA-87") == 0)
         return 2592;
-    if (strcmp(algorithm, "SLH-DSA-SHA2-128s") == 0)
-        return 32;
-    if (strcmp(algorithm, "SLH-DSA-SHA2-192s") == 0)
-        return 48;
-    if (strcmp(algorithm, "SLH-DSA-SHA2-256s") == 0)
-        return 64;
-    return 0;
+
+    slh_bytes = slh_security_parameter_bytes(algorithm);
+    return slh_bytes == 0 ? 0 : (size_t)slh_bytes * 2;
 }
 
 static int read_seed(const char *path, unsigned char *seed, size_t expected)
