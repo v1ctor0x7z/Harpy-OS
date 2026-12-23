@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: harpy-native-kernel-qemu-smoke-\${{ github.ref }}
+  group: harpy-native-kernel-qemu-smoke-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -30,7 +30,7 @@ jobs:
           name: harpy-native-kernel-phase3-51232527806
           path: kernel-artifact
           run-id: 51232527806
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Validate the downloaded kernel artifact
         shell: bash
