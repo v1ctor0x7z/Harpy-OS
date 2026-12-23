@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/theupdateframework/go-tuf/v2/metadata"
 )
@@ -164,5 +165,74 @@ func TestFetchVerifiedTargetRejectsClassicalRootBeforeNetwork(t *testing.T) {
 	}
 	if got := requests.Load(); got != 0 {
 		t.Fatalf("TUF client made %d HTTP requests before rejecting the classical root; want 0", got)
+	}
+}
+
+
+type staticPolicyFetcher struct {
+	data  []byte
+	calls int
+}
+
+func (f *staticPolicyFetcher) DownloadFile(_ string, _ int64, _ time.Duration) ([]byte, error) {
+	f.calls++
+	return append([]byte(nil), f.data...), nil
+}
+
+func (f *staticPolicyFetcher) DownloadFileContext(_ context.Context, _ string, _ int64) ([]byte, error) {
+	f.calls++
+	return append([]byte(nil), f.data...), nil
+}
+
+func TestPQCPolicyFetcherRejectsDowngradedIntermediateRoot(t *testing.T) {
+	repository, err := BuildRepository([]byte("HARPY root-rotation policy fixture"))
+	if err != nil {
+		t.Fatalf("BuildRepository() error = %v", err)
+	}
+	root := cloneRootForTrustPolicyTest(t, repository.RootBytes)
+	publicKey, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("GenerateKey(Ed25519): %v", err)
+	}
+	classicalKey, err := metadata.KeyFromPublicKey(publicKey)
+	if err != nil {
+		t.Fatalf("KeyFromPublicKey(Ed25519): %v", err)
+	}
+	classicalID, err := classicalKey.ID()
+	if err != nil {
+		t.Fatalf("derive Ed25519 key ID: %v", err)
+	}
+	root.Signed.Keys[classicalID] = classicalKey
+	root.Signed.Roles[metadata.TIMESTAMP].KeyIDs = []string{classicalID}
+	classicalRoot := rootBytesForTrustPolicyTest(t, root)
+
+	inner := &staticPolicyFetcher{data: classicalRoot}
+	policy := &pqcPolicyFetcher{inner: inner}
+	_, err = policy.DownloadFileContext(
+		context.Background(),
+		"https://updates.example.invalid/metadata/2.root.json",
+		MaxTrustedRootBytes,
+	)
+	if err == nil {
+		t.Fatal("policy fetcher returned a classical intermediate root to go-tuf")
+	}
+	if inner.calls != 1 {
+		t.Fatalf("inner fetcher calls = %d, want 1", inner.calls)
+	}
+}
+
+func TestPQCPolicyFetcherLeavesNonRootMetadataToTUF(t *testing.T) {
+	inner := &staticPolicyFetcher{data: []byte("not a root document")}
+	policy := &pqcPolicyFetcher{inner: inner}
+	data, err := policy.DownloadFileContext(
+		context.Background(),
+		"https://updates.example.invalid/metadata/timestamp.json",
+		16_384,
+	)
+	if err != nil {
+		t.Fatalf("policy fetcher rejected non-root metadata: %v", err)
+	}
+	if string(data) != "not a root document" {
+		t.Fatalf("returned non-root bytes = %q", data)
 	}
 }
