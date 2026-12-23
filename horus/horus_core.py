@@ -32,6 +32,11 @@ PROVIDERS = {
         "key_env": "OPENAI_API_KEY",
         "cloud": True,
     },
+    "chatgpt-plan": {
+        "base_url": "https://api.openai.com/v1",
+        "key_env": None,
+        "cloud": True,
+    },
     "anthropic": {
         "base_url": "https://api.anthropic.com",
         "key_env": "ANTHROPIC_API_KEY",
@@ -175,12 +180,15 @@ def query_model(config: dict, user_text: str) -> str:
     if not 10 <= timeout <= 300:
         raise RuntimeError("timeout_seconds deve estar entre 10 e 300.")
     endpoint = provider_endpoint(config)
+    system_prompt = build_system_prompt()
+    if provider == "chatgpt-plan":
+        from chatgpt_plan import query as chatgpt_plan_query
+        return chatgpt_plan_query(model, system_prompt, user_text, timeout)
+
     key_env = spec["key_env"]
     api_key = os.environ.get(key_env, "") if key_env else ""
     if key_env and not api_key:
         raise RuntimeError(f"Credencial ausente. Defina {key_env} no ambiente; HORÚS não armazena chaves.")
-
-    system_prompt = build_system_prompt()
     if provider == "ollama":
         data = http_json(endpoint + "/api/chat", {
             "model": model,
@@ -414,6 +422,9 @@ def status() -> int:
                 print("[ATENÇÃO] Modelo configurado não aparece na lista local.")
         except Exception:
             print("Runtime local: indisponível (instale/inicie Ollama e baixe um modelo).")
+    elif provider == "chatgpt-plan":
+        from chatgpt_plan import status as chatgpt_status
+        chatgpt_status()
     elif provider in PROVIDERS and PROVIDERS[provider]["cloud"]:
         env = PROVIDERS[provider]["key_env"]
         print(f"Credencial ({env}): {'presente no ambiente' if os.environ.get(env) else 'ausente'}")
@@ -489,6 +500,8 @@ def main() -> int:
     math.add_argument("--variable", default="x", choices=["x", "y", "z"])
     sub.add_parser("soc", help="mostrar o fluxo de trabalho SOC e limites de segurança")
     sub.add_parser("chat", help="abrir uma sessão interativa com HORÚS")
+    chatgpt = sub.add_parser("chatgpt", help="conectar e gerenciar o uso autorizado do plano ChatGPT")
+    chatgpt.add_argument("action", choices=["connect", "status", "models", "disconnect"])
 
     args = parser.parse_args()
     if args.command in {None, "status"}:
@@ -497,6 +510,13 @@ def main() -> int:
         return configure(args)
     if args.command == "chat":
         return chat()
+    if args.command == "chatgpt":
+        try:
+            from chatgpt_plan import main as chatgpt_main
+            return chatgpt_main(args.action)
+        except RuntimeError as exc:
+            print(f"Erro ChatGPT: {exc}", file=sys.stderr)
+            return 2
     if args.command == "soc":
         print("Fluxo HORÚS SOC: coletar evidência -> preservar original/hash -> analisar -> validar hipótese -> propor resposta -> aprovação humana.")
         print("HORÚS não executa comandos, não altera firewall, não isola hosts e não apaga/quarentena arquivos.")
