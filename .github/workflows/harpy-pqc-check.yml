@@ -59,6 +59,7 @@ jobs:
               bash /workspace/tests/test-harpy-pqc-sanitizers.sh
               bash /workspace/tests/test-harpy-pqc-fuzz-der.sh
               bash /workspace/tests/test-harpy-pqc-fuzz-signature.sh
+              bash /workspace/tests/test-harpy-pqc-fuzz-kem.sh
               bash /workspace/tests/test-harpy-pqc-benchmark.sh
               bash /workspace/tests/test-harpy-pqc-liboqs-interop.sh
             '
