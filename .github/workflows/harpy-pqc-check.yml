@@ -55,6 +55,7 @@ jobs:
 
               bash /workspace/tests/test-harpy-pqc-acvp-sigver.sh
               bash /workspace/tests/test-harpy-pqc-adapter.sh
+              bash /workspace/tests/test-harpy-pqc-sanitizers.sh
               bash /workspace/tests/test-harpy-pqc-benchmark.sh
               bash /workspace/tests/test-harpy-pqc-liboqs-interop.sh
             '
