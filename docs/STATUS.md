@@ -70,6 +70,9 @@
 - [x] Read-only analysis interface: no shell execution or autonomous response actions.
 - [ ] Debian Trixie package/dependency validation, build staging, and unit CI pass.
 - [ ] Runtime integration with a local model runtime and verified model weights.
+- [x] Optional local Sign in with ChatGPT plan bridge: OAuth/PKCE, OIDC/JWKS identity validation, explicit direct-use scope check, OS keyring storage, refresh-token serialization, model discovery, and streamed Responses requests with store=false.
+- [x] ChatGPT plan bridge unit tests and live-build overlay staging.
+- [ ] Interactive OAuth consent, eligible-account inference smoke test, and desktop keyring unlock validation.
 - [ ] Cloud provider credentials/configuration and privacy review.
 - [ ] MITRE ATT&CK/Sigma retrieval index and SIEM event-source connectors.
 - [ ] Multi-model council, policy broker, approval UI, audit trail, and SOC benchmark suite.
