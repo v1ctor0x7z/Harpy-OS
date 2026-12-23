@@ -102,14 +102,20 @@ jobs:
           source/scripts/config --file source/.config --disable DEBUG_INFO_BTF
           source/scripts/config --file source/.config --disable DEBUG_INFO_BTF_MODULES
           source/scripts/config --file source/.config --enable DEBUG_INFO_NONE
+          # Require signatures for every built module and enforce verification
+          # when a module is loaded; the build's private key stays ephemeral.
+          source/scripts/config --file source/.config --enable MODULE_SIG_FORCE
           make -C source ARCH=x86_64 CROSS_COMPILE= CC=gcc-14 HOSTCC=gcc-14 HOSTCXX=g++-14 olddefconfig
           grep -qx 'CONFIG_DEBUG_INFO_NONE=y' source/.config
+          grep -qx 'CONFIG_MODULE_SIG=y' source/.config
+          grep -qx 'CONFIG_MODULE_SIG_ALL=y' source/.config
+          grep -qx 'CONFIG_MODULE_SIG_FORCE=y' source/.config
           if grep -Eq '^CONFIG_DEBUG_INFO(_DWARF.*|_BTF.*)?=y$' source/.config; then
             echo 'Unexpected debug-info generation remains enabled in the constrained bootstrap config.' >&2
             exit 1
           fi
           mkdir -p build-output
-          printf '%s\n' 'BUILD_PROFILE=debian-config-migration with DEBUG_INFO_NONE for disk-bounded compile-only experiment' > build-output/build-profile.txt
+          printf '%s\n' 'BUILD_PROFILE=debian-config-migration; DEBUG_INFO_NONE; MODULE_SIG_FORCE; MODULE_SIG_ALL; ephemeral per-run RSA module signer' > build-output/build-profile.txt
           df -hT source /tmp | tee build-output/storage-before-build.txt
           install -D -m 0644 source/.config build-output/harpy-native-amd64.config
           install -D -m 0644 build-input/debian-amd64.config build-output/debian-amd64.config
@@ -187,6 +193,7 @@ jobs:
             printf 'SAMPLE_VERMAGIC=%s\n' "$sample_vermagic"
             printf 'MODULE_SIGNER=%s\n' "$sample_signer"
             printf 'MODULE_SIGNING_CERT_SHA256=%s\n' "$module_signing_cert_sha256"
+            printf 'MODULE_SIGNATURE_ENFORCEMENT=forced\n'
             printf 'PRIVATE_SIGNING_KEY_INCLUDED=no\n'
           } > build-output/modules-summary.txt
 

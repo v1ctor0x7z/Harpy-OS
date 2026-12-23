@@ -76,6 +76,13 @@ jobs:
           mount -t sysfs sysfs /sys
           release="$(uname -r)"
           echo "HARPY_KERNEL_QEMU_RELEASE=$release"
+          sig_enforce="$(cat /sys/module/module/parameters/sig_enforce)"
+          if [ "$sig_enforce" != "Y" ] && [ "$sig_enforce" != "1" ]; then
+            echo "HARPY_KERNEL_QEMU_FAIL: module signature enforcement is not active"
+            poweroff -f
+            exit 20
+          fi
+          echo "HARPY_KERNEL_QEMU_MODULE_SIG_FORCE=$sig_enforce"
           if [ "$release" != "6.18.69-harpy-exp1" ]; then
             echo "HARPY_KERNEL_QEMU_FAIL: unexpected kernel release"
             poweroff -f
@@ -113,4 +120,5 @@ jobs:
           fi
           grep -Fq 'HARPY_KERNEL_QEMU_BOOT_OK' "$log"
           grep -Fq 'HARPY_KERNEL_QEMU_RELEASE=6.18.69-harpy-exp1' "$log"
+          grep -Fq 'HARPY_KERNEL_QEMU_MODULE_SIG_FORCE=Y' "$log"
           echo "HARPY_KERNEL_QEMU_SMOKE=PASS"
