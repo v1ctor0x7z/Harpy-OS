@@ -23,9 +23,9 @@
 - [x] Experimental classical module-signature enforcement profile: `CONFIG_MODULE_SIG_FORCE=y`, signed-module probe and unsigned-module rejection test are implemented in the current Phase 3 workflow; the updated full build/QEMU run is still in progress or queued.
 - [ ] Kernel hardening config review, patch queue, KUnit/selftests, CVE backport ledger, and broader amd64 VM/hardware compatibility matrix.
 - [ ] ML-DSA/PQC module-signature validation on the exact target kernel; the current CI signing probe uses an ephemeral classical RSA key and is not PQC.
-- [x] Add disposable OpenSSL self-tests for ML-DSA-65 sign/verify/tamper rejection and ML-KEM-768 encapsulation/decapsulation; SLH-DSA is capability-detected. Debian Trixie CI passed on run 51335430627; the additional unknown-key rejection case is included in the newest test revision and awaits its own run.
+- [x] Add disposable OpenSSL self-tests for ML-DSA-65 sign/verify/tamper rejection and ML-KEM-768 encapsulation/decapsulation; SLH-DSA is capability-detected. Debian Trixie CI passed on run 51336066601: ML-DSA-65, ML-KEM-768, SLH-DSA-SHA2-128s, manifest signature/hash verification, and rejection of tampered artifacts and unknown keys.
 - [x] Add initial HARPY PQC integration contract and threat model.
-- [x] Add experimental fixed-format ML-DSA-65 single-artifact manifest verifier; local positive, tamper, and wrong-key checks passed. CI has confirmed the positive and tamper cases; newest wrong-key test is pending.
+- [x] Add experimental fixed-format ML-DSA-65 single-artifact manifest verifier; local positive, tamper, and wrong-key checks passed; Debian Trixie CI run 51336066601 also confirmed all three rejection/verification paths.
 - [ ] End-to-end Secure Boot, initramfs, TPM measured boot, rollback, revocation, and recovery validation.
 - [ ] Independent kernel and cryptographic security review.
 
