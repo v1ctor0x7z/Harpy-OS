@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 import importlib.util
 import json
+import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 MODULE = Path(__file__).resolve().parents[1] / "horus" / "horus_memory.py"
@@ -54,11 +56,65 @@ class MemoryStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.add("admin", "not a memory tier")
 
+
+    def test_clear_requires_explicit_confirmation(self):
+        self.store.set_enabled(True)
+        self.store.add("episodic", "preserve until approved")
+        with self.assertRaises(PermissionError):
+            self.store.clear("episodic")
+        self.assertEqual(self.store.status()["records"]["episodic"], 1)
+        self.store.clear("episodic", confirm=True)
+        self.assertEqual(self.store.status()["records"]["episodic"], 0)
+        audit = [json.loads(line) for line in (self.store.root / "audit.jsonl").read_text().splitlines()]
+        self.assertEqual(audit[-2]["event"], "memory_clear_requested")
+        self.assertEqual(audit[-1]["event"], "memory_cleared")
+
+    def test_append_restricts_existing_file_permissions(self):
+        self.store.set_enabled(True)
+        path = self.store.root / "working.jsonl"
+        path.write_text("", encoding="utf-8")
+        path.chmod(0o644)
+        self.store.add("working", "sensitive local note")
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
+    def test_symlinked_memory_tier_is_rejected(self):
+        self.store.set_enabled(True)
+        outside = Path(self.tmp.name) / "outside.jsonl"
+        outside.write_text("do not follow\n", encoding="utf-8")
+        link = self.store.root / "working.jsonl"
+        try:
+            link.symlink_to(outside)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlinks are unavailable: {exc}")
+        with self.assertRaises(OSError):
+            self.store.add("working", "must not follow link")
+        self.assertEqual(outside.read_text(encoding="utf-8"), "do not follow\n")
+
+    def test_search_skips_non_object_json_lines_and_bounds_queries(self):
+        self.store.set_enabled(True)
+        path = self.store.root / "working.jsonl"
+        path.write_text('[]\n{"content":"valid record","tags":["safe"],"time":1}\n', encoding="utf-8")
+        self.assertEqual(self.store.search("valid")[0]["content"], "valid record")
+        with self.assertRaises(ValueError):
+            self.store.search("x" * (horus_memory.MAX_QUERY_CHARS + 1))
+        with self.assertRaises(ValueError):
+            self.store.search(" ".join(["term"] * (horus_memory.MAX_QUERY_TERMS + 1)))
+
+    def test_concurrent_appends_remain_valid_jsonl(self):
+        self.store.set_enabled(True)
+        def write(index):
+            self.store.add("working", f"concurrent-{index}")
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(write, range(64)))
+        records = [json.loads(line) for line in (self.store.root / "working.jsonl").read_text().splitlines()]
+        self.assertEqual(len(records), 64)
+        self.assertEqual(len({record["id"] for record in records}), 64)
+
     def test_clear_only_removes_selected_tier(self):
         self.store.set_enabled(True)
         self.store.add("working", "short lived")
         self.store.add("semantic", "stable fact")
-        self.store.clear("working")
+        self.store.clear("working", confirm=True)
         self.assertEqual(self.store.status()["records"]["working"], 0)
         self.assertEqual(self.store.status()["records"]["semantic"], 1)
 
