@@ -55,6 +55,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - SymPy symbolic math through a restricted expression parser; no arbitrary Python execution.
 - No command execution or autonomous containment in the initial release.
 - See [docs/HORUS-AI.md](docs/HORUS-AI.md) for configuration and current limitations.
+- Optional local ChatGPT plan authorization is documented in [docs/CHATGPT-PLAN-INTEGRATION.md](docs/CHATGPT-PLAN-INTEGRATION.md).
 
 ## HARPY HDE initial source features
 - Custom Qt 6/QML desktop shell with a Portuguese launcher, dock, and system panel.
