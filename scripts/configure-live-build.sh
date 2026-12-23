@@ -99,6 +99,11 @@ HORUS_TARGET="$TARGET_CONFIG/includes.chroot/usr/lib/harpy/horus-ai"
 mkdir -p "$HORUS_TARGET"
 install -m 0644 "$ROOT/horus/horus_core.py" "$HORUS_TARGET/horus_core.py"
 install -m 0644 "$ROOT/horus/SOC_PLAYBOOKS.md" "$HORUS_TARGET/SOC_PLAYBOOKS.md"
+if [[ ! -s "$ROOT/horus/chatgpt_plan.py" ]]; then
+    echo "HORÚS ChatGPT plan bridge source is missing." >&2
+    exit 1
+fi
+install -m 0644 "$ROOT/horus/chatgpt_plan.py" "$HORUS_TARGET/chatgpt_plan.py"
 HORUS_LAUNCHER="$TARGET_CONFIG/includes.chroot/usr/bin/horus"
 if [[ -f "$HORUS_LAUNCHER" ]]; then chmod 0755 "$HORUS_LAUNCHER"; else
     echo "HORÚS launcher is missing from chroot overlay." >&2
