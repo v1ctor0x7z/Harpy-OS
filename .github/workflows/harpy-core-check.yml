@@ -69,7 +69,7 @@ jobs:
               cmake --install /tmp/harpy-hde-build --prefix /usr
               QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software HARPY_HDE_SMOKE_TEST=1 /usr/bin/harpy-hde > hde-smoke.log 2>&1
               cat hde-smoke.log
-              if grep -E 'Error decoding:|Unsupported image format' hde-smoke.log; then
+              if grep -E "Error decoding:|Unsupported image format" hde-smoke.log; then
                 echo "HDE smoke test could not decode a required image asset." >&2
                 exit 1
               fi
