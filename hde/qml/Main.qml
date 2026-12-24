@@ -33,6 +33,10 @@ ApplicationWindow {
         const message = horusInput.text.trim()
         if (!message || systemInfo.horusBusy)
             return
+        if (message.length > 8000) {
+            root.horusTranscript = (root.horusTranscript + "\\n[ERRO] Limite de 8.000 caracteres por mensagem.\\n").slice(-60000)
+            return
+        }
         let context = root.horusHistory.slice(-10)
         context.push("Analista: " + message)
         const payload = context.join("\n").slice(-20000)
