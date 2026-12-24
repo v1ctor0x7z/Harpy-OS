@@ -114,6 +114,7 @@ jobs:
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-horus.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 tests/test-antspy.py
               runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 tests/test-hpm.py
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 tests/test-winbridge.py
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-build.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/configure-live-build.sh trixie
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/build-iso.sh
