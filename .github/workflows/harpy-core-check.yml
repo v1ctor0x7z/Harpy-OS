@@ -23,6 +23,9 @@ jobs:
       - name: Run HARPY INSTALLER shell tests
         run: bash tests/test-harpy-installer.sh
 
+      - name: Run ISO build-path static checks
+        run: bash tests/test-harpy-build.sh
+
       - name: Run HARPY HDE source tests
         run: bash tests/test-harpy-hde.sh
 
