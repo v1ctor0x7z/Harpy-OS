@@ -34,7 +34,7 @@ public:
     bool horusBusy() const;
 
     Q_INVOKABLE bool launchApplication(const QString &appId);
-    Q_INVOKABLE void askHorus(const QString &prompt);
+    Q_INVOKABLE void askHorus(const QString &prompt, const QString &mode);
 
 signals:
     void metricsChanged();
