@@ -17,7 +17,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **HARPY CORE:** Debian base, boot, services, networking, hardware support, security baseline, diagnostics, recovery.
 - **HARPY INSTALLER:** Calamares-based graphical installation, guided/manual partitioning, optional disk encryption, user and boot setup.
 - **HDE:** Native Wayland desktop shell based on Labwc, Qt 6, QML, and C++; XFCE remains the temporary recovery/live fallback until HDE passes VM tests.
-- **HPM:** package and repository management.
+- **HPM:** guarded Debian APT frontend with read-only queries, simulated transactions, and explicit operator approval; no custom repository bootstrap yet. See [docs/HPM.md](docs/HPM.md).
 - **SECURITY ARSENAL:** curated defensive security and research tools.
 - **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
 - **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
