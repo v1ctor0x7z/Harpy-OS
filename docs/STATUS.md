@@ -118,7 +118,7 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. The first ISO build attempt failed before live-build because the container did not see the mounted workspace; the bind-mount and log-capture fix is now merged and a new ISO build is running. No successful ISO artifact, disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
+Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. The first ISO attempts exposed unreliable bind-mount behavior. The workflow now transfers a `.git`-free source archive into an isolated Debian container with `docker cp`, then copies logs and artifacts back. A new ISO build is running with this no-bind-mount path. No successful ISO artifact, disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
 
 Latest combined validation: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50554288262
 See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.
