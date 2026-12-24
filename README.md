@@ -21,7 +21,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **SECURITY ARSENAL:** curated defensive security and research tools.
 - **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
 - **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
-- **ANTSPY:** endpoint monitoring and privacy controls.
+- **ANTSPY:** opt-in, local-only, read-only endpoint inventory and SHA-256 evidence snapshots; no daemon or remote telemetry in v0.1. See [docs/ANTSPY.md](docs/ANTSPY.md).
 - **HARPY PQC:** standardized post-quantum cryptography for key establishment and signatures.
 - **HARPY NATIVE KERNEL:** dual-track Debian compatibility + HARPY-maintained Linux LTS derivative, with PQC-first artifact trust; experimental until all boot and recovery gates pass.
 
