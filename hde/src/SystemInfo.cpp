@@ -253,6 +253,10 @@ bool SystemInfo::launchApplication(const QString &appId)
         program = QStringLiteral("/usr/bin/foot");
         arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/hpm"),
                      QStringLiteral("updates")};
+    } else if (appId == QStringLiteral("winbridge")) {
+        program = QStringLiteral("/usr/bin/foot");
+        arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/harpy-winbridge"),
+                     QStringLiteral("status")};
     } else if (appId == QStringLiteral("horus-auth")) {
         program = QStringLiteral("/usr/bin/foot");
         arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/horus"),
