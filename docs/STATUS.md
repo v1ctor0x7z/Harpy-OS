@@ -53,6 +53,13 @@
 - [x] Calamares YAML, branding SVGs, package availability, and dependency simulation pass in combined CI.
 - [x] Latest combined CORE/INSTALLER/HDE validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
 
+## ANTSPY initial source implemented
+- [x] Opt-in local-only read-only endpoint inventory (uptime, memory, process count, interface state, socket counts).
+- [x] Explicit JSON evidence snapshots with exclusive file creation, owner-only permissions, and SHA-256 sidecar verification.
+- [x] Synthetic procfs/sysfs tests for privacy boundaries, integrity verification, tamper detection, and no-overwrite behavior.
+- [ ] Debian VM runtime validation, long-term evidence retention policy, signed chain-of-custody export, and operator review.
+- [ ] Continuous monitoring/service mode remains intentionally unimplemented pending a documented privacy and resource policy.
+
 ## HARPY SECURITY ARSENAL initial source implemented
 - [x] Curated Debian-native SOC/network visibility, DFIR/malware triage, host audit, and authorized AppSec package manifests.
 - [x] Preinstalled `harpy-arsenal` CLI and desktop application entry.
@@ -106,7 +113,7 @@
 - [ ] Security Arsenal integration.
 - [x] HORÚS AI initial orchestration and read-only SOC triage source.
 - [ ] HORÚS AI runtime/model provisioning, retrieval connectors, and permission broker.
-- [ ] ANTSPY endpoint components.
+- [x] ANTSPY initial local read-only endpoint inventory and evidence integrity module; continuous monitoring and response actions remain pending.
 - [ ] WINBRIDGE integration.
 - [ ] Post-quantum cryptography integration.
 - [x] Experimental native kernel image and module-tree compile/package prototype; one earlier minimal QEMU boot succeeded, but the newest enforced-signature build and module-loader probe remain unverified.
