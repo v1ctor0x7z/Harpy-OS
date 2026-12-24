@@ -19,7 +19,7 @@ jobs:
   qemu-uefi:
     name: Boot experimental ISO with OVMF UEFI in QEMU
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - name: Resolve completed ISO build
         id: iso
@@ -30,7 +30,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           echo "Waiting for the latest ISO build on $BRANCH"
-          for attempt in $(seq 1 60); do
+          for attempt in $(seq 1 110); do
             RUN_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$BRANCH&per_page=50")"
             RUN="$(jq -c '[.workflow_runs[] | select(.name == "HARPY experimental ISO build")] | sort_by(.run_number) | last // empty' <<<"$RUN_JSON")"
             if [ -n "$RUN" ] && [ "$RUN" != "null" ]; then
