@@ -188,7 +188,8 @@ ApplicationWindow {
                     {glyph: "◎", label: "Rede", action: "network"},
                     {glyph: "⬡", label: "Segurança", action: "security"},
                     {glyph: "▦", label: "Monitor", action: "monitor"},
-                    {glyph: "✦", label: "HORÚS AI", action: "horus"}
+                    {glyph: "✦", label: "HORÚS AI", action: "horus"},
+                    {glyph: "⊞", label: "WINBRIDGE", action: "winbridge"}
                 ]
                 delegate: Rectangle {
                     width: 46
@@ -335,7 +336,8 @@ ApplicationWindow {
                         {name: "HORÚS AI", detail: "Assistente SOC e matemática", glyph: "✦", app: "horus"},
                         {name: "ANTSPY", detail: "Visibilidade local e evidências", glyph: "◉", app: "antspy"},
                         {name: "HPM", detail: "Pacotes Debian e atualizações", glyph: "▤", app: "packages"},
-                        {name: "Security Arsenal", detail: "Ferramentas defensivas", glyph: "⬡", app: "arsenal"}
+                        {name: "Security Arsenal", detail: "Ferramentas defensivas", glyph: "⬡", app: "arsenal"},
+                        {name: "WINBRIDGE", detail: "Compatibilidade Windows opcional", glyph: "⊞", app: "winbridge"}
                     ]
                     delegate: Rectangle {
                         Layout.fillWidth: true
