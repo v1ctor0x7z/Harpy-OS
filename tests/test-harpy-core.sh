@@ -12,6 +12,9 @@ required=(
   "config/includes.chroot/etc/sysctl.d/70-harpy-baseline.conf"
   "config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules"
   "config/includes.chroot/usr/bin/harpyctl"
+  "config/includes.chroot/usr/bin/antspy"
+  "config/includes.chroot/usr/lib/harpy/antspy/antspy.py"
+  "antspy/antspy.py"
   "config/includes.chroot/usr/lib/harpy/harpy-core-health.sh"
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service"
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer"
@@ -43,6 +46,7 @@ grep -q -- '--debian-installer none' "$ROOT/scripts/configure-live-build.sh" && 
 
 grep -q 'policy drop' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall has default-deny input/forward policy" || bad "firewall default-deny policy missing"
 grep -q 'policy accept' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall preserves outbound connectivity" || bad "firewall outbound policy missing"
+grep -q 'exec /usr/bin/python3 /usr/lib/harpy/antspy/antspy.py' "$ROOT/config/includes.chroot/usr/bin/antspy" && pass "ANTSPY launcher targets installed module" || bad "ANTSPY launcher target missing"
 grep -q 'NoNewPrivileges=yes' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service" && pass "health service has NoNewPrivileges" || bad "health service privilege sandbox missing"
 grep -q 'OnUnitActiveSec=6h' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer" && pass "health timer repeats every six hours" || bad "health timer interval missing"
 ! grep -Eq '^-e[[:space:]]+2$' "$ROOT/config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules" && pass "audit rules remain editable" || bad "immutable audit flag unexpectedly enabled"
