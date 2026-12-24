@@ -1,6 +1,6 @@
 # HARPY OS — Project Status
 
-**Last updated:** 2026-12-19  
+**Last updated:** 2026-12-23  
 **Phase:** 3 — HARPY HDE initial source implementation
 
 ## Repository foundation
@@ -32,6 +32,19 @@
 - [x] Calamares YAML, branding SVGs, package availability, and dependency simulation pass in combined CI.
 - [x] Latest combined CORE/INSTALLER/HDE validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
 
+## HPM initial source implemented
+- [x] Read-only installed-package, update, search, and metadata commands through Debian APT/dpkg.
+- [x] Install/remove/upgrade require APT simulation followed by exact operator confirmation and sudo authentication.
+- [x] Strict package-name validation; arbitrary shell, URL, local package path, and repository input are not accepted.
+- [x] Mocked tests cover simulation gating, cancellation, invalid package names, and source/overlay synchronization.
+- [ ] Debian VM transaction tests, rollback strategy, graphical management, and signed HARPY repository bootstrap remain pending.
+
+## ANTSPY initial source implemented
+- [x] Opt-in local-only read-only endpoint inventory (uptime, memory, process count, interface state, socket counts).
+- [x] Explicit JSON evidence snapshots with exclusive file creation, owner-only permissions, and SHA-256 sidecar verification.
+- [x] Synthetic procfs/sysfs tests cover privacy boundaries, integrity verification, tamper detection, and no-overwrite behavior.
+- [ ] Debian VM runtime validation, signed chain-of-custody export, retention policy, and continuous monitoring remain pending.
+
 ## HARPY SECURITY ARSENAL initial source implemented
 - [x] Curated Debian-native SOC/network visibility, DFIR/malware triage, host audit, and authorized AppSec package manifests.
 - [x] Preinstalled `harpy-arsenal` CLI and desktop application entry.
@@ -57,7 +70,7 @@
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
 - [x] Labwc Wayland session definition and desktop-shell autostart.
 - [x] Local read-only CPU, memory, root storage, uptime, nftables, and AppArmor status bridge.
-- [x] Allowlisted application launch interface; no arbitrary shell-command execution from QML.
+- [x] Allowlisted application launch interface; HORÚS AI, ANTSPY, HPM, and Security Arsenal fixed launch entries are integrated; no arbitrary shell-command execution from QML.
 - [x] Initial Brazilian harpy visual assets and dark graphite/neon-green UI.
 - [x] Live-build source staging and in-chroot compile hook.
 - [x] HDE source tests, Debian Qt build, installation, and offscreen QML smoke validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
@@ -78,11 +91,11 @@
 - [ ] Physical hardware compatibility is recorded.
 
 ## Not yet implemented
-- [ ] HARPY Package Manager (HPM) and signed repository.
-- [ ] Security Arsenal integration.
+- [x] HPM initial guarded APT frontend; signed HARPY repository management remains pending.
+- [x] Security Arsenal CLI and HDE launcher integration; runtime validation and complete tool dependency closure remain pending.
 - [x] HORÚS AI initial orchestration and read-only SOC triage source.
-- [ ] HORÚS AI runtime/model provisioning, retrieval connectors, and permission broker.
-- [ ] ANTSPY endpoint components.
+- [ ] HORÚS AI runtime/model provisioning, embedded HDE chat panel, retrieval connectors, and permission broker.
+- [x] ANTSPY initial local read-only inventory and evidence-integrity module; continuous monitoring remains pending.
 - [ ] WINBRIDGE integration.
 - [ ] Post-quantum cryptography integration.
 - [ ] Native kernel research prototype.
