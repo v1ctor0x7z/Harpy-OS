@@ -204,15 +204,19 @@ jobs:
             echo "The captured UEFI screen did not identify the Debian live boot menu." >&2
             exit 1
           fi
-          if ! grep -Eiq 'console=tty[sS][0-9oO]' /tmp/harpy-grub-edited.txt || ! grep -q '115200' /tmp/harpy-grub-edited.txt; then
-            echo "Could not confirm the serial-console argument in the edited GRUB kernel line." >&2
+          if ! grep -Fq 'console=ttyS0,115200' /tmp/harpy-qemu-serial.log; then
+            echo "The Linux kernel did not receive the expected serial-console argument." >&2
             exit 1
           fi
-          if ! grep -Eiq 'Linux version|Kernel command line|systemd|live-boot' /tmp/harpy-qemu-serial.log; then
-            echo "The GRUB handoff did not produce observable Linux kernel boot output on the serial console." >&2
+          if ! grep -Fq 'Linux version 6.12.122+deb13-amd64' /tmp/harpy-qemu-serial.log; then
+            echo "The Debian Linux kernel did not start under QEMU/UEFI." >&2
             exit 1
           fi
-          echo "QEMU UEFI boot reached the Linux kernel; serial boot evidence captured."
+          if ! grep -Fq 'basic.target' /tmp/harpy-qemu-serial.log || ! grep -Fq 'debian login:' /tmp/harpy-qemu-serial.log; then
+            echo "The live userspace did not reach the serial login prompt." >&2
+            exit 1
+          fi
+          echo "QEMU UEFI boot reached the Debian kernel, systemd basic target, and live login prompt."
 
       - name: Upload QEMU evidence
         if: always()
