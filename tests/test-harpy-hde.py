@@ -65,11 +65,11 @@ assert "cmake --build" in hook and "apt-get purge" in hook
 assert 'cp -a "$ROOT/hde/." "$HDE_SOURCE/"' in configure
 assert "xfce" in (ROOT / "config/includes.chroot/etc/lightdm/lightdm.conf.d/50-harpy-live.conf").read_text(encoding="utf-8").lower()
 
-for allowed in ['"terminal"', '"files"', '"monitor"', '"network"', '"audio"', '"status"', '"security"', '"horus"', '"antspy"', '"packages"']:
+for allowed in ['"terminal"', '"files"', '"monitor"', '"network"', '"audio"', '"status"', '"security"', '"horus"', '"antspy"', '"packages"', '"arsenal"']:
     assert f"appId == QStringLiteral({allowed})" in backend
 assert "system(" not in backend
 assert 'name: "HORÚS AI"' in qml and 'action: "horus"' in qml
 assert 'name: "ANTSPY"' in qml and 'name: "HPM"' in qml
-assert 'app: "antspy"' in qml and 'app: "packages"' in qml
+assert 'app: "antspy"' in qml and 'app: "packages"' in qml and 'app: "arsenal"' in qml
 assert "QProcess::startDetached(program, arguments)" in backend
 print("HARPY HDE static checks passed.")
