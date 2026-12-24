@@ -79,6 +79,15 @@ HARPYCTL="$TARGET_CONFIG/includes.chroot/usr/bin/harpyctl"
 if [[ -f "$HARPYCTL" ]]; then
     chmod 0755 "$HARPYCTL"
 fi
+for launcher in antspy hpm harpy-arsenal; do
+    path="$TARGET_CONFIG/includes.chroot/usr/bin/$launcher"
+    if [[ -f "$path" ]]; then
+        chmod 0755 "$path"
+    else
+        echo "Required HARPY launcher is missing: $launcher" >&2
+        exit 1
+    fi
+done
 HARPY_INSTALLER="$TARGET_CONFIG/includes.chroot/usr/bin/harpy-installer"
 if [[ -f "$HARPY_INSTALLER" ]]; then
     chmod 0755 "$HARPY_INSTALLER"
