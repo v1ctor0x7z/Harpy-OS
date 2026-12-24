@@ -17,11 +17,11 @@ class HorusTests(unittest.TestCase):
     def test_hde_ask_once_reads_stdin_and_returns_model_answer(self):
         output = io.StringIO()
         config = {"provider": "ollama", "model": "test", "allow_cloud": False}
-        with patch.object(horus.sys, "stdin", io.StringIO("Analyze this event")),
-             patch.object(horus.sys, "stdout", output),
-             patch.object(horus, "load_config", return_value=config),
-             patch.object(horus, "query_model", return_value="SOC summary") as query:
-            self.assertEqual(horus.ask_once(), 0)
+        with patch.object(horus.sys, "stdin", io.StringIO("Analyze this event")):
+            with patch.object(horus.sys, "stdout", output):
+                with patch.object(horus, "load_config", return_value=config):
+                    with patch.object(horus, "query_model", return_value="SOC summary") as query:
+                        self.assertEqual(horus.ask_once(), 0)
         self.assertEqual(query.call_args.args[1], "Analyze this event")
         self.assertIn("SOC summary", output.getvalue())
 
