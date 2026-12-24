@@ -55,7 +55,7 @@
 
 ## HPM initial source implemented
 - [x] Read-only installed-package, update, search, and metadata commands through Debian APT/dpkg.
-- [x] Install/remove/full-upgrade require an APT simulation followed by an exact interactive approval phrase and sudo authentication.
+- [x] Install/remove/upgrade (APT dist-upgrade) require an APT simulation followed by an exact interactive approval phrase and sudo authentication.
 - [x] Strict package-name validation; no arbitrary command, URL, local package path, or custom repository input.
 - [x] Mocked tests for simulation gating, cancellation, invalid names, and source/overlay synchronization.
 - [ ] Debian VM transaction tests, rollback strategy, repository-management UI, and signed HARPY repository bootstrap remain pending.
