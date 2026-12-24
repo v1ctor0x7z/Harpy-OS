@@ -30,14 +30,41 @@ bool SystemInfo::firewallActive() const { return m_firewallActive; }
 bool SystemInfo::appArmorActive() const { return m_appArmorActive; }
 bool SystemInfo::horusBusy() const { return m_horusBusy; }
 
-bool SystemInfo::serviceActive(const QString &unit) const
+void SystemInfo::probeService(const QString &unit, bool &active, QProcess *&probe)
 {
-    const QString systemctl = QStringLiteral("/usr/bin/systemctl");
-    if (!QFileInfo::exists(systemctl))
-        return false;
+    if (probe && probe->state() != QProcess::NotRunning)
+        return;
 
-    return QProcess::execute(systemctl,
-                             {QStringLiteral("is-active"), QStringLiteral("--quiet"), unit}) == 0;
+    const QString systemctl = QStringLiteral("/usr/bin/systemctl");
+    if (!QFileInfo::exists(systemctl)) {
+        active = false;
+        return;
+    }
+
+    auto *process = new QProcess(this);
+    probe = process;
+    connect(process, &QProcess::finished, this,
+            [this, process, &active, &probe](int exitCode, QProcess::ExitStatus exitStatus) {
+        if (probe != process) {
+            process->deleteLater();
+            return;
+        }
+        active = exitStatus == QProcess::NormalExit && exitCode == 0;
+        probe = nullptr;
+        process->deleteLater();
+        emit metricsChanged();
+    });
+    connect(process, &QProcess::errorOccurred, this,
+            [this, process, &active, &probe](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart || probe != process)
+            return;
+        active = false;
+        probe = nullptr;
+        process->deleteLater();
+        emit metricsChanged();
+    });
+    process->start(systemctl,
+                   {QStringLiteral("is-active"), QStringLiteral("--quiet"), unit});
 }
 
 void SystemInfo::updateCpuUsage()
@@ -123,8 +150,8 @@ void SystemInfo::refresh()
         }
     }
 
-    m_firewallActive = serviceActive(QStringLiteral("nftables.service"));
-    m_appArmorActive = serviceActive(QStringLiteral("apparmor.service"));
+    probeService(QStringLiteral("nftables.service"), m_firewallActive, m_firewallProbe);
+    probeService(QStringLiteral("apparmor.service"), m_appArmorActive, m_appArmorProbe);
     emit metricsChanged();
 }
 
