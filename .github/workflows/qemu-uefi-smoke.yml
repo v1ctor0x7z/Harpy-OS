@@ -142,14 +142,14 @@ jobs:
           time.sleep(1)
           sock.recv(65536)
           time.sleep(4)
-          sock.sendall(b"screendump /tmp/harpy-uefi-early.ppm\\n")
+          sock.sendall(b"screendump /tmp/harpy-uefi-early.ppm\n")
           time.sleep(1)
           try:
               print(sock.recv(65536).decode("utf-8", "replace"))
           except socket.timeout:
               pass
           time.sleep(25)
-          sock.sendall(b"screendump /tmp/harpy-uefi-screen.ppm\\n")
+          sock.sendall(b"screendump /tmp/harpy-uefi-screen.ppm\n")
           time.sleep(1)
           try:
               print(sock.recv(65536).decode("utf-8", "replace"))
