@@ -34,14 +34,14 @@ ApplicationWindow {
         if (!message || systemInfo.horusBusy)
             return
         if (message.length > 8000) {
-            root.horusTranscript = (root.horusTranscript + "\\n[ERRO] Limite de 8.000 caracteres por mensagem.\\n").slice(-60000)
+            root.horusTranscript = (root.horusTranscript + "\n[ERRO] Limite de 8.000 caracteres por mensagem.\n").slice(-60000)
             return
         }
         let context = root.horusHistory.slice(-10)
         context.push("Analista: " + message)
         const payload = context.join("\n").slice(-20000)
         root.horusHistory = context
-        root.horusTranscript += "\nAnalista > " + message + "\n"
+        root.horusTranscript = (root.horusTranscript + "\nAnalista > " + message + "\n").slice(-60000)
         horusInput.text = ""
         systemInfo.askHorus(payload)
     }
@@ -59,13 +59,13 @@ ApplicationWindow {
             root.statusMessage = reason
         }
         function onHorusReply(answer) {
-            root.horusTranscript += "\nHORÚS > " + answer + "\n"
+            root.horusTranscript = (root.horusTranscript + "\nHORÚS > " + answer + "\n").slice(-60000)
             let history = root.horusHistory.slice(-11)
             history.push("HORÚS: " + answer.slice(0, 12000))
             root.horusHistory = history
         }
         function onHorusError(reason) {
-            root.horusTranscript += "\n[ERRO] " + reason + "\n"
+            root.horusTranscript = (root.horusTranscript + "\n[ERRO] " + reason + "\n").slice(-60000)
         }
     }
 
