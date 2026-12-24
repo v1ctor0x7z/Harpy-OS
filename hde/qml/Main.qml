@@ -13,8 +13,32 @@ ApplicationWindow {
 
     property bool menuOpen: true
     property bool systemPanelOpen: true
+    property bool horusPanelOpen: false
+    property string horusTranscript: "HORÚS AI pronto. Configure um provedor em horus configure; o envio online exige consentimento explícito.\n"
+    property var horusHistory: []
     property string statusMessage: "Plataforma de ciberdefesa pronta"
     property string clockText: ""
+
+    function toggleHorusPanel() {
+        root.horusPanelOpen = !root.horusPanelOpen
+        if (root.horusPanelOpen) {
+            root.menuOpen = false
+            root.systemPanelOpen = false
+        }
+    }
+
+    function sendHorusMessage() {
+        const message = horusInput.text.trim()
+        if (!message || systemInfo.horusBusy)
+            return
+        let context = root.horusHistory.slice(-10)
+        context.push("Analista: " + message)
+        const payload = context.join("\n").slice(-20000)
+        root.horusHistory = context
+        root.horusTranscript += "\nAnalista > " + message + "\n"
+        horusInput.text = ""
+        systemInfo.askHorus(payload)
+    }
 
     Timer {
         interval: 1000
@@ -27,6 +51,15 @@ ApplicationWindow {
         target: systemInfo
         function onLaunchFailed(reason) {
             root.statusMessage = reason
+        }
+        function onHorusReply(answer) {
+            root.horusTranscript += "\nHORÚS > " + answer + "\n"
+            let history = root.horusHistory.slice(-11)
+            history.push("HORÚS: " + answer.slice(0, 12000))
+            root.horusHistory = history
+        }
+        function onHorusError(reason) {
+            root.horusTranscript += "\n[ERRO] " + reason + "\n"
         }
     }
 
@@ -178,6 +211,8 @@ ApplicationWindow {
                         onClicked: {
                             if (modelData.action === "menu")
                                 root.menuOpen = !root.menuOpen
+                            else if (modelData.action === "horus")
+                                root.toggleHorusPanel()
                             else
                                 systemInfo.launchApplication(modelData.action)
                         }
@@ -320,7 +355,12 @@ ApplicationWindow {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: systemInfo.launchApplication(modelData.app)
+                            onClicked: {
+                                if (modelData.app === "horus")
+                                    root.toggleHorusPanel()
+                                else
+                                    systemInfo.launchApplication(modelData.app)
+                            }
                         }
                     }
                 }
@@ -333,6 +373,101 @@ ApplicationWindow {
                 font.pixelSize: 10
                 elide: Text.ElideRight
                 Layout.fillWidth: true
+            }
+        }
+    }
+
+
+    // Embedded HORÚS chat. Model requests are handled by a fixed, bounded CLI bridge.
+    Rectangle {
+        id: horusPanel
+        visible: root.horusPanelOpen
+        z: 40
+        anchors.right: parent.right
+        anchors.rightMargin: 18
+        anchors.top: topBar.bottom
+        anchors.topMargin: 12
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 88
+        width: Math.min(470, root.width * 0.42)
+        radius: 16
+        color: "#f00a100d"
+        border.color: "#8097df36"
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 10
+
+            RowLayout {
+                Layout.fillWidth: true
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Text { text: "HORÚS AI"; color: "#a8ff48"; font.pixelSize: 17; font.bold: true }
+                    Text { text: "Analista SOC • Matemática • Operador assistido"; color: "#a8b6aa"; font.pixelSize: 10 }
+                }
+                Button {
+                    text: "×"
+                    onClicked: root.horusPanelOpen = false
+                }
+            }
+
+            ScrollView {
+                id: horusScroll
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                TextArea {
+                    width: horusScroll.width
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    text: root.horusTranscript
+                    color: "#e5eee7"
+                    font.pixelSize: 12
+                    background: Rectangle { color: "#a8070d09"; radius: 8 }
+                }
+            }
+
+            TextArea {
+                id: horusInput
+                Layout.fillWidth: true
+                Layout.preferredHeight: 76
+                placeholderText: "Descreva um alerta, evento ou problema..."
+                color: "#e9f1eb"
+                placeholderTextColor: "#85958a"
+                wrapMode: TextEdit.Wrap
+                background: Rectangle {
+                    color: "#a9111913"
+                    radius: 8
+                    border.color: "#5574a13d"
+                }
+                Keys.onReturnPressed: function(event) {
+                    if (!(event.modifiers & Qt.ShiftModifier)) {
+                        root.sendHorusMessage()
+                        event.accepted = true
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Button {
+                    text: systemInfo.horusBusy ? "Analisando..." : "Enviar"
+                    enabled: !systemInfo.horusBusy && horusInput.text.trim().length > 0
+                    onClicked: root.sendHorusMessage()
+                }
+                Button {
+                    text: "Conectar ChatGPT"
+                    enabled: !systemInfo.horusBusy
+                    onClicked: systemInfo.launchApplication("horus-auth")
+                }
+                Item { Layout.fillWidth: true }
+                Text {
+                    text: systemInfo.horusBusy ? "Processando localmente/online conforme configuração" : "Ações no sistema desativadas"
+                    color: "#8fa193"
+                    font.pixelSize: 9
+                }
             }
         }
     }
