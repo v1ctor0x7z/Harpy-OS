@@ -18,7 +18,7 @@ It deliberately does **not** collect process command lines, file contents, crede
 antspy monitor --interval 60 --duration 3600
 ```
 
-Monitoring runs only in the foreground after the exact `MONITOR` confirmation. It is bounded to a maximum duration of 24 hours and at most 100 snapshots, stores evidence under the user's local state directory with owner-only permissions, and can be stopped with Ctrl+C. It does not install a daemon, enable a timer, or transmit telemetry. Retention/deletion remains an explicit operator task.
+Monitoring runs only in the foreground after the exact `MONITOR` confirmation. It is bounded to a maximum duration of 24 hours and at most 100 snapshots in the selected evidence directory, stores evidence under the user's local state directory with owner-only permissions, and can be stopped with Ctrl+C. When the directory reaches its cap, ANTSPY refuses new sessions instead of silently deleting evidence; the operator must archive or remove old snapshots explicitly. It does not install a daemon, enable a timer, or transmit telemetry.
 
 ## Commands
 
