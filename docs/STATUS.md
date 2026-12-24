@@ -43,7 +43,8 @@
 - [x] Opt-in local-only read-only endpoint inventory (uptime, memory, process count, interface state, socket counts).
 - [x] Explicit JSON evidence snapshots with exclusive file creation, owner-only permissions, and SHA-256 sidecar verification.
 - [x] Synthetic procfs/sysfs tests cover privacy boundaries, integrity verification, tamper detection, and no-overwrite behavior.
-- [ ] Debian VM runtime validation, signed chain-of-custody export, retention policy, and continuous monitoring remain pending.
+- [x] Bounded opt-in foreground monitoring with exact confirmation, 60–3600 s interval, 60–86400 s duration, 100-snapshot cap, and owner-only evidence directory.
+- [ ] Debian VM runtime validation, signed chain-of-custody export, and retention policy remain pending.
 
 ## WINBRIDGE initial source implemented
 - [x] Optional Wine launcher with a dedicated per-user prefix, explicit CREATE/RUN confirmations, fixed argv execution, and no shell.
