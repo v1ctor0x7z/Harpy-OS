@@ -25,7 +25,7 @@ XFCE remains the configured live-session fallback for now. The HDE session is in
 
 ## HORÚS AI launcher integration
 
-The launcher exposes HORÚS AI as an explicit application entry. The action is allowlisted in the C++ system bridge and starts `/usr/bin/horus chat` inside the fixed terminal executable. QML cannot pass arbitrary executable paths or shell commands. This is a launcher integration, not an embedded chat panel; model/provider setup and interactive session behavior remain part of HORÚS validation.
+The launcher exposes HORÚS AI, ANTSPY, and HPM as explicit application entries. ANTSPY opens its read-only local status view; HPM opens the read-only update listing. HORÚS AI opens its interactive chat. The action is allowlisted in the C++ system bridge and starts `/usr/bin/horus chat` inside the fixed terminal executable. QML cannot pass arbitrary executable paths or shell commands. This is a launcher integration, not an embedded chat panel; model/provider setup and interactive session behavior remain part of HORÚS validation.
 
 ## Security boundaries
 
