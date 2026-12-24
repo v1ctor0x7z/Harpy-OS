@@ -42,20 +42,15 @@ grep -q -- '--architecture amd64' "$ROOT/scripts/configure-live-build.sh" && pas
 grep -q -- '--debian-installer none' "$ROOT/scripts/configure-live-build.sh" && pass "live-build correctly disables Debian Installer" || bad "live-build Debian Installer setting is invalid"
 ! grep -Eq -- '--binary-images|--architectures|--debian-installer false' "$ROOT/scripts/configure-live-build.sh" && pass "no obsolete live-build option spellings" || bad "obsolete live-build options found"
 
-
 grep -q 'policy drop' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall has default-deny input/forward policy" || bad "firewall default-deny policy missing"
 grep -q 'policy accept' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall preserves outbound connectivity" || bad "firewall outbound policy missing"
 grep -q 'NoNewPrivileges=yes' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service" && pass "health service has NoNewPrivileges" || bad "health service privilege sandbox missing"
 grep -q 'OnUnitActiveSec=6h' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer" && pass "health timer repeats every six hours" || bad "health timer interval missing"
 ! grep -Eq '^-e[[:space:]]+2$' "$ROOT/config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules" && pass "audit rules remain editable" || bad "immutable audit flag unexpectedly enabled"
 
-if command -v nft >/dev/null 2>&1 && [[ "$(id -u)" -eq 0 ]]; then
-  nft --check --file "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "nftables syntax checked" || bad "nftables syntax check failed"
-else
-  printf '[INFO] nftables parser check is delegated to the Debian CI job.\n'
-fi
 LOCALE_HOOK="$ROOT/config/hooks/live/0100-harpy-core-setup.hook.chroot"
-LOCALE_GEN_LINE="$(grep -nE '^[[:space:]]*LC_ALL=C locale-gen[[:space:]]*
+LOCALE_GEN_LINE="$(grep -nE '^[[:space:]]*LC_ALL=C locale-gen([[:space:]]|$)' "$LOCALE_HOOK" | head -n1 | cut -d: -f1 || true)"
+UPDATE_LOCALE_LINE="$(grep -nE '^[[:space:]]*LC_ALL=C update-locale([[:space:]]|$)' "$LOCALE_HOOK" | head -n1 | cut -d: -f1 || true)"
 if [[ -n "$LOCALE_GEN_LINE" && -n "$UPDATE_LOCALE_LINE" && "$LOCALE_GEN_LINE" -lt "$UPDATE_LOCALE_LINE" ]]; then
   pass "UTF-8 locale is generated before update-locale"
 else
@@ -64,16 +59,10 @@ fi
 grep -qF "pt_BR.UTF-8 UTF-8" "$ROOT/config/includes.chroot/etc/locale.gen" && pass "Brazilian Portuguese locale is enabled" || bad "pt_BR.UTF-8 is not enabled in locale.gen"
 grep -qx "locales" "$ROOT/config/package-lists/harpy-core.list.chroot" && pass "Debian locales package is included" || bad "Debian locales package is missing"
 
-if (( fail != 0 )); then echo "HARPY CORE checks failed." >&2; exit 1; fi
-echo "HARPY CORE static checks passed."
- "$LOCALE_HOOK" | head -n1 | cut -d: -f1)"
-UPDATE_LOCALE_LINE="$(grep -nE '^[[:space:]]*LC_ALL=C update-locale ' "$LOCALE_HOOK" | head -n1 | cut -d: -f1)"
-if [[ -n "$LOCALE_GEN_LINE" && -n "$UPDATE_LOCALE_LINE" && "$LOCALE_GEN_LINE" -lt "$UPDATE_LOCALE_LINE" ]]; then
-  pass "UTF-8 locale is generated before update-locale"
+if command -v nft >/dev/null 2>&1 && [[ "$(id -u)" -eq 0 ]]; then
+  nft --check --file "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "nftables syntax checked" || bad "nftables syntax check failed"
 else
-  bad "locale generation must precede update-locale"
+  printf '[INFO] nftables parser check is delegated to the Debian CI job.\n'
 fi
-grep -qF "pt_BR.UTF-8 UTF-8" "$ROOT/config/includes.chroot/etc/locale.gen" && pass "Brazilian Portuguese locale is enabled" || bad "pt_BR.UTF-8 is not enabled in locale.gen"
-
 if (( fail != 0 )); then echo "HARPY CORE checks failed." >&2; exit 1; fi
 echo "HARPY CORE static checks passed."
