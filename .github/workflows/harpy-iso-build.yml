@@ -67,28 +67,30 @@ jobs:
         shell: bash
         run: |
           WORKSPACE="$(realpath "${{ github.workspace }}")"
-          printf '%s\n' "Binding checkout workspace: $WORKSPACE"
+          BUILD_UID="$(id -u)"
+          BUILD_GID="$(id -g)"
+          CONTAINER_NAME="harpy-iso-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          SOURCE_TAR="$RUNNER_TEMP/harpy-source-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar"
+          printf '%s\\n' "Preparing isolated source archive from $WORKSPACE"
           test -d "$WORKSPACE/.git"
           test -s "$WORKSPACE/README.md"
-          mkdir -p "$WORKSPACE/logs"
-          # Preflight the exact bind mount before installing the build toolchain.
-          docker run --rm --volume "$WORKSPACE:/workspace:ro" debian:trixie bash -Eeuo pipefail -c 'test -d /workspace/.git && test -s /workspace/README.md && stat -c "mounted checkout uid=%u gid=%g" /workspace'
-          docker run --rm --privileged -e DEBIAN_FRONTEND=noninteractive --volume "$WORKSPACE:/workspace:rw" -w /workspace debian:trixie bash -Eeuo pipefail -c '
+          mkdir -p "$WORKSPACE/logs" "$WORKSPACE/build"
+          # Exclude .git so the runner's checkout token/config never enters the build container.
+          tar --exclude=.git --exclude=build --exclude=logs -C "$WORKSPACE" -cf "$SOURCE_TAR" .
+          docker create --name "$CONTAINER_NAME" --privileged -e DEBIAN_FRONTEND=noninteractive -e "BUILD_UID=$BUILD_UID" -e "BUILD_GID=$BUILD_GID" -w / debian:trixie bash -Eeuo pipefail -c '
               mkdir -p /workspace/logs
               exec > >(tee /workspace/logs/iso-build-container.log) 2>&1
-              test -d /workspace/.git
+              tar -C /workspace -xf /tmp/harpy-source.tar
+              rm -f /tmp/harpy-source.tar
+              test -s /workspace/README.md
               apt-get update
-              apt-get install -y --no-install-recommends \
-                ca-certificates sudo live-build debootstrap \
-                xorriso squashfs-tools \
-                grub-pc-bin grub-efi-amd64-bin \
-                grub-efi-amd64-signed shim-signed \
+              apt-get install -y --no-install-recommends \\
+                ca-certificates sudo live-build debootstrap \\
+                xorriso squashfs-tools \\
+                grub-pc-bin grub-efi-amd64-bin \\
+                grub-efi-amd64-signed shim-signed \\
                 dosfstools mtools gdisk parted cryptsetup python3 python3-sympy
 
-              # Match the mounted checkout owner so Actions can clean up .git
-              # after Docker exits. The builder gets the runner's UID/GID.
-              BUILD_UID="$(stat -c "%u" /workspace)"
-              BUILD_GID="$(stat -c "%g" /workspace)"
               if ! getent group "$BUILD_GID" >/dev/null; then
                 groupadd --gid "$BUILD_GID" harpy-host
               fi
@@ -97,20 +99,20 @@ jobs:
                 exit 1
               fi
               useradd --create-home --uid "$BUILD_UID" --gid "$BUILD_GID" --shell /bin/bash harpy-builder
-              chown "$BUILD_UID:$BUILD_GID" /workspace/logs
-              printf "%s\n" "harpy-builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/harpy-builder
+              chown -R "$BUILD_UID:$BUILD_GID" /workspace
+              printf "%s\\n" "harpy-builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/harpy-builder
               chmod 0440 /etc/sudoers.d/harpy-builder
               visudo -cf /etc/sudoers.d/harpy-builder
 
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-shell-scripts.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-core.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-arsenal.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-horus.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 tests/test-antspy.py
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 tests/test-hpm.py
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-build.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/configure-live-build.sh trixie
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/build-iso.sh
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-shell-scripts.sh
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-harpy-core.sh
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-harpy-arsenal.sh
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-horus.sh
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 /workspace/tests/test-antspy.py
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 /workspace/tests/test-hpm.py
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-harpy-build.sh
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/scripts/configure-live-build.sh trixie
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/scripts/build-iso.sh
 
               echo "ISO outputs:"
               find /workspace/build -maxdepth 1 -type f \\( -name "*.iso" -o -name "*.iso.sha256" \\) -printf "%f %s bytes\\n"
@@ -123,6 +125,23 @@ jobs:
               test -s "${images[0]}.sha256"
               (cd /workspace/build && sha256sum -c "$(basename "${images[0]}").sha256")
             '
+          set +e
+          docker cp "$SOURCE_TAR" "$CONTAINER_NAME:/tmp/harpy-source.tar"
+          COPY_SOURCE_STATUS=$?
+          if [ "$COPY_SOURCE_STATUS" -ne 0 ]; then
+            docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+            exit "$COPY_SOURCE_STATUS"
+          fi
+          docker start -a "$CONTAINER_NAME"
+          BUILD_STATUS=$?
+          set -e
+          docker cp "$CONTAINER_NAME:/workspace/logs/." "$WORKSPACE/logs/" || true
+          docker cp "$CONTAINER_NAME:/workspace/build/." "$WORKSPACE/build/" || true
+          docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+          rm -f "$SOURCE_TAR"
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            exit "$BUILD_STATUS"
+          fi
 
       - name: Upload experimental ISO and SHA-256
         uses: actions/upload-artifact@v4
