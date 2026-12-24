@@ -61,6 +61,7 @@ assert "labwc" in packages and "qt6-wayland" in packages
 assert "lxqt-policykit" in packages and "lxqt-policykit-agent" in autostart
 assert "qt6-base-dev" in packages and "qt6-declarative-dev" in packages
 assert "qt6-svg-plugins" in packages, "The installed HDE image must include Qt SVG image support."
+assert "qt6-svg-plugins" in (ROOT / ".github/workflows/harpy-core-check.yml").read_text(encoding="utf-8"), "The CI QML smoke environment must include the Qt SVG plugin."
 assert "cmake --build" in hook and "apt-get purge" in hook
 assert 'cp -a "$ROOT/hde/." "$HDE_SOURCE/"' in configure
 assert "xfce" in (ROOT / "config/includes.chroot/etc/lightdm/lightdm.conf.d/50-harpy-live.conf").read_text(encoding="utf-8").lower()
