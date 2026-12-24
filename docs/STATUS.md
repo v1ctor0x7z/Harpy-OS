@@ -1,7 +1,7 @@
 # HARPY OS — Project Status
 
 **Last updated:** 2026-12-24  
-**Phase:** 3 — HARPY HDE initial source implementation
+**Phase:** 3 — HDE integration and runtime acceptance preparation
 
 ## Repository foundation
 - [x] Project overview, master architecture, staged roadmap, and security principles.
@@ -26,6 +26,8 @@
 - [x] Calamares workflow for welcome, locale, keyboard, partition, user, summary, install, and completion.
 - [x] HARPY branding, custom SVG art, stylesheet, and slideshow.
 - [x] Guided/manual partition configuration, ext4/Btrfs/XFS, GPT, and optional LUKS1 source configuration.
+- [x] Calamares LUKS keyfile ordering is regression-tested; crypttab keyscript and GRUB cryptodisk settings are asserted.
+- [x] Explicit warning is enabled for encrypted root with an unencrypted `/boot`; that layout remains outside the automatic-keyfile supported profile.
 - [x] Live package cleanup before initramfs generation.
 - [x] Branded launcher, LightDM/XFCE live host, PolicyKit agent, and desktop shortcut source.
 - [x] Installer documentation and disposable-VM test plan.
@@ -35,6 +37,7 @@
 ## HPM initial source implemented
 - [x] Read-only installed-package, update, search, and metadata commands through Debian APT/dpkg.
 - [x] Install/remove/upgrade require APT simulation followed by exact operator confirmation and sudo authentication. Routine upgrade maps to non-removing `apt-get upgrade`; possible package removals require the explicit `full-upgrade` action and `FULL-UPGRADE` confirmation.
+- [x] HPM source and image overlay are synchronized; tests cover conservative upgrade, full-upgrade confirmation, and rejection of package arguments in upgrade modes.
 - [x] Strict package-name validation; arbitrary shell, URL, local package path, and repository input are not accepted.
 - [x] Mocked tests cover simulation gating, cancellation, invalid package names, and source/overlay synchronization.
 - [ ] Debian VM transaction tests, rollback strategy, graphical management, and signed HARPY repository bootstrap remain pending.
@@ -67,8 +70,9 @@
 - [x] Evidence size cap and best-effort redaction for common secret patterns.
 - [x] SymPy deterministic math interface behind a restricted AST parser; arbitrary Python execution is not permitted.
 - [x] Read-only analysis interface: no shell execution or autonomous response actions.
-- [x] Optional ChatGPT-plan provider using OAuth Authorization Code + PKCE, OIDC/JWKS validation, keyring-only token storage, direct-use scope checks, and non-stored Responses API streaming.
+- [x] Optional ChatGPT-plan provider using OAuth Authorization Code + PKCE, OIDC/JWKS validation, allowlisted Secret Service/KWallet keyring backends, direct-use scope checks, and non-stored Responses API streaming.
 - [x] Bounded one-shot `horus ask` stdin interface for the embedded HDE chat panel; general-purpose mode is the default, with an explicit SOC mode and separate role prompts; cloud requests still require explicit `--allow-cloud` consent.
+- [x] `horus analyze` explicitly selects SOC mode; invalid role values are rejected.
 - [ ] Real interactive OAuth consent, account eligibility, unlocked Secret Service, and live inference smoke test remain pending.
 - [ ] Debian Trixie package/dependency validation, build staging, and unit CI pass.
 - [ ] Runtime integration with a local model runtime and verified model weights.
@@ -81,7 +85,8 @@
 - [x] Labwc Wayland session definition and desktop-shell autostart.
 - [x] Local read-only CPU, memory, root storage, uptime, nftables, and AppArmor status bridge.
 - [x] Allowlisted application launch interface; HORÚS AI, ANTSPY, HPM, WINBRIDGE, and Security Arsenal fixed launch entries are integrated; no arbitrary shell-command execution from QML.
-- [x] Embedded HORÚS chat panel uses an asynchronous fixed-path QProcess bridge, bounded input/output, and a five-minute timeout.
+- [x] Embedded HORÚS chat panel uses an asynchronous fixed-path QProcess bridge, bounded input/output, a five-minute timeout, and a selectable Geral/SOC mode.
+- [x] nftables and AppArmor service-state probes run asynchronously so slow `systemctl` calls do not block the HDE UI thread.
 - [x] Separate ChatGPT OAuth connection action opens the authorization flow in the fixed terminal launcher.
 - [x] Initial Brazilian harpy visual assets and dark graphite/neon-green UI.
 - [x] Live-build source staging and in-chroot compile hook.
@@ -118,7 +123,6 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. The workflow now transfers a `.git`-free source archive into an isolated Debian container with `docker cp`, then copies logs and artifacts back. The latest full ISO attempt reached the CORE chroot hook but failed because `update-locale` ran before `pt_BR.UTF-8` was generated. A fix now generates and verifies the locale first; a full ISO rerun is pending. No successful ISO artifact, disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
+The current development branch has passed shell syntax and static source checks for CORE, INSTALLER, HDE, SECURITY ARSENAL, and HORÚS. Debian Trixie package/dependency simulation and nftables parsing are still being validated in the latest CI run. The ISO workflow now runs on relevant source pushes to `main` and `release/**`, rather than on every aggregate pull-request update, and cancels obsolete build runs for the same branch. The latest experimental ISO build is running here: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51488270642.
 
-Latest combined validation: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50554288262
-See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.
+A successful ISO upload and checksum have not yet been confirmed. No UEFI boot, Secure Boot with firmware enabled, graphical Live session, disk installation, encrypted-root reboot/unlock, or HDE Wayland VM session is claimed. See VALIDATION-REPORT.md and INSTALLER-TEST-PLAN.md for the remaining acceptance gates.
