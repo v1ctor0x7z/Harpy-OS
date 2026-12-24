@@ -8,7 +8,7 @@ This image contains the first experimental HARPY CORE baseline.
 - Conservative sysctl and audit policy files.
 - Persistent, size-bounded journald configuration.
 - Read-only `harpyctl` diagnostics.
-- Periodic system health report through systemd timer.
+- Periodic read-only system health report through a systemd timer, isolated with a transient DynamicUser, strict read-only filesystem protection, private devices, no Linux capabilities, and AF_UNIX-only access.
 
 ## Commands
 - `harpyctl version`
