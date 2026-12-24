@@ -52,13 +52,21 @@ def status(prefix: Path = DEFAULT_PREFIX, which: Callable = shutil.which) -> int
 def initialize(prefix: Path = DEFAULT_PREFIX, runner: Callable = subprocess.run,
                confirmer: Callable[[str], str] = input,
                which: Callable = shutil.which) -> int:
+    wine = which("wine")
     wineboot = which("wineboot")
-    if not wineboot:
-        print("WINBRIDGE: wineboot não encontrado. Instale Wine primeiro.", file=sys.stderr)
+    if not wine or not wineboot:
+        print("WINBRIDGE: wine e wineboot são necessários. Instale Wine primeiro.", file=sys.stderr)
         return 127
-    if prefix.exists() and any(prefix.iterdir()):
-        print(f"WINBRIDGE: o prefixo já contém dados; não será sobrescrito: {prefix}", file=sys.stderr)
+    if prefix.is_symlink():
+        print("WINBRIDGE: o prefixo não pode ser um link simbólico.", file=sys.stderr)
         return 1
+    if prefix.exists():
+        if not prefix.is_dir():
+            print(f"WINBRIDGE: o caminho do prefixo não é um diretório: {prefix}", file=sys.stderr)
+            return 1
+        if any(prefix.iterdir()):
+            print(f"WINBRIDGE: o prefixo já contém dados; não será sobrescrito: {prefix}", file=sys.stderr)
+            return 1
     print(f"Será criado um prefixo Wine dedicado em: {prefix}")
     print("Isso cria arquivos de configuração no diretório do usuário; não instala Windows.")
     try:
@@ -85,8 +93,8 @@ def run_executable(path_text: str, prefix: Path = DEFAULT_PREFIX,
     if not wine:
         print("WINBRIDGE: Wine não instalado. Use 'hpm install wine' após revisar a transação.", file=sys.stderr)
         return 127
-    if not prefix.is_dir():
-        print("WINBRIDGE: prefixo ausente. Execute 'harpy-winbridge init' primeiro.", file=sys.stderr)
+    if not prefix.is_dir() or prefix.is_symlink():
+        print("WINBRIDGE: prefixo ausente ou inválido. Execute 'harpy-winbridge init' primeiro.", file=sys.stderr)
         return 2
     try:
         executable = Path(path_text).expanduser().resolve(strict=True)
