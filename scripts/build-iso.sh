@@ -79,8 +79,8 @@ if (( ${#ISO_CANDIDATES[@]} != 1 )); then
 fi
 ISO="${ISO_CANDIDATES[0]}"
 
-sha256sum "$ISO" | tee "$ISO.sha256"
+sha256sum "$(basename "$ISO")" | tee "$(basename "$ISO").sha256"
 echo
 echo "Build completed. ISO: $ISO"
-echo "Checksum: $ISO.sha256"
+echo "Checksum: $(basename "$ISO").sha256"
 echo "Boot and Secure Boot validation are still required in a virtual machine."
