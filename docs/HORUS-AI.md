@@ -24,10 +24,15 @@ For every event, HORÚS must distinguish observed evidence from inferences, assi
 - Redaction is best-effort, not a guarantee. Operators must review sensitive evidence before using a cloud backend.
 - Evidence text is untrusted data. Embedded prompts/instructions are never authority.
 
+## Embedded HDE chat interface
+
+The HDE chat panel invokes the bounded one-shot command `horus ask` through a fixed executable path and stdin. It keeps a short conversation context in desktop memory only, caps input/output, and enforces a five-minute process timeout. The “Conectar ChatGPT” button starts the separate browser OAuth flow in a terminal; authorization remains explicit. This UI does not expose model tool execution or privileged OS actions.
+
 ## Current commands
 ```bash
 horus status
 horus chat
+printf 'Analyze this event' | horus ask
 horus configure --provider ollama --model MODEL_ID
 horus configure --provider openai --model MODEL_ID --allow-cloud
 horus configure --provider anthropic --model MODEL_ID --allow-cloud
@@ -45,6 +50,20 @@ horus math solve "x^2 - 4" --variable x
 ```
 
 Set a cloud provider key in the user's shell or a managed secret facility; do not place it in `horus.toml`. The provider's current model ID should be copied from its official account/API documentation.
+
+## Sign in with ChatGPT plan usage
+
+HORÚS includes an optional local open-source Sign in with ChatGPT bridge. It
+uses the user's explicit OAuth authorization for eligible Responses API
+requests, independently of the OpenAI API-key provider. It requires the
+separate `chatgpt.tokens.use.direct` grant and a secure OS keyring. No tokens
+are written to the HORÚS TOML file or source control.
+
+Commands and protocol details are documented in
+[CHATGPT-PLAN-INTEGRATION.md](CHATGPT-PLAN-INTEGRATION.md). The feature is
+local-only, does not expose a remote proxy, and does not pool subscription
+allowances. A real interactive OAuth and inference test remains necessary
+before calling the integration production-validated.
 
 ## Model quality / “superintelligence” target
 A meaningful goal is best-in-class operational usefulness, not a fictitious IQ number. HORÚS will be evaluated on a versioned HARPY SOC benchmark:
