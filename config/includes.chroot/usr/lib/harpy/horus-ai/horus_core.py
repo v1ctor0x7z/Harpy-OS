@@ -434,6 +434,27 @@ def status() -> int:
     return 0
 
 
+
+def ask_once() -> int:
+    """One-shot stdin interface used by the HDE chat panel; no shell or tool execution."""
+    message = sys.stdin.read(20001)
+    if len(message) > 20000:
+        print("Mensagem muito longa: limite de 20.000 caracteres.", file=sys.stderr)
+        return 2
+    message = message.strip()
+    if not message:
+        print("Digite uma mensagem antes de enviar.", file=sys.stderr)
+        return 2
+    try:
+        config = load_config()
+        answer = query_model(config, message)
+        print(answer)
+        return 0
+    except RuntimeError as exc:
+        print(f"Erro HORÚS: {exc}", file=sys.stderr)
+        return 2
+
+
 def chat() -> int:
     try:
         config = load_config()
@@ -500,6 +521,7 @@ def main() -> int:
     math.add_argument("--variable", default="x", choices=["x", "y", "z"])
     sub.add_parser("soc", help="mostrar o fluxo de trabalho SOC e limites de segurança")
     sub.add_parser("chat", help="abrir uma sessão interativa com HORÚS")
+    sub.add_parser("ask", help="processar uma única mensagem recebida por stdin (interface HDE)")
     chatgpt = sub.add_parser("chatgpt", help="conectar e gerenciar o uso autorizado do plano ChatGPT")
     chatgpt.add_argument("action", choices=["connect", "status", "models", "disconnect"])
 
@@ -510,6 +532,8 @@ def main() -> int:
         return configure(args)
     if args.command == "chat":
         return chat()
+    if args.command == "ask":
+        return ask_once()
     if args.command == "chatgpt":
         try:
             from chatgpt_plan import main as chatgpt_main
