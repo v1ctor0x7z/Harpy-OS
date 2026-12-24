@@ -16,7 +16,7 @@ else
     exit 1
 fi
 
-if ! locale -a | grep -qi pt_BR.utf8; then
+if ! locale -a | grep -Fqi pt_BR.utf8; then
     echo "HARPY: pt_BR.UTF-8 was not generated; check /etc/locale.gen and the locales package." >&2
     exit 1
 fi
