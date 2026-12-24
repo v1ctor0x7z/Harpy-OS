@@ -59,8 +59,8 @@ class HpmTests(unittest.TestCase):
             return SimpleNamespace(returncode=0)
         result = MODULE.transaction("upgrade", [], runner, lambda prompt: "UPGRADE")
         self.assertEqual(result, 0)
-        self.assertEqual(calls[0], ["apt-get", "--simulate", "full-upgrade"])
-        self.assertEqual(calls[1], ["sudo", "apt-get", "full-upgrade"])
+        self.assertEqual(calls[0], ["apt-get", "--simulate", "dist-upgrade"])
+        self.assertEqual(calls[1], ["sudo", "apt-get", "dist-upgrade"])
 
     def test_source_and_overlay_are_identical(self):
         source = ROOT / "hpm/hpm.py"
