@@ -73,10 +73,15 @@ assert 'name: "HORÚS AI"' in qml and 'action: "horus"' in qml
 assert 'name: "ANTSPY"' in qml and 'name: "HPM"' in qml
 assert 'app: "antspy"' in qml and 'app: "packages"' in qml and 'app: "arsenal"' in qml
 assert "QProcess::startDetached(program, arguments)" in backend
-assert "void SystemInfo::askHorus" in backend and 'process->setArguments({QStringLiteral("ask")})' in backend
+assert "void SystemInfo::askHorus" in backend and 'process->setArguments({QStringLiteral("ask"), QStringLiteral("--mode"), mode})' in backend
 assert "horusBusyChanged" in backend and "horusOutputLimitExceeded" in backend
 assert 'appId == QStringLiteral("horus-auth")' in backend
-assert 'id: horusPanel' in qml and 'systemInfo.askHorus(payload)' in qml
+assert 'id: horusPanel' in qml and 'systemInfo.askHorus(payload, root.horusMode)' in qml
+assert 'property string horusMode: "general"' in qml
+assert 'function setHorusMode(mode)' in qml and 'id: horusModeSelector' in qml
+header = (HDE / "src/SystemInfo.h").read_text(encoding="utf-8")
+assert "askHorus(const QString &prompt, const QString &mode)" in header
+assert 'mode != QStringLiteral("general")' in backend and 'mode != QStringLiteral("soc")' in backend
 assert 'Conectar ChatGPT' in qml and 'systemInfo.launchApplication("horus-auth")' in qml
 assert 'name: "WINBRIDGE"' in qml and 'app: "winbridge"' in qml
 assert "message.length > 8000" in qml and "slice(-60000)" in qml
