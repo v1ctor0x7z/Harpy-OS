@@ -44,7 +44,7 @@ def transaction(action: str, packages: Sequence[str] | None = None,
     if action == "upgrade" and packages:
         raise ValueError("full-upgrade não aceita nomes de pacote nesta interface.")
 
-    simulated = ["apt-get", "--simulate", action if action != "upgrade" else "full-upgrade"]
+    simulated = ["apt-get", "--simulate", action if action != "upgrade" else "dist-upgrade"]
     if clean:
         simulated += ["--", *clean]
     print("HPM: simulando a transação; nenhuma alteração será aplicada nesta etapa.")
