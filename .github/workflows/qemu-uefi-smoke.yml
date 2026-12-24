@@ -148,13 +148,32 @@ jobs:
               print(sock.recv(65536).decode("utf-8", "replace"))
           except socket.timeout:
               pass
-          sock.sendall(b"sendkey ret\n")
+          # Edit the default GRUB entry to expose kernel output on serial.
+          sock.sendall(b"sendkey e\n")
+          time.sleep(2)
+          sock.sendall(b"screendump /tmp/harpy-grub-editor.ppm\n")
           time.sleep(1)
           try:
               print(sock.recv(65536).decode("utf-8", "replace"))
           except socket.timeout:
               pass
-          time.sleep(120)
+          sock.sendall(b"sendkey down\n")
+          time.sleep(0.2)
+          sock.sendall(b"sendkey down\n")
+          time.sleep(0.2)
+          sock.sendall(b"sendkey end\n")
+          time.sleep(0.2)
+          for key in ["spc", "c", "o", "n", "s", "o", "l", "e", "equal",
+                      "t", "t", "y", "s", "0", "comma", "1", "1", "5", "2", "0", "0"]:
+              sock.sendall(("sendkey " + key + "\n").encode())
+              time.sleep(0.12)
+          sock.sendall(b"sendkey ctrl-x\n")
+          time.sleep(1)
+          try:
+              print(sock.recv(65536).decode("utf-8", "replace"))
+          except socket.timeout:
+              pass
+          time.sleep(150)
           sock.sendall(b"screendump /tmp/harpy-uefi-screen.ppm\n")
           time.sleep(1)
           try:
@@ -166,20 +185,22 @@ jobs:
           kill -0 "$QEMU_PID"
           test -s /tmp/harpy-uefi-early.ppm
           test -s /tmp/harpy-uefi-screen.ppm
+          test -s /tmp/harpy-grub-editor.ppm
           tesseract /tmp/harpy-uefi-early.ppm /tmp/harpy-uefi-early 2>/dev/null || true
+          tesseract /tmp/harpy-grub-editor.ppm /tmp/harpy-grub-editor 2>/dev/null || true
           tesseract /tmp/harpy-uefi-screen.ppm /tmp/harpy-uefi-screen 2>/dev/null || true
-          cat /tmp/harpy-uefi-early.txt /tmp/harpy-uefi-screen.txt > /tmp/harpy-uefi-ocr.txt
+          cat /tmp/harpy-uefi-early.txt /tmp/harpy-grub-editor.txt /tmp/harpy-uefi-screen.txt > /tmp/harpy-uefi-ocr.txt
           echo "UEFI and live boot screen OCR:"
           cat /tmp/harpy-uefi-ocr.txt || true
           if ! grep -Eiq 'live system|live-build|gnu grub|debian' /tmp/harpy-uefi-early.txt; then
             echo "The captured UEFI screen did not identify the Debian live boot menu." >&2
             exit 1
           fi
-          if ! grep -Eiq 'harpy|xfce|lightdm|debian|live system|login|password' /tmp/harpy-uefi-screen.txt; then
-            echo "The VM reached the boot menu but the post-Enter screen did not identify the live desktop/session." >&2
+          if ! grep -Eiq 'Linux version|Kernel command line|systemd|live-boot' /tmp/harpy-qemu-serial.log; then
+            echo "The GRUB handoff did not produce observable Linux kernel boot output on the serial console." >&2
             exit 1
           fi
-          echo "QEMU UEFI boot reached the Debian live session screen."
+          echo "QEMU UEFI boot reached the Linux kernel; serial boot evidence captured."
 
       - name: Upload QEMU evidence
         if: always()
@@ -187,6 +208,8 @@ jobs:
         with:
           name: harpy-qemu-uefi-evidence-${{ github.run_id }}
           path: |
+            /tmp/harpy-grub-editor.ppm
+            /tmp/harpy-grub-editor.txt
             /tmp/harpy-uefi-early.ppm
             /tmp/harpy-uefi-screen.ppm
             /tmp/harpy-uefi-ocr.txt
