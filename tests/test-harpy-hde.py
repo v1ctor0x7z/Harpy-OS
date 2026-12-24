@@ -41,7 +41,12 @@ assert "WIFI" not in qml
 assert "Harpia harpyja" in (HDE / "assets/harpy-wallpaper.svg").read_text(encoding="utf-8")
 assert ".section(" not in backend
 assert "HARPY_HDE_SMOKE_TEST" in main_cpp
+assert 'setContextProperty(QStringLiteral("harpySmokeTest"), smokeTest)' in main_cpp
 assert "QTimer::singleShot" in main_cpp
+assert "HARPY_HDE_SMOKE_OK: 4 SVG images loaded" in qml
+assert "Image.Ready" in qml
+for image_id in ("wallpaperImage", "topLogoImage", "centerLogoImage", "launcherLogoImage"):
+    assert f"id: {image_id}" in qml
 assert "if (!QFileInfo::exists(systemctl))" in backend
 for svg in (HDE / "assets").glob("*.svg"):
     ET.parse(svg)
@@ -55,16 +60,19 @@ assert labwc_xml.find("./windowRules/windowRule[@identifier='harpy-hde']/action[
 assert "labwc" in packages and "qt6-wayland" in packages
 assert "lxqt-policykit" in packages and "lxqt-policykit-agent" in autostart
 assert "qt6-base-dev" in packages and "qt6-declarative-dev" in packages
+assert "qt6-svg-plugins" in packages, "The installed HDE image must include Qt SVG image support."
 assert "cmake --build" in hook and "apt-get purge" in hook
 assert 'cp -a "$ROOT/hde/." "$HDE_SOURCE/"' in configure
 assert "xfce" in (ROOT / "config/includes.chroot/etc/lightdm/lightdm.conf.d/50-harpy-live.conf").read_text(encoding="utf-8").lower()
 
-for allowed in ['"terminal"', '"files"', '"monitor"', '"network"', '"audio"', '"status"', '"security"', '"arsenal"', '"antspy"', '"packages"', '"horus"']:
+for allowed in ['"terminal"', '"files"', '"monitor"', '"network"', '"audio"', '"status"', '"security"', '"horus"', '"antspy"', '"packages"', '"arsenal"', '"winbridge"']:
     assert f"appId == QStringLiteral({allowed})" in backend
 assert "system(" not in backend
+assert 'name: "HORÚS AI"' in qml and 'action: "horus"' in qml
+assert 'name: "ANTSPY"' in qml and 'name: "HPM"' in qml
+assert 'app: "antspy"' in qml and 'app: "packages"' in qml and 'app: "arsenal"' in qml
 assert "QProcess::startDetached(program, arguments)" in backend
-assert 'name: "HORÚS AI"' in qml and 'app: "horus"' in qml
-assert 'name: "ANTSPY"' in qml and 'app: "antspy"' in qml
-assert 'name: "HPM"' in qml and 'app: "packages"' in qml
-assert 'name: "Security Arsenal"' in qml and 'app: "arsenal"' in qml
+assert "void SystemInfo::askHorus" in backend and 'process->setArguments({QStringLiteral("ask")})' in backend
+assert "horusBusyChanged" in backend and "horusOutputLimitExceeded" in backend
+assert 'appId == QStringLiteral("horus-auth")' in backend
 print("HARPY HDE static checks passed.")
