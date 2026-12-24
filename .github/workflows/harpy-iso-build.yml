@@ -66,15 +66,23 @@ jobs:
       - name: Configure and build in privileged Debian Trixie container
         shell: bash
         run: |
-          WORKSPACE="${{ github.workspace }}"
-          printf 'Binding checkout workspace: %s\n' "$WORKSPACE"
-          test -d "$WORKSPACE"
-          docker run --rm --privileged \
-            -e DEBIAN_FRONTEND=noninteractive \
-            --mount "type=bind,source=$WORKSPACE,target=/workspace" \
-            -w /workspace \
-            debian:trixie \
+          WORKSPACE="$(realpath "${{ github.workspace }}")"
+          printf 'Binding checkout workspace: %s\\n' "$WORKSPACE"
+          test -d "$WORKSPACE/.git"
+          test -s "$WORKSPACE/README.md"
+          mkdir -p "$WORKSPACE/logs"
+          # Preflight the exact bind mount before installing the build toolchain.
+          docker run --rm --volume "$WORKSPACE:/workspace:ro" debian:trixie \\
+            bash -Eeuo pipefail -c 'test -d /workspace/.git && test -s /workspace/README.md && stat -c "mounted checkout uid=%u gid=%g" /workspace'
+          docker run --rm --privileged \\
+            -e DEBIAN_FRONTEND=noninteractive \\
+            --volume "$WORKSPACE:/workspace:rw" \\
+            -w /workspace \\
+            debian:trixie \\
             bash -Eeuo pipefail -c '
+              mkdir -p /workspace/logs
+              exec > >(tee /workspace/logs/iso-build-container.log) 2>&1
+              test -d /workspace/.git
               apt-get update
               apt-get install -y --no-install-recommends \
                 ca-certificates sudo live-build debootstrap \
@@ -95,6 +103,7 @@ jobs:
                 exit 1
               fi
               useradd --create-home --uid "$BUILD_UID" --gid "$BUILD_GID" --shell /bin/bash harpy-builder
+              chown "$BUILD_UID:$BUILD_GID" /workspace/logs
               printf "%s\n" "harpy-builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/harpy-builder
               chmod 0440 /etc/sudoers.d/harpy-builder
               visudo -cf /etc/sudoers.d/harpy-builder
@@ -103,12 +112,22 @@ jobs:
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-core.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-arsenal.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-horus.sh
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 tests/test-antspy.py
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 tests/test-hpm.py
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash tests/test-harpy-build.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/configure-live-build.sh trixie
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash scripts/build-iso.sh
 
               echo "ISO outputs:"
-              find /workspace/build -maxdepth 1 -type f \( -name "*.iso" -o -name "*.iso.sha256" \) -printf "%f %s bytes\n"
+              find /workspace/build -maxdepth 1 -type f \\( -name "*.iso" -o -name "*.iso.sha256" \\) -printf "%f %s bytes\\n"
+              shopt -s nullglob
+              images=(/workspace/build/*.iso)
+              if [ "${#images[@]}" -ne 1 ]; then
+                echo "Expected exactly one generated ISO, found ${#images[@]}." >&2
+                exit 1
+              fi
+              test -s "${images[0]}.sha256"
+              (cd /workspace/build && sha256sum -c "$(basename "${images[0]}").sha256")
             '
 
       - name: Upload experimental ISO and SHA-256
