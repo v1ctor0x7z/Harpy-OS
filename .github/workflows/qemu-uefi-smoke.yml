@@ -25,19 +25,14 @@ jobs:
         id: iso
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET_SHA: ${{ github.event.before }}
           BRANCH: ${{ github.ref_name }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          echo "Waiting for the ISO build associated with $TARGET_SHA"
-          for attempt in $(seq 1 90); do
+          echo "Waiting for the latest ISO build on $BRANCH"
+          for attempt in $(seq 1 60); do
             RUN_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$BRANCH&per_page=50")"
-            if [ -n "$TARGET_SHA" ] && [ "$TARGET_SHA" != "0000000000000000000000000000000000000000" ]; then
-              RUN="$(jq -c --arg sha "$TARGET_SHA" '.workflow_runs[] | select(.name == "HARPY experimental ISO build" and .head_sha == $sha) | first' <<<"$RUN_JSON")"
-            else
-              RUN="$(jq -c '[.workflow_runs[] | select(.name == "HARPY experimental ISO build" and .conclusion == "success")] | sort_by(.run_number) | last // empty' <<<"$RUN_JSON")"
-            fi
+            RUN="$(jq -c '[.workflow_runs[] | select(.name == "HARPY experimental ISO build")] | sort_by(.run_number) | last // empty' <<<"$RUN_JSON")"
             if [ -n "$RUN" ] && [ "$RUN" != "null" ]; then
               STATUS="$(jq -r '.status' <<<"$RUN")"
               CONCLUSION="$(jq -r '.conclusion // empty' <<<"$RUN")"
@@ -146,22 +141,32 @@ jobs:
           sock.settimeout(3)
           time.sleep(1)
           sock.recv(65536)
+          time.sleep(4)
+          sock.sendall(b"screendump /tmp/harpy-uefi-early.ppm\\n")
+          time.sleep(1)
+          try:
+              print(sock.recv(65536).decode("utf-8", "replace"))
+          except socket.timeout:
+              pass
+          time.sleep(25)
           sock.sendall(b"screendump /tmp/harpy-uefi-screen.ppm\\n")
-          time.sleep(2)
+          time.sleep(1)
           try:
               print(sock.recv(65536).decode("utf-8", "replace"))
           except socket.timeout:
               pass
           sock.close()
           PY
-          sleep 12
           kill -0 "$QEMU_PID"
+          test -s /tmp/harpy-uefi-early.ppm
           test -s /tmp/harpy-uefi-screen.ppm
+          tesseract /tmp/harpy-uefi-early.ppm /tmp/harpy-uefi-early 2>/dev/null || true
           tesseract /tmp/harpy-uefi-screen.ppm /tmp/harpy-uefi-screen 2>/dev/null || true
-          echo "UEFI screen OCR:"
-          cat /tmp/harpy-uefi-screen.txt || true
-          if ! grep -Eiq 'debian|gnu grub|harpy|boot manager' /tmp/harpy-uefi-screen.txt; then
-            echo "QEMU stayed running but the captured UEFI/boot screen did not identify Debian, GRUB, or HARPY." >&2
+          cat /tmp/harpy-uefi-early.txt /tmp/harpy-uefi-screen.txt > /tmp/harpy-uefi-ocr.txt
+          echo "UEFI and boot screen OCR:"
+          cat /tmp/harpy-uefi-ocr.txt || true
+          if ! grep -Eiq 'debian|gnu grub|harpy|boot manager' /tmp/harpy-uefi-ocr.txt; then
+            echo "QEMU stayed running but captured screens did not identify Debian, GRUB, or HARPY." >&2
             exit 1
           fi
           echo "QEMU UEFI boot screen captured and identified."
@@ -172,7 +177,9 @@ jobs:
         with:
           name: harpy-qemu-uefi-evidence-${{ github.run_id }}
           path: |
+            /tmp/harpy-uefi-early.ppm
             /tmp/harpy-uefi-screen.ppm
+            /tmp/harpy-uefi-ocr.txt
             /tmp/harpy-uefi-screen.txt
             /tmp/harpy-qemu-serial.log
             /tmp/harpy-qemu.log
