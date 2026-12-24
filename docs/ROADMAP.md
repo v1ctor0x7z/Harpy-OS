@@ -20,6 +20,7 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [x] Select Calamares as the installer framework
 - [x] HARPY branding, slideshow, and graphical launcher source
 - [x] Guided/manual partition UI configuration and optional LUKS configuration source
+- [x] LUKS keyfile/initramfs/GRUB module order and unencrypted-boot warning are regression-tested
 - [x] Live LightDM/XFCE host and PolicyKit agent configuration
 - [x] Combined CORE/INSTALLER/HDE package, Calamares YAML, and nftables CI checks pass on commit c9551fd
 - [ ] Graphical installer launch in a Live VM
@@ -34,6 +35,8 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [x] Original harpy mascot vector assets and approved dark/neon-green visual direction
 - [x] Qt 6/C++ build, install, and offscreen QML smoke test pass in CI
 - [x] Initial session, launcher, panel, and local telemetry source integrated
+- [x] Embedded HORÚS chat supports general and SOC roles with context reset on role change
+- [x] Security-service telemetry uses asynchronous probes, not blocking UI-thread calls
 - [ ] Notifications and full settings system integrated
 - [ ] Accessibility and keyboard navigation
 - [x] Live-build configuration and HDE source/hook staging validation pass in Debian Trixie CI
