@@ -38,4 +38,4 @@ The launcher exposes HORÚS AI, ANTSPY, HPM, and the Security Arsenal as explici
 
 ## Known limitations
 
-This is the first source implementation, not a release-ready desktop. It still needs a clean Debian chroot build, Wayland runtime validation, UI/accessibility review, display-scaling tests, keyboard navigation, notification integration, session recovery, and a VM test matrix. HORÚS AI, ANTSPY, HPM, WINBRIDGE, and the full Security Arsenal are not implemented by this desktop shell.
+This is an initial desktop shell with allowlisted launchers and an embedded HORÚS chat panel. It still needs full Wayland VM validation, UI/accessibility review, display-scaling tests, keyboard navigation, notification integration, session recovery, and a VM test matrix. The module launchers do not imply that every underlying module is production-complete.
