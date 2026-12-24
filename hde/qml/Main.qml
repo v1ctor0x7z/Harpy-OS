@@ -24,6 +24,8 @@ ApplicationWindow {
         if (root.horusPanelOpen) {
             root.menuOpen = false
             root.systemPanelOpen = false
+        } else {
+            root.systemPanelOpen = true
         }
     }
 
@@ -408,7 +410,10 @@ ApplicationWindow {
                 }
                 Button {
                     text: "×"
-                    onClicked: root.horusPanelOpen = false
+                    onClicked: {
+                        root.horusPanelOpen = false
+                        root.systemPanelOpen = true
+                    }
                 }
             }
 
