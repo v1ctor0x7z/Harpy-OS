@@ -141,7 +141,7 @@ class AntspyTests(unittest.TestCase):
                     lambda: 0.0, lambda _: None,
                 )
             self.assertEqual(result, 130)
-            self.assertIn("\\nANTSPY: sessão interrompida", output.getvalue())
+            self.assertIn("\nANTSPY: sessão interrompida", output.getvalue())
 
     def test_missing_sidecar_fails_closed(self):
         path = self.root / "missing-hash.json"
