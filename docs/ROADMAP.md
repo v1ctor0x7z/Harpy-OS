@@ -52,7 +52,7 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [x] HPM guarded APT frontend with simulated transactions, explicit approval, conservative upgrade, and separately confirmed full-upgrade
 - [ ] Signed HARPY repository and Debian VM transaction/rollback validation
 - [ ] WINBRIDGE managed Wine prefixes and VM integration
-- [x] Initial HORÚS model adapters, SOC analysis, safe math, and read-only CLI framework
+- [x] Initial HORÚS model adapters, general-purpose conversation, selectable SOC mode, safe math, and read-only CLI framework
 - [ ] Local model runtime/model-weight provisioning and hardware-aware model selection
 - [ ] MITRE ATT&CK/Sigma knowledge retrieval and SIEM connectors
 - [ ] Multi-model council, approval broker, audit trail, and benchmark suite
