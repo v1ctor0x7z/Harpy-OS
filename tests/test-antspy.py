@@ -76,6 +76,43 @@ class AntspyTests(unittest.TestCase):
         overlay = ROOT / "config/includes.chroot/usr/lib/harpy/antspy/antspy.py"
         self.assertEqual(overlay.read_bytes(), (ROOT / "antspy/antspy.py").read_bytes())
 
+
+    def test_monitor_requires_exact_confirmation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            destination = Path(tmp) / "evidence"
+            calls = []
+            result = MODULE.monitor(60, 60, destination,
+                                    lambda _: "yes",
+                                    lambda: calls.append(1) or {"schema": "test"},
+                                    lambda: 0.0, lambda _: None)
+            self.assertEqual(result, 1)
+            self.assertFalse(destination.exists())
+            self.assertEqual(calls, [])
+
+    def test_monitor_creates_bounded_verified_snapshots(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            destination = Path(tmp) / "evidence"
+            state = {"time": 0.0}
+            def clock():
+                return state["time"]
+            def sleep(seconds):
+                state["time"] += seconds
+            def collect():
+                return {"schema": "harpy.antspy.test.v1", "captured_at": "fixed"}
+            result = MODULE.monitor(60, 120, destination, lambda _: "MONITOR",
+                                    collect, clock, sleep)
+            self.assertEqual(result, 0)
+            files = sorted(destination.glob("snapshot-*.json"))
+            self.assertEqual(len(files), 3)
+            self.assertEqual(destination.stat().st_mode & 0o777, 0o700)
+            self.assertTrue(all(MODULE.verify_evidence(path) for path in files))
+
+    def test_monitor_rejects_unbounded_parameters(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = MODULE.monitor(1, 86400, Path(tmp) / "evidence",
+                                    lambda _: self.fail("must reject before prompting"))
+            self.assertEqual(result, 2)
+
     def test_missing_sidecar_fails_closed(self):
         path = self.root / "missing-hash.json"
         path.write_text("{}\n", encoding="utf-8")
