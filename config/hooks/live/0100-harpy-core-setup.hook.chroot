@@ -8,17 +8,35 @@ if [ -e /usr/share/zoneinfo/America/Sao_Paulo ]; then
     printf '%s\n' 'America/Sao_Paulo' > /etc/timezone
 fi
 
+# Generate configured locales before update-locale validates the requested defaults.
+if command -v locale-gen >/dev/null 2>&1; then
+    locale-gen
+else
+    echo "HARPY: locale-gen is required to build the configured UTF-8 locales." >&2
+    exit 1
+fi
+
+if ! locale -a | grep -qi '^pt_BR\.utf8
+# Ensure shipped diagnostic tools are executable in the final image.
+if [ -f /usr/bin/harpyctl ]; then
+    chmod 0755 /usr/bin/harpyctl
+fi
+if [ -f /usr/lib/harpy/harpy-core-health.sh ]; then
+    chmod 0755 /usr/lib/harpy/harpy-core-health.sh
+fi
+
+echo "HARPY CORE post-package configuration completed."
+; then
+    echo "HARPY: pt_BR.UTF-8 was not generated; check /etc/locale.gen and the locales package." >&2
+    exit 1
+fi
+
 if command -v update-locale >/dev/null 2>&1; then
-    update-locale LANG=pt_BR.UTF-8 LC_MESSAGES=pt_BR.UTF-8
+    LC_ALL=C update-locale LANG=pt_BR.UTF-8 LC_MESSAGES=pt_BR.UTF-8
 fi
 
 install -d -o root -g root -m 0755 /etc/harpy
 install -d -o root -g root -m 0755 /var/lib/harpy
-
-# The locale source list is provided by the chroot overlay and generated here.
-if command -v locale-gen >/dev/null 2>&1; then
-    locale-gen
-fi
 
 # Ensure shipped diagnostic tools are executable in the final image.
 if [ -f /usr/bin/harpyctl ]; then
