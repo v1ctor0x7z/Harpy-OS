@@ -42,7 +42,7 @@ def transaction(action: str, packages: Sequence[str] | None = None,
         raise ValueError("Ação de transação não permitida.")
     clean = validate_packages(packages or []) if action != "upgrade" else []
     if action == "upgrade" and packages:
-        raise ValueError("full-upgrade não aceita nomes de pacote nesta interface.")
+        raise ValueError("dist-upgrade não aceita nomes de pacote nesta interface.")
 
     simulated = ["apt-get", "--simulate", action if action != "upgrade" else "dist-upgrade"]
     if clean:
@@ -64,7 +64,7 @@ def transaction(action: str, packages: Sequence[str] | None = None,
         print("HPM: confirmação não corresponde; nenhuma alteração aplicada.")
         return 1
 
-    command = ["sudo", "apt-get", action if action != "upgrade" else "full-upgrade"]
+    command = ["sudo", "apt-get", action if action != "upgrade" else "dist-upgrade"]
     if clean:
         command += ["--", *clean]
     print("HPM: iniciando transação aprovada via APT.")
@@ -86,7 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
     for action in ("install", "remove"):
         item = sub.add_parser(action, help=f"simula e solicita aprovação para {action}")
         item.add_argument("packages", nargs="+")
-    sub.add_parser("upgrade", help="simula e solicita aprovação para full-upgrade")
+    sub.add_parser("upgrade", help="simula e solicita aprovação para dist-upgrade")
     return parser
 
 
