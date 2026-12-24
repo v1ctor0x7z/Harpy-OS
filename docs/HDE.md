@@ -23,6 +23,10 @@ The source lives under hde/. scripts/configure-live-build.sh stages this source 
 
 XFCE remains the configured live-session fallback for now. The HDE session is installed as a selectable Wayland session, but the project must not switch the default login session until LightDM/display-manager compatibility, compositor startup, login, lock, suspend, multi-monitor, and fallback behavior have been tested in a disposable VM.
 
+## HORÚS AI launcher integration
+
+The launcher exposes HORÚS AI as an explicit application entry. The action is allowlisted in the C++ system bridge and starts `/usr/bin/horus chat` inside the fixed terminal executable. QML cannot pass arbitrary executable paths or shell commands. This is a launcher integration, not an embedded chat panel; model/provider setup and interactive session behavior remain part of HORÚS validation.
+
 ## Security boundaries
 
 - HDE system indicators are read-only.
