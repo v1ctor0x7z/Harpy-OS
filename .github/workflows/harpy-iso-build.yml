@@ -8,9 +8,10 @@ on:
       - "config/**"
       - "hde/**"
       - "horus/**"
+      - "antspy/**"
+      - "hpm/**"
+      - "winbridge/**"
       - "scripts/**"
-      - "tests/**"
-      - "docs/BUILD.md"
   pull_request:
     branches: [main]
     paths:
@@ -20,13 +21,16 @@ on:
       - "horus/**"
       - "antspy/**"
       - "winbridge/**"
+      - "hpm/**"
       - "scripts/**"
-      - "tests/**"
-      - "docs/**"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: harpy-iso-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-iso:
