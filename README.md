@@ -19,7 +19,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **HDE:** Native Wayland desktop shell based on Labwc, Qt 6, QML, and C++; XFCE remains the temporary recovery/live fallback until HDE passes VM tests.
 - **HPM:** guarded Debian APT frontend with read-only queries, simulated transactions, and explicit operator approval; no custom repository bootstrap yet. See [docs/HPM.md](docs/HPM.md).
 - **SECURITY ARSENAL:** curated defensive security and research tools.
-- **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
+- **WINBRIDGE:** optional Wine launcher with a dedicated user prefix and explicit execution confirmation; Wine is not a sandbox and is not installed by default. See [docs/WINBRIDGE.md](docs/WINBRIDGE.md).
 - **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
 - **ANTSPY:** opt-in, local-only, read-only endpoint inventory and SHA-256 evidence snapshots; no daemon or remote telemetry in v0.1. See [docs/ANTSPY.md](docs/ANTSPY.md).
 - **HARPY PQC:** standardized post-quantum cryptography for key establishment and signatures.
