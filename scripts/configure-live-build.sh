@@ -79,6 +79,13 @@ HARPYCTL="$TARGET_CONFIG/includes.chroot/usr/bin/harpyctl"
 if [[ -f "$HARPYCTL" ]]; then
     chmod 0755 "$HARPYCTL"
 fi
+ANTSPY_LAUNCHER="$TARGET_CONFIG/includes.chroot/usr/bin/antspy"
+if [[ -f "$ANTSPY_LAUNCHER" ]]; then
+    chmod 0755 "$ANTSPY_LAUNCHER"
+else
+    echo "ANTSPY launcher is missing from chroot overlay." >&2
+    exit 1
+fi
 HARPY_INSTALLER="$TARGET_CONFIG/includes.chroot/usr/bin/harpy-installer"
 if [[ -f "$HARPY_INSTALLER" ]]; then
     chmod 0755 "$HARPY_INSTALLER"
