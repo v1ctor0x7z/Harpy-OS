@@ -7,8 +7,7 @@ ConditionPathExists=/usr/lib/harpy/harpy-core-health.sh
 [Service]
 Type=oneshot
 ExecStart=/bin/bash /usr/lib/harpy/harpy-core-health.sh
-User=nobody
-Group=nogroup
+DynamicUser=yes
 NoNewPrivileges=yes
 PrivateTmp=yes
 PrivateDevices=yes
