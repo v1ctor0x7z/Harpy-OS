@@ -67,19 +67,13 @@ jobs:
         shell: bash
         run: |
           WORKSPACE="$(realpath "${{ github.workspace }}")"
-          printf 'Binding checkout workspace: %s\\n' "$WORKSPACE"
+          printf '%s\n' "Binding checkout workspace: $WORKSPACE"
           test -d "$WORKSPACE/.git"
           test -s "$WORKSPACE/README.md"
           mkdir -p "$WORKSPACE/logs"
           # Preflight the exact bind mount before installing the build toolchain.
-          docker run --rm --volume "$WORKSPACE:/workspace:ro" debian:trixie \\
-            bash -Eeuo pipefail -c 'test -d /workspace/.git && test -s /workspace/README.md && stat -c "mounted checkout uid=%u gid=%g" /workspace'
-          docker run --rm --privileged \\
-            -e DEBIAN_FRONTEND=noninteractive \\
-            --volume "$WORKSPACE:/workspace:rw" \\
-            -w /workspace \\
-            debian:trixie \\
-            bash -Eeuo pipefail -c '
+          docker run --rm --volume "$WORKSPACE:/workspace:ro" debian:trixie bash -Eeuo pipefail -c 'test -d /workspace/.git && test -s /workspace/README.md && stat -c "mounted checkout uid=%u gid=%g" /workspace'
+          docker run --rm --privileged -e DEBIAN_FRONTEND=noninteractive --volume "$WORKSPACE:/workspace:rw" -w /workspace debian:trixie bash -Eeuo pipefail -c '
               mkdir -p /workspace/logs
               exec > >(tee /workspace/logs/iso-build-container.log) 2>&1
               test -d /workspace/.git
