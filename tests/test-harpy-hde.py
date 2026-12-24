@@ -70,6 +70,6 @@ for allowed in ['"terminal"', '"files"', '"monitor"', '"network"', '"audio"', '"
 assert "system(" not in backend
 assert 'name: "HORÚS AI"' in qml and 'action: "horus"' in qml
 assert 'name: "ANTSPY"' in qml and 'name: "HPM"' in qml
-assert 'action: "antspy"' in qml and 'action: "packages"' in qml
+assert 'app: "antspy"' in qml and 'app: "packages"' in qml
 assert "QProcess::startDetached(program, arguments)" in backend
 print("HARPY HDE static checks passed.")
