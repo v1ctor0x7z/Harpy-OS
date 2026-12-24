@@ -21,7 +21,7 @@ hpm remove htop
 hpm upgrade
 ``
 
-Every transaction first runs an APT simulation. HPM then displays the requested operation and requires an exact interactive confirmation word (`INSTALL`, `REMOVE`, or `UPGRADE`). The real operation runs through `sudo apt-get`, which may request authentication and can present APT's own confirmation prompt. HPM never accepts arbitrary shell fragments, URLs, local package paths, repository definitions, or command-line options as package names. A transaction is not run from a background service.
+Every transaction first runs an APT simulation. HPM then displays the requested operation and requires an exact interactive confirmation word (`INSTALL`, `REMOVE`, or `UPGRADE`). The `hpm upgrade` action maps to APT's `apt-get dist-upgrade` command. The real operation runs through `sudo apt-get`, which may request authentication and can present APT's own confirmation prompt. HPM never accepts arbitrary shell fragments, URLs, local package paths, repository definitions, or command-line options as package names. A transaction is not run from a background service.
 
 ## Safety and limitations
 
