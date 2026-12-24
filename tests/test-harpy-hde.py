@@ -68,5 +68,6 @@ assert "xfce" in (ROOT / "config/includes.chroot/etc/lightdm/lightdm.conf.d/50-h
 for allowed in ['"terminal"', '"files"', '"monitor"', '"network"', '"audio"', '"status"', '"security"']:
     assert f"appId == QStringLiteral({allowed})" in backend
 assert "system(" not in backend
+assert 'name: "HORÚS AI"' in qml and 'action: "horus"' in qml
 assert "QProcess::startDetached(program, arguments)" in backend
 print("HARPY HDE static checks passed.")
