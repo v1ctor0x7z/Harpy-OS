@@ -13,7 +13,7 @@ This feature is for HARPY OS running locally on the user's own machine. Do not u
 - Dynamic first-time client registration; issued client ID is retained for subsequent authorization. `dynamic_agent_client` is never stored as a client.
 - ID token signature, issuer, audience, expiration, subject, and nonce validation against OpenAI's published OIDC metadata/JWKS.
 - Inference is blocked unless the token response grants `chatgpt.tokens.use.direct`.
-- OAuth access/refresh/ID tokens are stored in the operating-system keyring. The bridge deliberately fails closed when a secure keyring backend is absent; it does not fall back to plaintext token files or environment variables.
+- OAuth access/refresh/ID tokens are stored in the operating-system keyring. Only the first-party Secret Service and KWallet backends are accepted; positive backend priority alone is not treated as proof of secure storage. File, fallback, and plaintext backends are rejected.
 - A stable opaque `ext_agent_host_id` is stored with owner-only permissions.
 - Refresh-token rotation is persisted after successful refresh.
 - Requests use only `POST /v1/responses`, `store=false`, and `stream=true`. A response is accepted only after `response.completed`.
@@ -22,7 +22,7 @@ This feature is for HARPY OS running locally on the user's own machine. Do not u
 
 ## Runtime dependencies
 
-The Debian image installs `python3-jwt`, `python3-keyring`, and `gnome-keyring`. A desktop Secret Service session must be available and unlocked before connecting. The project does not bundle or copy the OpenAI DevKit source; this bridge follows the published protocol and keeps HARPY's Apache-2.0 source separate from the DevKit's noncommercial license.
+The Debian image installs `python3-jwt`, `python3-keyring`, `python3-secretstorage`, and `gnome-keyring`. A desktop Secret Service session must be available and unlocked before connecting. The project does not bundle or copy the OpenAI DevKit source; this bridge follows the published protocol and keeps HARPY's Apache-2.0 source separate from the DevKit's noncommercial license.
 
 ## Operator commands
 
