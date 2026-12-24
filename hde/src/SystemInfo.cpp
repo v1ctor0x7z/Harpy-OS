@@ -142,6 +142,14 @@ bool SystemInfo::launchApplication(const QString &appId)
         program = QStringLiteral("/usr/bin/nm-connection-editor");
     } else if (appId == QStringLiteral("audio")) {
         program = QStringLiteral("/usr/bin/pavucontrol");
+    } else if (appId == QStringLiteral("antspy")) {
+        program = QStringLiteral("/usr/bin/foot");
+        arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/antspy"),
+                     QStringLiteral("status")};
+    } else if (appId == QStringLiteral("packages")) {
+        program = QStringLiteral("/usr/bin/foot");
+        arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/hpm"),
+                     QStringLiteral("updates")};
     } else if (appId == QStringLiteral("horus")) {
         program = QStringLiteral("/usr/bin/foot");
         arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/horus"),
