@@ -139,9 +139,13 @@ jobs:
           BUILD_STATUS=$?
           set -e
           COPY_LOG_STATUS=0
-          COPY_BUILD_STATUS=0
+          COPY_ISO_STATUS=0
+          COPY_CHECKSUM_STATUS=0
           docker cp "$CONTAINER_NAME:/workspace/logs/." "$WORKSPACE/logs/" || COPY_LOG_STATUS=$?
-          docker cp "$CONTAINER_NAME:/workspace/build/." "$WORKSPACE/build/" || COPY_BUILD_STATUS=$?
+          # Copy the two regular output files individually. Copying the whole
+          # build directory archive can fail on hosted-runner filesystem metadata.
+          docker cp "$CONTAINER_NAME:/workspace/build/live-image-amd64.hybrid.iso" "$WORKSPACE/build/live-image-amd64.hybrid.iso" || COPY_ISO_STATUS=$?
+          docker cp "$CONTAINER_NAME:/workspace/build/live-image-amd64.hybrid.iso.sha256" "$WORKSPACE/build/live-image-amd64.hybrid.iso.sha256" || COPY_CHECKSUM_STATUS=$?
           docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
           rm -f "$SOURCE_TAR"
           if [ "$BUILD_STATUS" -ne 0 ]; then
@@ -152,9 +156,13 @@ jobs:
             echo "Could not copy build logs from the container (status $COPY_LOG_STATUS)." >&2
             exit "$COPY_LOG_STATUS"
           fi
-          if [ "$COPY_BUILD_STATUS" -ne 0 ]; then
-            echo "Could not copy ISO outputs from the container (status $COPY_BUILD_STATUS)." >&2
-            exit "$COPY_BUILD_STATUS"
+          if [ "$COPY_ISO_STATUS" -ne 0 ]; then
+            echo "Could not copy the ISO from the container (status $COPY_ISO_STATUS)." >&2
+            exit "$COPY_ISO_STATUS"
+          fi
+          if [ "$COPY_CHECKSUM_STATUS" -ne 0 ]; then
+            echo "Could not copy the ISO checksum from the container (status $COPY_CHECKSUM_STATUS)." >&2
+            exit "$COPY_CHECKSUM_STATUS"
           fi
           shopt -s nullglob
           HOST_IMAGES=("$WORKSPACE"/build/*.iso)
