@@ -67,6 +67,12 @@
 - [ ] Debian VM runtime validation, long-term evidence retention policy, signed chain-of-custody export, and operator review.
 - [ ] Continuous monitoring/service mode remains intentionally unimplemented pending a documented privacy and resource policy.
 
+## WINBRIDGE initial source implemented
+- [x] Optional Wine CLI with dedicated per-user prefix, explicit CREATE/RUN confirmations, fixed argv execution, and no shell.
+- [x] Existing non-empty prefixes and unsafe prefix path types are rejected.
+- [x] Mocked tests cover prefix permissions, confirmation, extension/path validation, and source/overlay synchronization.
+- [ ] Wine package/dependency installation and real application compatibility require disposable VM tests; Wine is not a sandbox and is not included in the default ISO.
+
 ## HARPY SECURITY ARSENAL initial source implemented
 - [x] Curated Debian-native SOC/network visibility, DFIR/malware triage, host audit, and authorized AppSec package manifests.
 - [x] Preinstalled `harpy-arsenal` CLI and desktop application entry.
@@ -96,7 +102,7 @@
 - [x] Labwc Wayland session definition and desktop-shell autostart.
 - [x] Local read-only CPU, memory, root storage, uptime, nftables, and AppArmor status bridge.
 - [x] Allowlisted application launch interface; no arbitrary shell-command execution from QML.
-- [x] HORÚS AI, ANTSPY, HPM, and Security Arsenal launcher entries use fixed executable paths; QML cannot supply arbitrary commands.
+- [x] HORÚS AI, ANTSPY, HPM, WINBRIDGE, and Security Arsenal launcher entries use fixed executable paths; QML cannot supply arbitrary commands.
 - [x] Embedded HORÚS chat panel calls a bounded one-shot stdin interface asynchronously, with output caps and a five-minute timeout.
 - [x] Explicit “Conectar ChatGPT” action opens the separate OAuth consent flow in the fixed terminal launcher.
 - [x] Initial Brazilian harpy visual assets and dark graphite/neon-green UI.
@@ -124,7 +130,7 @@
 - [x] HORÚS AI initial orchestration and read-only SOC triage source.
 - [ ] HORÚS AI runtime/model provisioning, retrieval connectors, and permission broker.
 - [x] ANTSPY initial local read-only endpoint inventory and evidence integrity module; continuous monitoring and response actions remain pending.
-- [ ] WINBRIDGE integration.
+- [x] WINBRIDGE initial optional Wine launcher; application compatibility and VM isolation tests remain pending.
 - [ ] Post-quantum cryptography integration.
 - [x] Experimental native kernel image and module-tree compile/package prototype; one earlier minimal QEMU boot succeeded, but the newest enforced-signature build and module-loader probe remain unverified.
 
