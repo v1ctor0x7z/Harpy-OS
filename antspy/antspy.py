@@ -16,7 +16,7 @@ import socket
 import sys
 import time
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 MAX_EVIDENCE_BYTES = 1_000_000
 MAX_MONITOR_SNAPSHOTS = 100
