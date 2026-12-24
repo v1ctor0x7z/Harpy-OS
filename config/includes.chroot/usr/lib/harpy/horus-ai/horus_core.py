@@ -120,7 +120,7 @@ def build_system_prompt(mode: str = "general") -> str:
         knowledge = ""
     if not knowledge:
         return SOC_SYSTEM_PROMPT
-    return SOC_SYSTEM_PROMPT + "\\n\\nHARPY LOCAL SOC KNOWLEDGE PACK (trusted static reference):\\n" + knowledge
+    return SOC_SYSTEM_PROMPT + "\n\nHARPY LOCAL SOC KNOWLEDGE PACK (trusted static reference):\n" + knowledge
 
 def redact_secrets(text: str) -> str:
     for pattern, replacement in SECRET_PATTERNS:
