@@ -12,6 +12,7 @@ on:
       - "hpm/**"
       - "winbridge/**"
       - "scripts/**"
+      - "tests/test-harpy-build.sh"
   workflow_dispatch:
 
 permissions:
