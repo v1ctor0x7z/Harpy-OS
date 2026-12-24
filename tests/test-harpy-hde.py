@@ -76,4 +76,8 @@ assert "QProcess::startDetached(program, arguments)" in backend
 assert "void SystemInfo::askHorus" in backend and 'process->setArguments({QStringLiteral("ask")})' in backend
 assert "horusBusyChanged" in backend and "horusOutputLimitExceeded" in backend
 assert 'appId == QStringLiteral("horus-auth")' in backend
+assert 'id: horusPanel' in qml and 'systemInfo.askHorus(payload)' in qml
+assert 'Conectar ChatGPT' in qml and 'systemInfo.launchApplication("horus-auth")' in qml
+assert 'name: "WINBRIDGE"' in qml and 'app: "winbridge"' in qml
+assert "message.length > 8000" in qml and "slice(-60000)" in qml
 print("HARPY HDE static checks passed.")
