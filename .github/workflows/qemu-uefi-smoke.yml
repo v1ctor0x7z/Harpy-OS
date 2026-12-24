@@ -158,7 +158,9 @@ jobs:
           except socket.timeout:
               pass
           sock.sendall(b"sendkey down\n")
-          time.sleep(0.2)
+          time.sleep(0.3)
+          sock.sendall(b"sendkey down\n")
+          time.sleep(0.3)
           sock.sendall(b"sendkey end\n")
           time.sleep(0.2)
           for key in ["spc", "c", "o", "n", "s", "o", "l", "e", "equal",
@@ -202,7 +204,7 @@ jobs:
             echo "The captured UEFI screen did not identify the Debian live boot menu." >&2
             exit 1
           fi
-          if ! grep -Eiq 'console=ttyS0' /tmp/harpy-grub-edited.txt; then
+          if ! grep -Eiq 'console=tty[sS][0-9oO]' /tmp/harpy-grub-edited.txt || ! grep -q '115200' /tmp/harpy-grub-edited.txt; then
             echo "Could not confirm the serial-console argument in the edited GRUB kernel line." >&2
             exit 1
           fi
