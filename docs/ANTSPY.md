@@ -12,10 +12,19 @@ It currently records:
 
 It deliberately does **not** collect process command lines, file contents, credentials, packet payloads, browser data, or user activity. It does not transmit telemetry, contact a remote service, run scans, kill processes, quarantine files, change firewall rules, or modify system configuration.
 
+## Bounded foreground monitoring
+
+```sh
+antspy monitor --interval 60 --duration 3600
+```
+
+Monitoring runs only in the foreground after the exact `MONITOR` confirmation. It is bounded to a maximum duration of 24 hours and at most 100 snapshots, stores evidence under the user's local state directory with owner-only permissions, and can be stopped with Ctrl+C. It does not install a daemon, enable a timer, or transmit telemetry. Retention/deletion remains an explicit operator task.
+
 ## Commands
 
 ```sh
 antspy status
+antspy monitor --interval 60 --duration 3600
 antspy snapshot --output "$HOME/antspy-evidence-$(date -u +%Y%m%dT%H%M%SZ).json"
 antspy verify "$HOME/antspy-evidence-YYYYMMDDTHHMMSSZ.json"
 ```
