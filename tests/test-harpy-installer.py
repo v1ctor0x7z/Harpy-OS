@@ -81,6 +81,7 @@ assert partition["defaultPartitionTableType"] == "gpt"
 assert partition["defaultFileSystemType"] == "ext4"
 assert partition["luksGeneration"] == "luks1"
 assert partition["preCheckEncryption"] is False
+assert partition["showNotEncryptedBootMessage"] is True
 assert partition["enableLuksAutomatedPartitioning"] is True
 
 unpack = load_yaml(base / "modules/unpackfs.conf")
