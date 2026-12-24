@@ -86,6 +86,13 @@ else
     echo "ANTSPY launcher is missing from chroot overlay." >&2
     exit 1
 fi
+HPM_LAUNCHER="$TARGET_CONFIG/includes.chroot/usr/bin/hpm"
+if [[ -f "$HPM_LAUNCHER" ]]; then
+    chmod 0755 "$HPM_LAUNCHER"
+else
+    echo "HPM launcher is missing from chroot overlay." >&2
+    exit 1
+fi
 HARPY_INSTALLER="$TARGET_CONFIG/includes.chroot/usr/bin/harpy-installer"
 if [[ -f "$HARPY_INSTALLER" ]]; then
     chmod 0755 "$HARPY_INSTALLER"
