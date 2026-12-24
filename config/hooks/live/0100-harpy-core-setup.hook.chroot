@@ -10,13 +10,13 @@ fi
 
 # Generate configured locales before update-locale validates the requested defaults.
 if command -v locale-gen >/dev/null 2>&1; then
-    locale-gen
+    LC_ALL=C locale-gen
 else
     echo "HARPY: locale-gen is required to build the configured UTF-8 locales." >&2
     exit 1
 fi
 
-if ! locale -a | grep -Fqi pt_BR.utf8; then
+if ! LC_ALL=C locale -a | grep -Fqi pt_BR.utf8; then
     echo "HARPY: pt_BR.UTF-8 was not generated; check /etc/locale.gen and the locales package." >&2
     exit 1
 fi
