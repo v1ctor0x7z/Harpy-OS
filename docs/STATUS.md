@@ -1,6 +1,6 @@
 # HARPY OS — Project Status
 
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-24  
 **Phase:** 3 — HARPY HDE initial source implementation
 
 ## Repository foundation
@@ -43,7 +43,14 @@
 - [x] Opt-in local-only read-only endpoint inventory (uptime, memory, process count, interface state, socket counts).
 - [x] Explicit JSON evidence snapshots with exclusive file creation, owner-only permissions, and SHA-256 sidecar verification.
 - [x] Synthetic procfs/sysfs tests cover privacy boundaries, integrity verification, tamper detection, and no-overwrite behavior.
-- [ ] Debian VM runtime validation, signed chain-of-custody export, retention policy, and continuous monitoring remain pending.
+- [x] Bounded opt-in foreground monitoring with exact confirmation, 60–3600 s interval, 60–86400 s duration, 100-snapshot cap, and owner-only evidence directory.
+- [ ] Debian VM runtime validation, signed chain-of-custody export, and retention policy remain pending.
+
+## WINBRIDGE initial source implemented
+- [x] Optional Wine launcher with a dedicated per-user prefix, explicit CREATE/RUN confirmations, fixed argv execution, and no shell.
+- [x] Existing non-empty prefixes, symlinked prefixes, and invalid prefix path types are rejected.
+- [x] Mocked tests cover prefix permissions, confirmation, executable validation, and source/overlay synchronization.
+- [ ] Wine package installation and real application compatibility require disposable VM tests; Wine is not a sandbox and is not installed by default.
 
 ## HARPY SECURITY ARSENAL initial source implemented
 - [x] Curated Debian-native SOC/network visibility, DFIR/malware triage, host audit, and authorized AppSec package manifests.
@@ -60,6 +67,9 @@
 - [x] Evidence size cap and best-effort redaction for common secret patterns.
 - [x] SymPy deterministic math interface behind a restricted AST parser; arbitrary Python execution is not permitted.
 - [x] Read-only analysis interface: no shell execution or autonomous response actions.
+- [x] Optional ChatGPT-plan provider using OAuth Authorization Code + PKCE, OIDC/JWKS validation, keyring-only token storage, direct-use scope checks, and non-stored Responses API streaming.
+- [x] Bounded one-shot `horus ask` stdin interface for the embedded HDE chat panel; cloud requests still require explicit `--allow-cloud` consent.
+- [ ] Real interactive OAuth consent, account eligibility, unlocked Secret Service, and live inference smoke test remain pending.
 - [ ] Debian Trixie package/dependency validation, build staging, and unit CI pass.
 - [ ] Runtime integration with a local model runtime and verified model weights.
 - [ ] Cloud provider credentials/configuration and privacy review.
@@ -70,7 +80,9 @@
 - [x] Qt 6 / QML / C++ shell source and CMake build definition.
 - [x] Labwc Wayland session definition and desktop-shell autostart.
 - [x] Local read-only CPU, memory, root storage, uptime, nftables, and AppArmor status bridge.
-- [x] Allowlisted application launch interface; HORÚS AI, ANTSPY, HPM, and Security Arsenal fixed launch entries are integrated; no arbitrary shell-command execution from QML.
+- [x] Allowlisted application launch interface; HORÚS AI, ANTSPY, HPM, WINBRIDGE, and Security Arsenal fixed launch entries are integrated; no arbitrary shell-command execution from QML.
+- [x] Embedded HORÚS chat panel uses an asynchronous fixed-path QProcess bridge, bounded input/output, and a five-minute timeout.
+- [x] Separate ChatGPT OAuth connection action opens the authorization flow in the fixed terminal launcher.
 - [x] Initial Brazilian harpy visual assets and dark graphite/neon-green UI.
 - [x] Live-build source staging and in-chroot compile hook.
 - [x] HDE source tests, Debian Qt build, installation, and offscreen QML smoke validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
@@ -94,9 +106,9 @@
 - [x] HPM initial guarded APT frontend; signed HARPY repository management remains pending.
 - [x] Security Arsenal CLI and HDE launcher integration; runtime validation and complete tool dependency closure remain pending.
 - [x] HORÚS AI initial orchestration and read-only SOC triage source.
-- [ ] HORÚS AI runtime/model provisioning, embedded HDE chat panel, retrieval connectors, and permission broker.
+- [ ] HORÚS AI runtime/model provisioning, retrieval connectors, permission broker, and runtime session validation.
 - [x] ANTSPY initial local read-only inventory and evidence-integrity module; continuous monitoring remains pending.
-- [ ] WINBRIDGE integration.
+- [x] WINBRIDGE initial optional Wine launcher; file-association integration and real application compatibility remain pending.
 - [ ] Post-quantum cryptography integration.
 - [ ] Native kernel research prototype.
 
@@ -106,7 +118,7 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. These do not prove a bootable ISO or a working graphical Wayland session. No full ISO build, successful disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
+Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. The first ISO attempts exposed unreliable bind-mount behavior. The workflow now transfers a `.git`-free source archive into an isolated Debian container with `docker cp`, then copies logs and artifacts back. A new ISO build is running with this no-bind-mount path. No successful ISO artifact, disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
 
 Latest combined validation: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50554288262
 See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.
