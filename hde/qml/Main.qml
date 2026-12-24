@@ -297,7 +297,8 @@ ApplicationWindow {
                         {name: "Status HARPY CORE", detail: "Diagnóstico local", glyph: "◈", app: "status"},
                         {name: "HORÚS AI", detail: "Assistente SOC e matemática", glyph: "✦", app: "horus"},
                         {name: "ANTSPY", detail: "Visibilidade local e evidências", glyph: "◉", app: "antspy"},
-                        {name: "HPM", detail: "Pacotes Debian e atualizações", glyph: "▤", app: "packages"}
+                        {name: "HPM", detail: "Pacotes Debian e atualizações", glyph: "▤", app: "packages"},
+                        {name: "Security Arsenal", detail: "Ferramentas defensivas", glyph: "⬡", app: "arsenal"}
                     ]
                     delegate: Rectangle {
                         Layout.fillWidth: true
