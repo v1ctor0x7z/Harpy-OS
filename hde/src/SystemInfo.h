@@ -47,7 +47,7 @@ private slots:
     void refresh();
 
 private:
-    bool serviceActive(const QString &unit) const;
+    void probeService(const QString &unit, bool &active, QProcess *&probe);
     void updateCpuUsage();
 
     int m_cpuUsage = 0;
@@ -58,6 +58,8 @@ private:
     QString m_uptimeLabel = QStringLiteral("—");
     bool m_firewallActive = false;
     bool m_appArmorActive = false;
+    QProcess *m_firewallProbe = nullptr;
+    QProcess *m_appArmorProbe = nullptr;
     quint64 m_previousTotal = 0;
     quint64 m_previousIdle = 0;
     bool m_hasCpuSample = false;
