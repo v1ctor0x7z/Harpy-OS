@@ -152,7 +152,8 @@ ApplicationWindow {
                     {glyph: ">_", label: "Terminal", action: "terminal"},
                     {glyph: "◎", label: "Rede", action: "network"},
                     {glyph: "⬡", label: "Segurança", action: "security"},
-                    {glyph: "▦", label: "Monitor", action: "monitor"}
+                    {glyph: "▦", label: "Monitor", action: "monitor"},
+                    {glyph: "✦", label: "HORÚS AI", action: "horus"}
                 ]
                 delegate: Rectangle {
                     width: 46
@@ -293,7 +294,8 @@ ApplicationWindow {
                         {name: "Monitor do Sistema", detail: "Processos e recursos", glyph: "▥", app: "monitor"},
                         {name: "Conexões de Rede", detail: "NetworkManager", glyph: "◎", app: "network"},
                         {name: "Segurança HARPY", detail: "Estado do sistema", glyph: "⬡", app: "security"},
-                        {name: "Status HARPY CORE", detail: "Diagnóstico local", glyph: "◈", app: "status"}
+                        {name: "Status HARPY CORE", detail: "Diagnóstico local", glyph: "◈", app: "status"},
+                        {name: "HORÚS AI", detail: "Assistente SOC e matemática", glyph: "✦", app: "horus"}
                     ]
                     delegate: Rectangle {
                         Layout.fillWidth: true
