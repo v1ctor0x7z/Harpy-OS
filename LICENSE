@@ -201,13 +201,3 @@ identification within third-party archives.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
-
-SCOPE NOTE
-
-This license notice is intended to cover original project files authored
-for HARPY OS by its contributors, to the extent those contributors have
-the rights to license them. Third-party software, libraries, assets,
-models, firmware, Debian packages, and other separately licensed
-materials remain under their respective licenses. This file does not
-relicense those materials. Review component-level license and attribution
-requirements before redistributing a combined image or release.
