@@ -45,23 +45,26 @@ SECURE_KEYRING_BACKENDS = frozenset({
 def _keyring():
     try:
         import keyring
-        backend = keyring.get_keyring()
-        backend_type = type(backend)
-        backend_id = f"{backend_type.__module__}.{backend_type.__qualname__}"
-        if backend_id not in SECURE_KEYRING_BACKENDS or getattr(backend, "priority", 0) <= 0:
-            raise RuntimeError(
-                "O backend selecionado não é um cofre do sistema aprovado "
-                "(Secret Service ou KWallet)."
-            )
-        return keyring
-    except (ImportError, RuntimeError) as exc:
+    except ImportError as exc:
         raise RuntimeError(
-            "Cofre seguro indisponível. Inicie e desbloqueie um Secret Service "
-            "(ex.: GNOME Keyring) ou KWallet; instale python3-keyring e "
-            "python3-secretstorage. HORÚS não aceitará backends de arquivo, "
-            "fallback ou armazenamento em texto puro."
+            "python3-keyring não está instalado; HORÚS não armazenará tokens em arquivos."
         ) from exc
 
+    try:
+        backend = keyring.get_keyring()
+    except Exception as exc:
+        raise RuntimeError(
+            "Nenhum cofre de credenciais do sistema está disponível ou desbloqueado."
+        ) from exc
+
+    backend_type = type(backend)
+    backend_id = f"{backend_type.__module__}.{backend_type.__qualname__}"
+    if backend_id not in SECURE_KEYRING_BACKENDS or getattr(backend, "priority", 0) <= 0:
+        raise RuntimeError(
+            f"Backend {backend_id} não é um cofre do sistema aprovado "
+            "(Secret Service ou KWallet); backends de arquivo e fallback são recusados."
+        )
+    return keyring
 
 def _host_id() -> str:
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
