@@ -23,9 +23,9 @@ The source lives under hde/. scripts/configure-live-build.sh stages this source 
 
 XFCE remains the configured live-session fallback for now. The HDE session is installed as a selectable Wayland session, but the project must not switch the default login session until LightDM/display-manager compatibility, compositor startup, login, lock, suspend, multi-monitor, and fallback behavior have been tested in a disposable VM.
 
-## HORÚS AI, ANTSPY, HPM, and Security Arsenal launchers
+## HORÚS AI launcher integration
 
-The desktop launcher exposes fixed entries for HORÚS AI (`horus chat`), ANTSPY (`antspy status`), HPM (`hpm updates`), and Security Arsenal (`harpy-arsenal status`). Each action is mapped to a compile-time application identifier and fixed executable/argument list in the C++ bridge. QML cannot supply arbitrary shell text or executable paths. The launchers are convenience entry points; the underlying tools retain their own permissions and confirmation requirements. This is not yet an embedded HORÚS chat panel.
+The launcher exposes HORÚS AI, ANTSPY, HPM, and the Security Arsenal as explicit application entries. The Arsenal entry opens its read-only tool inventory. ANTSPY opens its read-only local status view; HPM opens the read-only update listing. HORÚS AI opens its interactive chat. The action is allowlisted in the C++ system bridge and starts `/usr/bin/horus chat` inside the fixed terminal executable. QML cannot pass arbitrary executable paths or shell commands. This is a launcher integration, not an embedded chat panel; model/provider setup and interactive session behavior remain part of HORÚS validation.
 
 ## Security boundaries
 
@@ -38,4 +38,4 @@ The desktop launcher exposes fixed entries for HORÚS AI (`horus chat`), ANTSPY 
 
 ## Known limitations
 
-This is the first source implementation, not a release-ready desktop. It still needs a clean Debian chroot build, Wayland runtime validation, UI/accessibility review, display-scaling tests, keyboard navigation, notification integration, session recovery, and a VM test matrix. The launch entries are integrated, but the desktop still needs a graphical HORÚS chat panel, runtime tests for every launcher, and full Wayland VM validation. WINBRIDGE remains unimplemented.
+This is the first source implementation, not a release-ready desktop. It still needs a clean Debian chroot build, Wayland runtime validation, UI/accessibility review, display-scaling tests, keyboard navigation, notification integration, session recovery, and a VM test matrix. HORÚS AI, ANTSPY, HPM, WINBRIDGE, and the full Security Arsenal are not implemented by this desktop shell.
