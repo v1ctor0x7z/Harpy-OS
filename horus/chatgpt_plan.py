@@ -34,17 +34,32 @@ def _b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
 
 
+# Only first-party OS credential stores are accepted. A positive backend
+# priority is a selection hint, not proof that a backend encrypts secrets.
+SECURE_KEYRING_BACKENDS = frozenset({
+    "keyring.backends.SecretService.Keyring",
+    "keyring.backends.kwallet.DBusKeyring",
+})
+
+
 def _keyring():
     try:
         import keyring
         backend = keyring.get_keyring()
-        if getattr(backend, "priority", 0) <= 0:
-            raise RuntimeError("Nenhum cofre seguro do sistema está disponível.")
+        backend_type = type(backend)
+        backend_id = f"{backend_type.__module__}.{backend_type.__qualname__}"
+        if backend_id not in SECURE_KEYRING_BACKENDS or getattr(backend, "priority", 0) <= 0:
+            raise RuntimeError(
+                "O backend selecionado não é um cofre do sistema aprovado "
+                "(Secret Service ou KWallet)."
+            )
         return keyring
     except (ImportError, RuntimeError) as exc:
         raise RuntimeError(
-            "Cofre seguro indisponível. Inicie um Secret Service (ex.: GNOME Keyring) "
-            "e instale python3-keyring; HORÚS não gravará tokens em texto puro."
+            "Cofre seguro indisponível. Inicie e desbloqueie um Secret Service "
+            "(ex.: GNOME Keyring) ou KWallet; instale python3-keyring e "
+            "python3-secretstorage. HORÚS não aceitará backends de arquivo, "
+            "fallback ou armazenamento em texto puro."
         ) from exc
 
 
