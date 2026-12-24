@@ -23,9 +23,13 @@ The source lives under hde/. scripts/configure-live-build.sh stages this source 
 
 XFCE remains the configured live-session fallback for now. The HDE session is installed as a selectable Wayland session, but the project must not switch the default login session until LightDM/display-manager compatibility, compositor startup, login, lock, suspend, multi-monitor, and fallback behavior have been tested in a disposable VM.
 
-## HORÚS AI launcher integration
+## HORÚS AI launcher and embedded chat
 
-The launcher exposes HORÚS AI, ANTSPY, HPM, and the Security Arsenal as explicit application entries. The Arsenal entry opens its read-only tool inventory. ANTSPY opens its read-only local status view; HPM opens the read-only update listing. HORÚS AI opens its interactive chat. The action is allowlisted in the C++ system bridge and starts `/usr/bin/horus chat` inside the fixed terminal executable. QML cannot pass arbitrary executable paths or shell commands. This is a launcher integration, not an embedded chat panel; model/provider setup and interactive session behavior remain part of HORÚS validation.
+The desktop offers both a fixed-terminal HORÚS CLI launcher and an embedded chat panel in HDE. The embedded panel invokes the fixed `/usr/bin/horus` executable through an asynchronous `QProcess`, sends its prompt over stdin, caps input/output, enforces a five-minute timeout, and never routes text through a shell.
+
+The panel starts in **Geral** mode for broad conversation, engineering, mathematics, research, Linux, and defensive-security assistance. The operator can switch to **SOC** mode for alert triage and incident analysis; changing modes clears the in-memory chat history so the role-specific contexts do not mix. The CLI exposes the same selection through `horus chat --mode soc` and `horus ask --mode soc`. The `horus analyze` command always selects SOC mode. Both roles remain operator-assisted and have no autonomous OS action capability.
+
+The HDE's CPU, memory, storage, uptime, nftables, and AppArmor indicators are read-only. The two systemd service-state checks now run asynchronously and only one probe per service may be in flight, so a slow `systemctl` response does not block the UI thread.
 
 ## Security boundaries
 
