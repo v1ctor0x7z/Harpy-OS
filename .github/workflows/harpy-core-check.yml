@@ -66,6 +66,7 @@ jobs:
               nft --check --file /workspace/config/includes.chroot/etc/nftables.conf
               bash /workspace/tests/test-harpy-pqc.sh
               python3 /workspace/tests/test-horus.py
+              python3 /workspace/tests/test-antspy.py
               python3 /workspace/tests/test-harpy-installer.py
               python3 /workspace/tests/test-harpy-hde.py
               cmake -S /workspace/hde -B /tmp/harpy-hde-build -G Ninja -DCMAKE_BUILD_TYPE=Release
