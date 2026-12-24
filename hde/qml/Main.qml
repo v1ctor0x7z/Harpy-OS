@@ -14,7 +14,8 @@ ApplicationWindow {
     property bool menuOpen: true
     property bool systemPanelOpen: true
     property bool horusPanelOpen: false
-    property string horusTranscript: "HORÚS AI pronto. Configure um provedor em horus configure; o envio online exige consentimento explícito.\n"
+    property string horusMode: "general"
+    property string horusTranscript: "HORÚS AI pronto no modo Geral. Configure um provedor em horus configure; o envio online exige consentimento explícito.\n"
     property var horusHistory: []
     property string statusMessage: "Plataforma de ciberdefesa pronta"
     property string clockText: ""
@@ -29,6 +30,15 @@ ApplicationWindow {
         }
     }
 
+    function setHorusMode(mode) {
+        if ((mode !== "general" && mode !== "soc") || systemInfo.horusBusy || root.horusMode === mode)
+            return
+        root.horusMode = mode
+        root.horusHistory = []
+        const label = mode === "soc" ? "SOC" : "Geral"
+        root.horusTranscript = (root.horusTranscript + "\n[SISTEMA] Modo " + label + " ativado; histórico anterior limpo.\n").slice(-60000)
+    }
+
     function sendHorusMessage() {
         const message = horusInput.text.trim()
         if (!message || systemInfo.horusBusy)
@@ -38,12 +48,13 @@ ApplicationWindow {
             return
         }
         let context = root.horusHistory.slice(-10)
-        context.push("Analista: " + message)
+        const speaker = root.horusMode === "soc" ? "Analista" : "Você"
+        context.push(speaker + ": " + message)
         const payload = context.join("\n").slice(-20000)
         root.horusHistory = context
-        root.horusTranscript = (root.horusTranscript + "\nAnalista > " + message + "\n").slice(-60000)
+        root.horusTranscript = (root.horusTranscript + "\n" + speaker + " > " + message + "\n").slice(-60000)
         horusInput.text = ""
-        systemInfo.askHorus(payload)
+        systemInfo.askHorus(payload, root.horusMode)
     }
 
     Timer {
@@ -412,7 +423,23 @@ ApplicationWindow {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Text { text: "HORÚS AI"; color: "#a8ff48"; font.pixelSize: 17; font.bold: true }
-                    Text { text: "Analista SOC • Matemática • Operador assistido"; color: "#a8b6aa"; font.pixelSize: 10 }
+                    Text {
+                        text: root.horusMode === "general"
+                              ? "Assistente geral • Engenharia • Matemática • Pesquisa"
+                              : "Analista SOC • Evidências • Resposta defensiva"
+                        color: "#a8b6aa"
+                        font.pixelSize: 10
+                    }
+                }
+                ComboBox {
+                    id: horusModeSelector
+                    Layout.preferredWidth: 96
+                    model: ["Geral", "SOC"]
+                    currentIndex: root.horusMode === "soc" ? 1 : 0
+                    enabled: !systemInfo.horusBusy
+                    onActivated: function(index) {
+                        root.setHorusMode(index === 1 ? "soc" : "general")
+                    }
                 }
                 Button {
                     text: "×"
@@ -444,7 +471,7 @@ ApplicationWindow {
                 id: horusInput
                 Layout.fillWidth: true
                 Layout.preferredHeight: 76
-                placeholderText: "Descreva um alerta, evento ou problema..."
+                placeholderText: root.horusMode === "soc" ? "Descreva um alerta ou evidência para análise..." : "Converse com HORÚS sobre qualquer assunto..."
                 color: "#e9f1eb"
                 placeholderTextColor: "#85958a"
                 wrapMode: TextEdit.Wrap
