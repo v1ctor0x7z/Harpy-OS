@@ -2,7 +2,7 @@
 
 ## Scope
 
-WINBRIDGE v0.1 is a conservative launcher for Wine. It is optional and does not install Wine into the default ISO. The operator installs the Debian Wine package explicitly through HPM after reviewing APT's simulated transaction.
+WINBRIDGE v0.1 is a conservative launcher for Wine. It is optional and does not install Wine into the default ISO. Wine is not listed in any active `config/package-lists/*.list.chroot` manifest and is therefore excluded from the default ISO. The operator installs the Debian Wine package explicitly through HPM after reviewing APT's simulated transaction.
 
 ## Commands
 
