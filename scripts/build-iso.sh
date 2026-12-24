@@ -44,9 +44,6 @@ fi
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 LOG_FILE="$LOG_DIR/harpy-live-build-$STAMP.log"
-BUILD_MARKER="$(mktemp "$BUILD_DIR/.harpy-build-start.XXXXXX")"
-trap 'rm -f "$BUILD_MARKER"' EXIT
-
 echo "HARPY OS experimental ISO build"
 echo "Build directory: $BUILD_DIR"
 echo "Log file: $LOG_FILE"
@@ -69,15 +66,18 @@ fi
 # Keep the generated workspace maintainable for the unprivileged build user.
 sudo chown -R --no-dereference "$(id -u):$(id -g)" "$BUILD_DIR"
 
-while IFS= read -r -d '' candidate; do
-    ISO="$candidate"
-    break
-done < <(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.iso' -newer "$BUILD_MARKER" -print0)
+# Do not use mtime to identify the image. Reproducible builds may set
+# SOURCE_DATE_EPOCH, making a freshly generated ISO appear older than this run.
+mapfile -d '' ISO_CANDIDATES < <(
+    find "$BUILD_DIR" -maxdepth 1 -type f -name '*.iso' -size +0c -print0 | sort -z
+)
 
-if [[ -z "$ISO" ]]; then
-    echo "live-build returned success but no ISO file was found." >&2
+if (( ${#ISO_CANDIDATES[@]} != 1 )); then
+    echo "Expected exactly one non-empty ISO after live-build; found ${#ISO_CANDIDATES[@]}." >&2
+    printf 'Candidate: %s\n' "${ISO_CANDIDATES[@]}" >&2
     exit 1
 fi
+ISO="${ISO_CANDIDATES[0]}"
 
 sha256sum "$ISO" | tee "$ISO.sha256"
 echo
