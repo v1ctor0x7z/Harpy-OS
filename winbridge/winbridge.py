@@ -123,8 +123,8 @@ def configure(prefix: Path = DEFAULT_PREFIX, runner: Callable = subprocess.run,
     if not winecfg:
         print("WINBRIDGE: winecfg não encontrado. Instale Wine primeiro.", file=sys.stderr)
         return 127
-    if not prefix.is_dir():
-        print("WINBRIDGE: prefixo ausente. Execute 'harpy-winbridge init' primeiro.", file=sys.stderr)
+    if not prefix.is_dir() or prefix.is_symlink():
+        print("WINBRIDGE: prefixo ausente ou inválido. Execute 'harpy-winbridge init' primeiro.", file=sys.stderr)
         return 2
     return _run([winecfg], runner, _environment(prefix))
 
