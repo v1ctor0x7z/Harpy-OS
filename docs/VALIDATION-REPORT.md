@@ -79,3 +79,25 @@ The following are intentionally not marked as passed:
 ## Safe next milestone
 
 Build the experimental ISO in a Debian 13 Trixie or Debian WSL2 environment with at least 30 GiB free, then boot it in QEMU using disposable virtual disks. Validate the live session first, install to a disposable VM disk, verify first boot, and only then test optional LUKS. Do not use a physical disk for installation testing.
+
+
+## Runtime validation addendum — 2026-12-24
+
+### Experimental ISO artifact
+- ISO build and artifact upload completed successfully: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51495892409
+- The ISO artifact is approximately 1.91 GB (1,917,876,224 bytes before artifact packaging).
+- The SHA-256 sidecar was transferred with the ISO. A separate QEMU workflow downloaded the artifact and completed `sha256sum -c` successfully before boot.
+
+### QEMU UEFI boot
+- UEFI smoke-test run: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51502222078
+- QEMU used OVMF UEFI, a Q35 machine, TCG emulation, 4 GiB RAM, and two virtual CPUs.
+- The firmware loaded the Debian GRUB live menu. The default live entry was then booted with a temporary serial-console argument for observable evidence.
+- Captured serial output confirms Linux 6.12.122+deb13-amd64, the kernel command line, systemd reaching `basic.target`, and the live system reaching the `debian login:` prompt.
+- LightDM startup was requested, but the graphical LightDM/XFCE desktop was not independently confirmed as rendered or interactive. This remains a separate acceptance test.
+
+### Remaining acceptance gates
+- Secure Boot with firmware Secure Boot actually enabled.
+- Graphical LightDM/XFCE session, input, display scaling, and desktop usability.
+- Calamares installation to a disposable VM disk, first boot, and recovery.
+- Optional LUKS installation, unlock, and recovery.
+- Firewall, AppArmor, auditd, network, and physical-hardware runtime validation.
