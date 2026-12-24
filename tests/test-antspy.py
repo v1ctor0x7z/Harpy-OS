@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,6 +114,34 @@ class AntspyTests(unittest.TestCase):
             result = MODULE.monitor(1, 86400, Path(tmp) / "evidence",
                                     lambda _: self.fail("must reject before prompting"))
             self.assertEqual(result, 2)
+
+    def test_monitor_enforces_total_snapshot_retention_cap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            destination = Path(tmp) / "evidence"
+            destination.mkdir()
+            for index in range(99):
+                (destination / f"snapshot-old-{index:03d}.json").write_text("{}", encoding="utf-8")
+            result = MODULE.monitor(
+                60, 60, destination,
+                lambda _: self.fail("must reject before prompting"),
+                lambda: self.fail("must not collect"),
+            )
+            self.assertEqual(result, 2)
+            self.assertEqual(len(list(destination.glob("snapshot-*.json"))), 99)
+
+    def test_monitor_interrupt_prints_clean_line_and_stops(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = io.StringIO()
+            def interrupted():
+                raise KeyboardInterrupt
+            with redirect_stdout(output):
+                result = MODULE.monitor(
+                    60, 60, Path(tmp) / "evidence",
+                    lambda _: "MONITOR", interrupted,
+                    lambda: 0.0, lambda _: None,
+                )
+            self.assertEqual(result, 130)
+            self.assertIn("\\nANTSPY: sessão interrompida", output.getvalue())
 
     def test_missing_sidecar_fails_closed(self):
         path = self.root / "missing-hash.json"
