@@ -2,7 +2,7 @@ name: HARPY experimental ISO build
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
     paths:
       - ".github/workflows/harpy-iso-build.yml"
       - "config/**"
@@ -11,17 +11,6 @@ on:
       - "antspy/**"
       - "hpm/**"
       - "winbridge/**"
-      - "scripts/**"
-  pull_request:
-    branches: [main]
-    paths:
-      - ".github/workflows/harpy-iso-build.yml"
-      - "config/**"
-      - "hde/**"
-      - "horus/**"
-      - "antspy/**"
-      - "winbridge/**"
-      - "hpm/**"
       - "scripts/**"
   workflow_dispatch:
 
