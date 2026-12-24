@@ -17,7 +17,7 @@ grep -q '! -L "$hook"' "$ROOT/scripts/configure-live-build.sh"
 grep -q '30 \* 1024 \* 1024' "$BUILD"
 grep -q 'sha256sum' "$BUILD"
 grep -q 'mapfile -d' "$BUILD"
-grep -q 'find "$BUILD_DIR" -maxdepth 1 -type f -name \'*.iso\' -size +0c -print0' "$BUILD"
+grep -Fq "find \"\$BUILD_DIR\" -maxdepth 1 -type f -name '*.iso' -size +0c -print0" "$BUILD"
 ! grep -q -- '-newer "$BUILD_MARKER"' "$BUILD"
 # Reproducible-build timestamps may predate a marker created by this invocation.
 tmp="$(mktemp -d)"
