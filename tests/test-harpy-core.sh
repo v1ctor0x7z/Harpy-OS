@@ -27,6 +27,8 @@ required=(
   "config/hooks/live/0100-harpy-core-setup.hook.chroot"
   "scripts/configure-live-build.sh"
 )
+grep -qx "python3" "$ROOT/config/package-lists/harpy-core.list.chroot" || { echo "Python 3 runtime is required by HPM and ANTSPY." >&2; exit 1; }
+
 for rel in "${required[@]}"; do
   if [[ -s "$ROOT/$rel" ]]; then pass "$rel exists"; else bad "$rel missing or empty"; fi
 done
