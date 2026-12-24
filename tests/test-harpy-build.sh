@@ -26,6 +26,12 @@ printf 'iso fixture' > "$tmp/live-image-amd64.hybrid.iso"
 touch -d '@100' "$tmp/live-image-amd64.hybrid.iso"
 mapfile -d '' candidates < <(find "$tmp" -maxdepth 1 -type f -name '*.iso' -size +0c -print0 | sort -z)
 [[ "${#candidates[@]}" -eq 1 && "${candidates[0]}" == "$tmp/live-image-amd64.hybrid.iso" ]]
+grep -q 'concurrency:' "$WORKFLOW"
+grep -q 'cancel-in-progress: true' "$WORKFLOW"
+grep -q '      - "hpm/**"' "$WORKFLOW"
+grep -q '      - "antspy/**"' "$WORKFLOW"
+! grep -q '      - "tests/**"' "$WORKFLOW"
+! grep -q '      - "docs/**"' "$WORKFLOW"
 grep -q 'timeout-minutes: 240' "$WORKFLOW"
 grep -q -- '--privileged' "$WORKFLOW"
 grep -q 'github.workspace' "$WORKFLOW"
