@@ -30,6 +30,11 @@ grep -q 'harpy-horus.list.chroot' "$ROOT/config/package-lists/harpy-horus.list.c
 test -s "$ROOT/config/includes.chroot/usr/bin/antspy"
 test -s "$ROOT/config/includes.chroot/usr/lib/harpy/antspy/antspy.py"
 test -s "$ROOT/antspy/antspy.py"
+test -s "$ROOT/config/includes.chroot/usr/bin/hpm"
+test -s "$ROOT/config/includes.chroot/usr/lib/harpy/hpm/hpm.py"
+test -s "$ROOT/hpm/hpm.py"
+grep -q 'HPM_LAUNCHER' "$ROOT/scripts/configure-live-build.sh"
+grep -q 'chmod 0755 "$HPM_LAUNCHER"' "$ROOT/scripts/configure-live-build.sh"
 grep -q 'ANTSPY_LAUNCHER' "$ROOT/scripts/configure-live-build.sh"
 grep -q 'chmod 0755 "$ANTSPY_LAUNCHER"' "$ROOT/scripts/configure-live-build.sh"
 
