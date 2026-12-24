@@ -172,7 +172,7 @@ def monitor(interval: int, duration: int, output_dir: str | Path = DEFAULT_MONIT
     try:
         answer = confirmer("Digite MONITOR para iniciar: ")
     except (EOFError, KeyboardInterrupt):
-        print("\\nANTSPY: monitoramento cancelado.")
+        print("\nANTSPY: monitoramento cancelado.")
         return 130
     if answer != "MONITOR":
         print("ANTSPY: confirmação incorreta; nenhuma coleta iniciada.")
