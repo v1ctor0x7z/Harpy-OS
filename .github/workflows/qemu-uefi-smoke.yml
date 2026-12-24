@@ -200,8 +200,8 @@ jobs:
           cat /tmp/harpy-uefi-early.txt /tmp/harpy-grub-editor.txt /tmp/harpy-grub-edited.txt /tmp/harpy-uefi-screen.txt > /tmp/harpy-uefi-ocr.txt
           echo "UEFI and live boot screen OCR:"
           cat /tmp/harpy-uefi-ocr.txt || true
-          if ! grep -Eiq 'live system|live-build|gnu grub|debian' /tmp/harpy-uefi-early.txt; then
-            echo "The captured UEFI screen did not identify the Debian live boot menu." >&2
+          if ! grep -Eiq 'live system|live-build|gnu grub|debian' /tmp/harpy-grub-editor.txt; then
+            echo "The captured GRUB editor screen did not identify the Debian live boot menu." >&2
             exit 1
           fi
           if ! grep -Fq 'console=ttyS0,115200' /tmp/harpy-qemu-serial.log; then
