@@ -17,11 +17,11 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **HARPY CORE:** Debian base, boot, services, networking, hardware support, security baseline, diagnostics, recovery.
 - **HARPY INSTALLER:** Calamares-based graphical installation, guided/manual partitioning, optional disk encryption, user and boot setup.
 - **HDE:** Native Wayland desktop shell based on Labwc, Qt 6, QML, and C++; XFCE remains the temporary recovery/live fallback until HDE passes VM tests.
-- **HPM:** package and repository management.
+- **HPM:** guarded Debian APT frontend with read-only queries, simulated transactions, and explicit operator approval; custom signed repository management remains pending. See [docs/HPM.md](docs/HPM.md).
 - **SECURITY ARSENAL:** curated defensive security and research tools.
 - **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
 - **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
-- **ANTSPY:** endpoint monitoring and privacy controls.
+- **ANTSPY:** opt-in local-only endpoint inventory and SHA-256 evidence snapshots; no daemon or remote telemetry in v0.1. See [docs/ANTSPY.md](docs/ANTSPY.md).
 - **HARPY PQC:** integration of standardized post-quantum cryptography.
 - **NATIVE KERNEL RESEARCH:** parallel research track; not a release blocker.
 
@@ -53,7 +53,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - Custom Qt 6/QML desktop shell with a Portuguese launcher, dock, and system panel.
 - Labwc Wayland session source and a staged in-chroot compile hook.
 - Read-only CPU, RAM, root storage, uptime, nftables, and AppArmor indicators.
-- Strictly allowlisted application launching; no arbitrary command execution from the UI.
+- Strictly allowlisted application launching; HORÚS AI, ANTSPY, HPM, and Security Arsenal have fixed desktop launch entries; no arbitrary command execution from the UI.
 - Original dark graphite/green vector identity assets built around the Brazilian harpy eagle (Harpia harpyja): double crest, slate-grey head, facial disk, and dark plumage—not a bald eagle.
 - XFCE is retained as a safe fallback while the new session is validated.
 
