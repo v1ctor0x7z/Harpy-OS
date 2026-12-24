@@ -5,6 +5,12 @@ HORÚS is the local-first intelligence and SOC analysis layer of HARPY OS. It is
 
 The project does not claim a proprietary frontier foundation model, a human IQ score, or intelligence beyond known mathematical experts. Those properties cannot be created or verified by an OS package. HORÚS instead separates the assistant's orchestration, domain knowledge, deterministic tools, and language-model backends so the quality can be measured and improved.
 
+## General assistant and specialized SOC modes
+
+- **General mode:** the default for `horus chat`, `horus ask`, and the embedded HDE panel. It supports broad conversation, engineering, software development, mathematics, science, Linux, defensive cybersecurity, research, and learning without forcing a SOC-report template.
+- **SOC mode:** selected with `horus chat --mode soc`, `horus ask --mode soc`, or the HDE mode selector. It loads the dedicated defensive SOC prompt and local playbook. The `horus analyze` command always uses SOC mode.
+- Changing the HDE mode clears its in-memory conversation context so general and incident-analysis instructions are not mixed. Both modes retain the same operator-approval and no-autonomous-execution boundaries.
+
 ## Intelligence architecture
 - **Orchestrator:** normalizes input, applies redaction, selects a configured model backend, and assembles role-specific instructions.
 - **Model adapters:** Ollama local runtime, OpenAI Responses API, Anthropic Messages API, and Gemini Interactions API (the current default interface; `generateContent` is treated as legacy). Model IDs are configured by the operator instead of hard-coded, so provider catalogs can change without rebuilding the OS.
@@ -32,7 +38,9 @@ The HDE chat panel invokes the bounded one-shot command `horus ask` through a fi
 ```bash
 horus status
 horus chat
-printf 'Analyze this event' | horus ask
+horus chat --mode soc
+printf 'Explain a Linux namespace' | horus ask
+printf 'Analyze this alert' | horus ask --mode soc
 horus configure --provider ollama --model MODEL_ID
 horus configure --provider openai --model MODEL_ID --allow-cloud
 horus configure --provider anthropic --model MODEL_ID --allow-cloud
