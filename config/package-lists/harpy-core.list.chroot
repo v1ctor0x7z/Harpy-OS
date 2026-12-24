@@ -4,6 +4,7 @@
 # live-build provides the BIOS/UEFI bootloader in the binary stage.
 
 # Init, services, buses, and basic command environment
+python3
 bash-completion
 console-setup
 dbus
