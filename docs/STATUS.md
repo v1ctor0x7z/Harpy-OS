@@ -95,17 +95,27 @@
 - [ ] HDE session launches and renders correctly in a disposable Wayland VM.
 - [ ] Accessibility, scaling, keyboard navigation, multi-monitor, and fallback tested.
 
-## Runtime validation still required
-- [ ] Full ISO build succeeds.
-- [ ] Generated ISO SHA-256 is verified independently.
-- [ ] ISO boots in a UEFI virtual machine.
+## Runtime validation completed and remaining
+- [x] Full Debian 13 Trixie amd64 ISO build succeeds.
+- [x] ISO and SHA-256 sidecar are transferred to the GitHub Actions artifact store.
+- [x] Downloaded artifact passes `sha256sum -c` in an independent QEMU validation runner.
+- [x] ISO boots through OVMF UEFI and the Debian GRUB live menu in QEMU.
+- [x] Linux 6.12.122 kernel starts; systemd reaches `basic.target`; the live image reaches the serial `debian login:` prompt.
 - [ ] Secure Boot works with firmware Secure Boot actually enabled.
-- [ ] Live LightDM/XFCE session and Calamares launch work.
-- [ ] Unencrypted install to a disposable VM disk completes and boots.
+- [ ] Live LightDM/XFCE graphical session is fully rendered and interactive; LightDM start was requested, but graphical acceptance is not yet claimed.
+- [ ] Calamares graphical workflow and unencrypted installation to a disposable VM disk complete and boot.
 - [ ] Optional encrypted root install, LUKS unlock, and recovery pass.
 - [ ] HDE Wayland session starts and exits cleanly to the fallback.
 - [ ] DHCP/DNS/IPv4/IPv6, AppArmor, auditd, and health timer pass at runtime.
 - [ ] Physical hardware compatibility is recorded.
+
+## QEMU UEFI smoke-test evidence — 2026-12-24
+- ISO build run: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51495892409
+- QEMU UEFI run: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51502222078
+- The QEMU runner downloaded the uploaded ISO artifact and verified its SHA-256 sidecar before boot.
+- OVMF UEFI loaded the Debian GRUB menu; the default live entry was booted with a temporary serial-console argument for observability.
+- Serial evidence confirms Linux 6.12.122, the kernel command line, systemd `basic.target`, and the live serial login prompt.
+- The test does not certify the graphical LightDM/XFCE session, Calamares installation, Secure Boot, or physical hardware.
 
 ## Not yet implemented
 - [x] HPM initial guarded APT frontend; signed HARPY repository management remains pending.
@@ -123,6 +133,4 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-The current development branch has passed shell syntax and static source checks for CORE, INSTALLER, HDE, SECURITY ARSENAL, and HORÚS. Debian Trixie package/dependency simulation and nftables parsing are still being validated in the latest CI run. The ISO workflow now runs on relevant source pushes to `main` and `release/**`, rather than on every aggregate pull-request update, and cancels obsolete build runs for the same branch. The latest experimental ISO build is running here: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51488270642.
-
-A successful ISO upload and checksum have not yet been confirmed. No UEFI boot, Secure Boot with firmware enabled, graphical Live session, disk installation, encrypted-root reboot/unlock, or HDE Wayland VM session is claimed. See VALIDATION-REPORT.md and INSTALLER-TEST-PLAN.md for the remaining acceptance gates.
+The development branch has passed shell syntax and combined CORE/INSTALLER/HDE source validation on the latest relevant commits. The experimental ISO is now built and uploaded successfully, and its downloaded artifact passes SHA-256 verification in the QEMU workflow. The UEFI smoke test confirms the kernel and live userspace reach the serial login prompt. Graphical desktop, installation, Secure Boot, encrypted-root recovery, and physical hardware acceptance remain open gates. See VALIDATION-REPORT.md and INSTALLER-TEST-PLAN.md for the remaining acceptance work.
