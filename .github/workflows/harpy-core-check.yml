@@ -2,6 +2,7 @@ name: HARPY CORE and INSTALLER validation
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
