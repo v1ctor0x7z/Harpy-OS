@@ -364,7 +364,7 @@ def math_operation(action: str, expression: str, variable: str) -> str:
     return str(result)
 
 def configure(args) -> int:
-    if args.provider in {"openai", "anthropic", "gemini"} and not args.allow_cloud:
+    if args.provider in {"openai", "anthropic", "gemini", "chatgpt-plan"} and not args.allow_cloud:
         print("Provedor online requer confirmação explícita: acrescente --allow-cloud.", file=sys.stderr)
         return 2
     if args.provider == "ollama" and args.allow_cloud:
