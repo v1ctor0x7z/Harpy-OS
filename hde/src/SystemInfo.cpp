@@ -129,7 +129,7 @@ void SystemInfo::refresh()
 }
 
 
-void SystemInfo::askHorus(const QString &prompt)
+void SystemInfo::askHorus(const QString &prompt, const QString &mode)
 {
     const QByteArray request = prompt.toUtf8();
     if (m_horusBusy) {
@@ -138,6 +138,11 @@ void SystemInfo::askHorus(const QString &prompt)
     }
     if (request.trimmed().isEmpty() || request.size() > 20000) {
         emit horusError(QStringLiteral("A mensagem deve conter entre 1 e 20.000 bytes."));
+        return;
+    }
+
+    if (mode != QStringLiteral("general") && mode != QStringLiteral("soc")) {
+        emit horusError(QStringLiteral("Modo HORÚS inválido. Escolha Geral ou SOC."));
         return;
     }
 
@@ -222,7 +227,7 @@ void SystemInfo::askHorus(const QString &prompt)
     });
 
     process->setProgram(executable);
-    process->setArguments({QStringLiteral("ask")});
+    process->setArguments({QStringLiteral("ask"), QStringLiteral("--mode"), mode});
     process->start();
 }
 
