@@ -72,6 +72,10 @@ class AntspyTests(unittest.TestCase):
             MODULE.write_evidence(MODULE.collect_snapshot(self.proc, self.sys), path)
         self.assertEqual(path.read_text(encoding="utf-8"), "preserve me")
 
+    def test_image_overlay_matches_source(self):
+        overlay = ROOT / "config/includes.chroot/usr/lib/harpy/antspy/antspy.py"
+        self.assertEqual(overlay.read_bytes(), (ROOT / "antspy/antspy.py").read_bytes())
+
     def test_missing_sidecar_fails_closed(self):
         path = self.root / "missing-hash.json"
         path.write_text("{}\n", encoding="utf-8")
