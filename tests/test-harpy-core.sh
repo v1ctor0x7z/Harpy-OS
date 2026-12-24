@@ -55,8 +55,19 @@ else
   printf '[INFO] nftables parser check is delegated to the Debian CI job.\n'
 fi
 LOCALE_HOOK="$ROOT/config/hooks/live/0100-harpy-core-setup.hook.chroot"
-LOCALE_GEN_LINE="$(grep -nF "locale-gen" "$LOCALE_HOOK" | head -n1 | cut -d: -f1)"
-UPDATE_LOCALE_LINE="$(grep -nF "LC_ALL=C update-locale" "$LOCALE_HOOK" | head -n1 | cut -d: -f1)"
+LOCALE_GEN_LINE="$(grep -nE '^[[:space:]]*LC_ALL=C locale-gen[[:space:]]*
+if [[ -n "$LOCALE_GEN_LINE" && -n "$UPDATE_LOCALE_LINE" && "$LOCALE_GEN_LINE" -lt "$UPDATE_LOCALE_LINE" ]]; then
+  pass "UTF-8 locale is generated before update-locale"
+else
+  bad "locale generation must precede update-locale"
+fi
+grep -qF "pt_BR.UTF-8 UTF-8" "$ROOT/config/includes.chroot/etc/locale.gen" && pass "Brazilian Portuguese locale is enabled" || bad "pt_BR.UTF-8 is not enabled in locale.gen"
+grep -qx "locales" "$ROOT/config/package-lists/harpy-core.list.chroot" && pass "Debian locales package is included" || bad "Debian locales package is missing"
+
+if (( fail != 0 )); then echo "HARPY CORE checks failed." >&2; exit 1; fi
+echo "HARPY CORE static checks passed."
+ "$LOCALE_HOOK" | head -n1 | cut -d: -f1)"
+UPDATE_LOCALE_LINE="$(grep -nE '^[[:space:]]*LC_ALL=C update-locale ' "$LOCALE_HOOK" | head -n1 | cut -d: -f1)"
 if [[ -n "$LOCALE_GEN_LINE" && -n "$UPDATE_LOCALE_LINE" && "$LOCALE_GEN_LINE" -lt "$UPDATE_LOCALE_LINE" ]]; then
   pass "UTF-8 locale is generated before update-locale"
 else
