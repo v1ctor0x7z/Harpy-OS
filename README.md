@@ -20,7 +20,7 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **HPM:** guarded Debian APT frontend with read-only queries, simulated transactions, and explicit operator approval; no custom repository bootstrap yet. See [docs/HPM.md](docs/HPM.md).
 - **SECURITY ARSENAL:** curated defensive security and research tools.
 - **WINBRIDGE:** optional Wine launcher with a dedicated user prefix and explicit execution confirmation; Wine is not a sandbox and is not installed by default. See [docs/WINBRIDGE.md](docs/WINBRIDGE.md).
-- **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, Gemini, and ChatGPT-plan OAuth backends; embedded HDE chat; explicit cloud opt-in; no autonomous system actions. ChatGPT account eligibility and live OAuth/inference remain to be verified.
+- **HORÚS AI:** general-purpose, local-first assistant with a selectable specialized SOC mode; optional Ollama, OpenAI, Anthropic, Gemini, and ChatGPT-plan OAuth backends; embedded HDE chat; explicit cloud opt-in; no autonomous system actions. ChatGPT account eligibility and live OAuth/inference remain to be verified.
 - **ANTSPY:** opt-in, local-only, read-only endpoint inventory, bounded foreground monitoring, and SHA-256 evidence snapshots; no daemon or remote telemetry in v0.1. See [docs/ANTSPY.md](docs/ANTSPY.md).
 - **HARPY PQC:** standardized post-quantum cryptography for key establishment and signatures.
 - **HARPY NATIVE KERNEL:** dual-track Debian compatibility + HARPY-maintained Linux LTS derivative, with PQC-first artifact trust; experimental until all boot and recovery gates pass.
