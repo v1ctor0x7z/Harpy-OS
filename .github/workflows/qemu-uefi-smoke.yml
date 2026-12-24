@@ -148,7 +148,13 @@ jobs:
               print(sock.recv(65536).decode("utf-8", "replace"))
           except socket.timeout:
               pass
-          time.sleep(25)
+          sock.sendall(b"sendkey ret\n")
+          time.sleep(1)
+          try:
+              print(sock.recv(65536).decode("utf-8", "replace"))
+          except socket.timeout:
+              pass
+          time.sleep(120)
           sock.sendall(b"screendump /tmp/harpy-uefi-screen.ppm\n")
           time.sleep(1)
           try:
@@ -163,13 +169,17 @@ jobs:
           tesseract /tmp/harpy-uefi-early.ppm /tmp/harpy-uefi-early 2>/dev/null || true
           tesseract /tmp/harpy-uefi-screen.ppm /tmp/harpy-uefi-screen 2>/dev/null || true
           cat /tmp/harpy-uefi-early.txt /tmp/harpy-uefi-screen.txt > /tmp/harpy-uefi-ocr.txt
-          echo "UEFI and boot screen OCR:"
+          echo "UEFI and live boot screen OCR:"
           cat /tmp/harpy-uefi-ocr.txt || true
-          if ! grep -Eiq 'debian|gnu grub|harpy|boot manager' /tmp/harpy-uefi-ocr.txt; then
-            echo "QEMU stayed running but captured screens did not identify Debian, GRUB, or HARPY." >&2
+          if ! grep -Eiq 'live system|live-build|gnu grub|debian' /tmp/harpy-uefi-early.txt; then
+            echo "The captured UEFI screen did not identify the Debian live boot menu." >&2
             exit 1
           fi
-          echo "QEMU UEFI boot screen captured and identified."
+          if ! grep -Eiq 'harpy|xfce|lightdm|debian|live system|login|password' /tmp/harpy-uefi-screen.txt; then
+            echo "The VM reached the boot menu but the post-Enter screen did not identify the live desktop/session." >&2
+            exit 1
+          fi
+          echo "QEMU UEFI boot reached the Debian live session screen."
 
       - name: Upload QEMU evidence
         if: always()
