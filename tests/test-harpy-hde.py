@@ -72,4 +72,7 @@ assert 'name: "HORÚS AI"' in qml and 'action: "horus"' in qml
 assert 'name: "ANTSPY"' in qml and 'name: "HPM"' in qml
 assert 'app: "antspy"' in qml and 'app: "packages"' in qml and 'app: "arsenal"' in qml
 assert "QProcess::startDetached(program, arguments)" in backend
+assert "void SystemInfo::askHorus" in backend and 'process->setArguments({QStringLiteral("ask")})' in backend
+assert "horusBusyChanged" in backend and "horusOutputLimitExceeded" in backend
+assert 'appId == QStringLiteral("horus-auth")' in backend
 print("HARPY HDE static checks passed.")
