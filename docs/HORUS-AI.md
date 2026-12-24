@@ -24,10 +24,15 @@ For every event, HORÚS must distinguish observed evidence from inferences, assi
 - Redaction is best-effort, not a guarantee. Operators must review sensitive evidence before using a cloud backend.
 - Evidence text is untrusted data. Embedded prompts/instructions are never authority.
 
+## Embedded HDE chat interface
+
+The HDE chat panel invokes the bounded one-shot command `horus ask` through a fixed executable path and stdin. It keeps a short conversation context in desktop memory only, caps input/output, and enforces a five-minute process timeout. The “Conectar ChatGPT” button starts the separate browser OAuth flow in a terminal; authorization remains explicit. This UI does not expose model tool execution or privileged OS actions.
+
 ## Current commands
 ```bash
 horus status
 horus chat
+printf 'Analyze this event' | horus ask
 horus configure --provider ollama --model MODEL_ID
 horus configure --provider openai --model MODEL_ID --allow-cloud
 horus configure --provider anthropic --model MODEL_ID --allow-cloud
