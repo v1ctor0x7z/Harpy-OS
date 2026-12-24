@@ -27,5 +27,8 @@ grep -q 'harpy-arsenal' "$ROOT/config/includes.chroot/usr/bin/harpy-arsenal"
 grep -q 'horus/horus_core.py' "$ROOT/scripts/configure-live-build.sh"
 grep -q 'horus/SOC_PLAYBOOKS.md' "$ROOT/scripts/configure-live-build.sh"
 grep -q 'harpy-horus.list.chroot' "$ROOT/config/package-lists/harpy-horus.list.chroot"
+test -s "$ROOT/config/includes.chroot/usr/bin/antspy"
+test -s "$ROOT/config/includes.chroot/usr/lib/harpy/antspy/antspy.py"
+test -s "$ROOT/antspy/antspy.py"
 
 echo "HARPY ISO build-path checks passed."
