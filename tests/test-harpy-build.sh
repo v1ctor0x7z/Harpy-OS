@@ -16,6 +16,16 @@ grep -q 'sudo chown -R --no-dereference' "$BUILD"
 grep -q '! -L "$hook"' "$ROOT/scripts/configure-live-build.sh"
 grep -q '30 \* 1024 \* 1024' "$BUILD"
 grep -q 'sha256sum' "$BUILD"
+grep -q 'mapfile -d' "$BUILD"
+grep -q 'find "$BUILD_DIR" -maxdepth 1 -type f -name \'*.iso\' -size +0c -print0' "$BUILD"
+! grep -q -- '-newer "$BUILD_MARKER"' "$BUILD"
+# Reproducible-build timestamps may predate a marker created by this invocation.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+printf 'iso fixture' > "$tmp/live-image-amd64.hybrid.iso"
+touch -d '@100' "$tmp/live-image-amd64.hybrid.iso"
+mapfile -d '' candidates < <(find "$tmp" -maxdepth 1 -type f -name '*.iso' -size +0c -print0 | sort -z)
+[[ "${#candidates[@]}" -eq 1 && "${candidates[0]}" == "$tmp/live-image-amd64.hybrid.iso" ]]
 grep -q 'timeout-minutes: 240' "$WORKFLOW"
 grep -q -- '--privileged' "$WORKFLOW"
 grep -q 'github.workspace' "$WORKFLOW"
