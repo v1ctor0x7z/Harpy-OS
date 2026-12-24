@@ -75,6 +75,15 @@ class WinbridgeTests(unittest.TestCase):
             self.assertEqual(calls[0][1]["env"]["WINEPREFIX"], str(prefix))
             self.assertNotIn("shell", calls[0][1])
 
+    def test_init_rejects_non_directory_prefix(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = Path(tmp) / "not-a-directory"
+            prefix.write_text("preserve", encoding="utf-8")
+            result = MODULE.initialize(prefix, lambda *a, **k: self.fail("must not run"),
+                                       lambda _: "CREATE", lambda _: "/usr/bin/wine")
+            self.assertEqual(result, 1)
+            self.assertEqual(prefix.read_text(encoding="utf-8"), "preserve")
+
     def test_existing_prefix_is_not_overwritten(self):
         with tempfile.TemporaryDirectory() as tmp:
             prefix = Path(tmp) / "prefix"
