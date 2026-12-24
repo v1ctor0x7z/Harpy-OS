@@ -66,3 +66,8 @@ A generated ISO is not considered operational until booted and tested in a UEFI 
 - No signed HARPY package repository or automated repository bootstrap is included yet.
 - Security Arsenal packages require separate license, compatibility, and redistribution review.
 - No SBOM or reproducible-build attestation pipeline exists yet.
+
+
+## Reproducible ISO artifact discovery
+
+The build script discovers the generated ISO by its presence and non-zero size, not by modification time. `SOURCE_DATE_EPOCH` can normalize a newly generated image to a timestamp older than a per-run marker; mtime-based discovery can therefore reject a successful build. The script requires exactly one non-empty top-level `*.iso` artifact and then writes and checks its SHA-256 sidecar. This is artifact validation only; UEFI boot, installation and Secure Boot still require VM acceptance tests.
