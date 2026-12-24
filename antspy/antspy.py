@@ -165,6 +165,21 @@ def monitor(interval: int, duration: int, output_dir: str | Path = DEFAULT_MONIT
     if destination.is_symlink():
         print("ANTSPY: diretório de evidências não pode ser link simbólico.", file=sys.stderr)
         return 2
+    if destination.exists() and not destination.is_dir():
+        print("ANTSPY: destino de evidências existe, mas não é um diretório.", file=sys.stderr)
+        return 2
+    existing_snapshots = (
+        sum(1 for item in destination.glob("snapshot-*.json") if item.is_file())
+        if destination.exists() else 0
+    )
+    if existing_snapshots + expected > MAX_MONITOR_SNAPSHOTS:
+        print(
+            f"ANTSPY: o diretório já contém {existing_snapshots} snapshots; "
+            f"a sessão ultrapassaria o limite total de {MAX_MONITOR_SNAPSHOTS}. "
+            "Arquive ou remova evidências antigas explicitamente.",
+            file=sys.stderr,
+        )
+        return 2
     print(f"ANTSPY: coleta local somente leitura por até {duration} segundos.")
     print(f"Intervalo: {interval} s | máximo de snapshots: {expected}")
     print(f"Destino: {destination}")
@@ -202,7 +217,7 @@ def monitor(interval: int, duration: int, output_dir: str | Path = DEFAULT_MONIT
                 break
             sleeper(min(interval, duration - elapsed))
     except KeyboardInterrupt:
-        print("\\nANTSPY: sessão interrompida pelo operador.")
+        print("\nANTSPY: sessão interrompida pelo operador.")
         return 130
     except (OSError, ValueError) as exc:
         print(f"ANTSPY: sessão encerrada por erro de evidência: {exc}", file=sys.stderr)
