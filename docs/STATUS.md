@@ -96,7 +96,7 @@
 - [x] Labwc Wayland session definition and desktop-shell autostart.
 - [x] Local read-only CPU, memory, root storage, uptime, nftables, and AppArmor status bridge.
 - [x] Allowlisted application launch interface; no arbitrary shell-command execution from QML.
-- [x] HORÚS AI, ANTSPY, and HPM launcher entries open fixed CLI subcommands through the allowlisted terminal bridge; QML cannot supply arbitrary commands.
+- [x] HORÚS AI, ANTSPY, HPM, and Security Arsenal launcher entries open fixed CLI subcommands through the allowlisted terminal bridge; QML cannot supply arbitrary commands.
 - [x] Initial Brazilian harpy visual assets and dark graphite/neon-green UI.
 - [x] Live-build source staging and in-chroot compile hook.
 - [x] HDE source tests, Debian Qt build, installation, and offscreen QML smoke validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
