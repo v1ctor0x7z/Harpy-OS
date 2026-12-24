@@ -71,3 +71,8 @@ A generated ISO is not considered operational until booted and tested in a UEFI 
 ## Reproducible ISO artifact discovery
 
 The build script discovers the generated ISO by its presence and non-zero size, not by modification time. `SOURCE_DATE_EPOCH` can normalize a newly generated image to a timestamp older than a per-run marker; mtime-based discovery can therefore reject a successful build. The script requires exactly one non-empty top-level `*.iso` artifact and then writes and checks its SHA-256 sidecar. This is artifact validation only; UEFI boot, installation and Secure Boot still require VM acceptance tests.
+
+
+## CI concurrency and build triggers
+
+The expensive ISO workflow is limited to changes in packaged configuration, desktop, HORÚS, ANTSPY, HPM, WINBRIDGE, build scripts, or the workflow itself. Documentation-only and test-only changes continue through the source-validation workflow but do not trigger a complete image rebuild. GitHub Actions concurrency groups cancel obsolete runs for the same pull request or branch, leaving the newest source revision as the active acceptance candidate.
