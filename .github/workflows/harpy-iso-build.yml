@@ -103,6 +103,7 @@ jobs:
                 exit 1
               fi
               useradd --create-home --uid "$BUILD_UID" --gid "$BUILD_GID" --shell /bin/bash harpy-builder
+              chown "$BUILD_UID:$BUILD_GID" /workspace/logs
               printf "%s\n" "harpy-builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/harpy-builder
               chmod 0440 /etc/sudoers.d/harpy-builder
               visudo -cf /etc/sudoers.d/harpy-builder
