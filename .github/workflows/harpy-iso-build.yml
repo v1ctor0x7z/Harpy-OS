@@ -138,13 +138,34 @@ jobs:
           docker start -a "$CONTAINER_NAME"
           BUILD_STATUS=$?
           set -e
-          docker cp "$CONTAINER_NAME:/workspace/logs/." "$WORKSPACE/logs/" || true
-          docker cp "$CONTAINER_NAME:/workspace/build/." "$WORKSPACE/build/" || true
+          COPY_LOG_STATUS=0
+          COPY_BUILD_STATUS=0
+          docker cp "$CONTAINER_NAME:/workspace/logs/." "$WORKSPACE/logs/" || COPY_LOG_STATUS=$?
+          docker cp "$CONTAINER_NAME:/workspace/build/." "$WORKSPACE/build/" || COPY_BUILD_STATUS=$?
           docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
           rm -f "$SOURCE_TAR"
           if [ "$BUILD_STATUS" -ne 0 ]; then
+            echo "ISO build container failed with status $BUILD_STATUS." >&2
             exit "$BUILD_STATUS"
           fi
+          if [ "$COPY_LOG_STATUS" -ne 0 ]; then
+            echo "Could not copy build logs from the container (status $COPY_LOG_STATUS)." >&2
+            exit "$COPY_LOG_STATUS"
+          fi
+          if [ "$COPY_BUILD_STATUS" -ne 0 ]; then
+            echo "Could not copy ISO outputs from the container (status $COPY_BUILD_STATUS)." >&2
+            exit "$COPY_BUILD_STATUS"
+          fi
+          shopt -s nullglob
+          HOST_IMAGES=("$WORKSPACE"/build/*.iso)
+          if [ "${#HOST_IMAGES[@]}" -ne 1 ]; then
+            echo "Expected exactly one non-empty ISO on the runner; found ${#HOST_IMAGES[@]}." >&2
+            find "$WORKSPACE/build" -maxdepth 1 -type f -printf '%f %s bytes\\n' >&2
+            exit 1
+          fi
+          test -s "${HOST_IMAGES[0]}"
+          test -s "${HOST_IMAGES[0]}.sha256"
+          (cd "$WORKSPACE/build" && sha256sum -c "$(basename "${HOST_IMAGES[0]}").sha256")
 
       - name: Upload experimental ISO and SHA-256
         uses: actions/upload-artifact@v4
