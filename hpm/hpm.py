@@ -35,24 +35,44 @@ def validate_packages(packages: Sequence[str]) -> list[str]:
     return clean
 
 
+TRANSACTION_APT_COMMAND = {
+    "install": "install",
+    "remove": "remove",
+    "upgrade": "upgrade",
+    "full-upgrade": "dist-upgrade",
+}
+TRANSACTION_CONFIRMATION = {
+    "install": "INSTALL",
+    "remove": "REMOVE",
+    "upgrade": "UPGRADE",
+    "full-upgrade": "FULL-UPGRADE",
+}
+
+
 def transaction(action: str, packages: Sequence[str] | None = None,
                 runner: Callable = subprocess.run,
                 confirmer: Callable[[str], str] = input) -> int:
-    if action not in {"install", "remove", "upgrade"}:
+    if action not in TRANSACTION_APT_COMMAND:
         raise ValueError("Ação de transação não permitida.")
-    clean = validate_packages(packages or []) if action != "upgrade" else []
-    if action == "upgrade" and packages:
-        raise ValueError("dist-upgrade não aceita nomes de pacote nesta interface.")
+    clean = validate_packages(packages or []) if action in {"install", "remove"} else []
+    if action in {"upgrade", "full-upgrade"} and packages:
+        raise ValueError(f"{action} não aceita nomes de pacote nesta interface.")
 
-    simulated = ["apt-get", "--simulate", action if action != "upgrade" else "dist-upgrade"]
+    apt_action = TRANSACTION_APT_COMMAND[action]
+    simulated = ["apt-get", "--simulate", apt_action]
     if clean:
         simulated += ["--", *clean]
     print("HPM: simulando a transação; nenhuma alteração será aplicada nesta etapa.")
     if _run(simulated, runner) != 0:
         return 1
 
-    phrase = {"install": "INSTALL", "remove": "REMOVE", "upgrade": "UPGRADE"}[action]
-    target = ", ".join(clean) if clean else "todos os pacotes atualizáveis"
+    phrase = TRANSACTION_CONFIRMATION[action]
+    if action == "upgrade":
+        target = "atualizações que não exigem remoção de pacotes"
+    elif action == "full-upgrade":
+        target = "atualização completa; o APT poderá remover pacotes para resolver dependências"
+    else:
+        target = ", ".join(clean)
     print(f"Transação solicitada: {action} — {target}")
     print(f"Para autorizar, digite exatamente {phrase}. O APT ainda poderá pedir confirmação.")
     try:
@@ -64,7 +84,7 @@ def transaction(action: str, packages: Sequence[str] | None = None,
         print("HPM: confirmação não corresponde; nenhuma alteração aplicada.")
         return 1
 
-    command = ["sudo", "apt-get", action if action != "upgrade" else "dist-upgrade"]
+    command = ["sudo", "apt-get", apt_action]
     if clean:
         command += ["--", *clean]
     print("HPM: iniciando transação aprovada via APT.")
@@ -86,7 +106,8 @@ def build_parser() -> argparse.ArgumentParser:
     for action in ("install", "remove"):
         item = sub.add_parser(action, help=f"simula e solicita aprovação para {action}")
         item.add_argument("packages", nargs="+")
-    sub.add_parser("upgrade", help="simula e solicita aprovação para dist-upgrade")
+    sub.add_parser("upgrade", help="simula atualizações que não exigem remover pacotes")
+    sub.add_parser("full-upgrade", help="simula atualização completa; APT poderá remover pacotes")
     return parser
 
 
@@ -113,8 +134,8 @@ def main(argv: Sequence[str] | None = None, runner: Callable = subprocess.run,
             print(f"HPM: {exc}", file=sys.stderr)
             return 2
         return transaction(args.command, packages, runner, confirmer)
-    if args.command == "upgrade":
-        return transaction("upgrade", [], runner, confirmer)
+    if args.command in {"upgrade", "full-upgrade"}:
+        return transaction(args.command, [], runner, confirmer)
     return 2
 
 
