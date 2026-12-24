@@ -295,7 +295,9 @@ ApplicationWindow {
                         {name: "Conexões de Rede", detail: "NetworkManager", glyph: "◎", app: "network"},
                         {name: "Segurança HARPY", detail: "Estado do sistema", glyph: "⬡", app: "security"},
                         {name: "Status HARPY CORE", detail: "Diagnóstico local", glyph: "◈", app: "status"},
-                        {name: "HORÚS AI", detail: "Assistente SOC e matemática", glyph: "✦", app: "horus"}
+                        {name: "HORÚS AI", detail: "Assistente SOC e matemática", glyph: "✦", app: "horus"},
+                        {name: "ANTSPY", detail: "Visibilidade local e evidências", glyph: "◉", app: "antspy"},
+                        {name: "HPM", detail: "Pacotes Debian e atualizações", glyph: "▤", app: "packages"}
                     ]
                     delegate: Rectangle {
                         Layout.fillWidth: true
