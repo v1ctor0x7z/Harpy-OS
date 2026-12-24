@@ -67,7 +67,7 @@ jobs:
         shell: bash
         run: |
           WORKSPACE="$(realpath "${{ github.workspace }}")"
-          printf '%s\\n' "Binding checkout workspace: $WORKSPACE"
+          printf '%s\n' "Binding checkout workspace: $WORKSPACE"
           test -d "$WORKSPACE/.git"
           test -s "$WORKSPACE/README.md"
           mkdir -p "$WORKSPACE/logs"
