@@ -52,7 +52,7 @@ class HpmTests(unittest.TestCase):
         self.assertEqual(result, 1)
         self.assertEqual(len(calls), 1)
 
-    def test_upgrade_uses_full_upgrade_and_confirmation(self):
+    def test_upgrade_uses_apt_dist_upgrade_and_confirmation(self):
         calls = []
         def runner(command, **kwargs):
             calls.append(command)
