@@ -49,7 +49,8 @@ Roadmap items are targets. A milestone is complete only when its acceptance chec
 - [ ] ANTSPY prototype and audit/evidence model
 
 ## Phase 5 — Advanced modules
-- [ ] HPM frontend and signed repository
+- [x] HPM guarded APT frontend with simulated transactions, explicit approval, conservative upgrade, and separately confirmed full-upgrade
+- [ ] Signed HARPY repository and Debian VM transaction/rollback validation
 - [ ] WINBRIDGE managed Wine prefixes and VM integration
 - [x] Initial HORÚS model adapters, SOC analysis, safe math, and read-only CLI framework
 - [ ] Local model runtime/model-weight provisioning and hardware-aware model selection
