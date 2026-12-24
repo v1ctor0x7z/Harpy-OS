@@ -39,6 +39,9 @@
 - [ ] Confirm encryption was not pre-selected.
 - [ ] Confirm user is prompted for a passphrase only after selecting encryption.
 - [ ] Verify crypttab options, keyfile permissions, and initramfs.
+- [ ] Verify `/boot` remains inside the encrypted root; only the EFI System Partition may be unencrypted for the automatic-keyfile profile.
+- [ ] Verify the generated keyfile is not recoverable from any unencrypted partition or image artifact.
+- [ ] Confirm a separate unencrypted `/boot` layout is rejected or uses a separately approved passphrase-only unlock path.
 - [ ] Verify GRUB cryptodisk configuration.
 - [ ] Reboot and confirm the installed system unlocks correctly.
 - [ ] Confirm recovery behavior after an incorrect passphrase.
