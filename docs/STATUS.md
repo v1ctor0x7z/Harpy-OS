@@ -53,6 +53,13 @@
 - [x] Calamares YAML, branding SVGs, package availability, and dependency simulation pass in combined CI.
 - [x] Latest combined CORE/INSTALLER/HDE validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
 
+## HPM initial source implemented
+- [x] Read-only installed-package, update, search, and metadata commands through Debian APT/dpkg.
+- [x] Install/remove/full-upgrade require an APT simulation followed by an exact interactive approval phrase and sudo authentication.
+- [x] Strict package-name validation; no arbitrary command, URL, local package path, or custom repository input.
+- [x] Mocked tests for simulation gating, cancellation, invalid names, and source/overlay synchronization.
+- [ ] Debian VM transaction tests, rollback strategy, repository-management UI, and signed HARPY repository bootstrap remain pending.
+
 ## ANTSPY initial source implemented
 - [x] Opt-in local-only read-only endpoint inventory (uptime, memory, process count, interface state, socket counts).
 - [x] Explicit JSON evidence snapshots with exclusive file creation, owner-only permissions, and SHA-256 sidecar verification.
@@ -110,7 +117,7 @@
 - [ ] Physical hardware compatibility is recorded.
 
 ## Not yet implemented
-- [ ] HARPY Package Manager (HPM) and signed repository.
+- [x] HPM initial guarded APT frontend; signed HARPY repository management remains pending.
 - [ ] Security Arsenal integration.
 - [x] HORÚS AI initial orchestration and read-only SOC triage source.
 - [ ] HORÚS AI runtime/model provisioning, retrieval connectors, and permission broker.
