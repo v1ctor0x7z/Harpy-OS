@@ -31,6 +31,13 @@ class HorusTests(unittest.TestCase):
         with patch.object(horus.sys, "stdin", io.StringIO("x" * 20001)):
             self.assertEqual(horus.ask_once(), 2)
 
+    def test_chatgpt_plan_requires_explicit_cloud_opt_in(self):
+        args = type("Args", (), {
+            "provider": "chatgpt-plan", "allow_cloud": False,
+            "timeout": 90, "base_url": None, "model": "test-model"
+        })()
+        self.assertEqual(horus.configure(args), 2)
+
     def test_redacts_bearer_token(self):
         sample = "Authorization: Bearer abcdef123456"
         self.assertIn("[REDACTED]", horus.redact_secrets(sample))
