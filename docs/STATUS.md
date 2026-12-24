@@ -68,7 +68,7 @@
 - [x] SymPy deterministic math interface behind a restricted AST parser; arbitrary Python execution is not permitted.
 - [x] Read-only analysis interface: no shell execution or autonomous response actions.
 - [x] Optional ChatGPT-plan provider using OAuth Authorization Code + PKCE, OIDC/JWKS validation, keyring-only token storage, direct-use scope checks, and non-stored Responses API streaming.
-- [x] Bounded one-shot `horus ask` stdin interface for the embedded HDE chat panel; cloud requests still require explicit `--allow-cloud` consent.
+- [x] Bounded one-shot `horus ask` stdin interface for the embedded HDE chat panel; general-purpose mode is the default, with an explicit SOC mode and separate role prompts; cloud requests still require explicit `--allow-cloud` consent.
 - [ ] Real interactive OAuth consent, account eligibility, unlocked Secret Service, and live inference smoke test remain pending.
 - [ ] Debian Trixie package/dependency validation, build staging, and unit CI pass.
 - [ ] Runtime integration with a local model runtime and verified model weights.
