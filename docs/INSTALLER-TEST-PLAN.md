@@ -41,7 +41,8 @@
 - [ ] Verify crypttab options, keyfile permissions, and initramfs.
 - [ ] Verify `/boot` remains inside the encrypted root; only the EFI System Partition may be unencrypted for the automatic-keyfile profile.
 - [ ] Verify the generated keyfile is not recoverable from any unencrypted partition or image artifact.
-- [ ] Confirm a separate unencrypted `/boot` layout is rejected or uses a separately approved passphrase-only unlock path.
+- [ ] Confirm Calamares displays the unencrypted-boot warning when root encryption is selected with a separate unencrypted `/boot`; verify operators cannot mistake the warning for successful protection.
+- [ ] Keep separate unencrypted `/boot` layouts outside the supported automated-keyfile profile unless an enforcement check or passphrase-only path is implemented.
 - [ ] Verify GRUB cryptodisk configuration.
 - [ ] Reboot and confirm the installed system unlocks correctly.
 - [ ] Confirm recovery behavior after an incorrect passphrase.
