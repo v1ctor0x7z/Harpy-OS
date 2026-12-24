@@ -107,7 +107,7 @@
 - [x] Security Arsenal CLI and HDE launcher integration; runtime validation and complete tool dependency closure remain pending.
 - [x] HORÚS AI initial orchestration and read-only SOC triage source.
 - [ ] HORÚS AI runtime/model provisioning, retrieval connectors, permission broker, and runtime session validation.
-- [x] ANTSPY initial local read-only inventory and evidence-integrity module; continuous monitoring remains pending.
+- [x] ANTSPY initial local read-only inventory, evidence-integrity module, and bounded opt-in foreground monitoring; persistent service/daemon mode remains pending.
 - [x] WINBRIDGE initial optional Wine launcher; file-association integration and real application compatibility remain pending.
 - [ ] Post-quantum cryptography integration.
 - [ ] Native kernel research prototype.
@@ -118,7 +118,7 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. The first ISO attempts exposed unreliable bind-mount behavior. The workflow now transfers a `.git`-free source archive into an isolated Debian container with `docker cp`, then copies logs and artifacts back. A new ISO build is running with this no-bind-mount path. No successful ISO artifact, disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
+Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. The workflow now transfers a `.git`-free source archive into an isolated Debian container with `docker cp`, then copies logs and artifacts back. The latest full ISO attempt reached the CORE chroot hook but failed because `update-locale` ran before `pt_BR.UTF-8` was generated. A fix now generates and verifies the locale first; a full ISO rerun is pending. No successful ISO artifact, disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
 
 Latest combined validation: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50554288262
 See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.
