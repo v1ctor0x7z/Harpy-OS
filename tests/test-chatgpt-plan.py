@@ -2,8 +2,10 @@
 import importlib.util
 import io
 import json
+import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 MODULE = Path(__file__).resolve().parents[1] / "horus" / "chatgpt_plan.py"
@@ -13,6 +15,38 @@ spec.loader.exec_module(bridge)
 
 
 class ChatGPTPlanTests(unittest.TestCase):
+    def test_keyring_accepts_first_party_secret_service_backend(self):
+        backend_type = type(
+            "Keyring",
+            (),
+            {"__module__": "keyring.backends.SecretService", "priority": 5},
+        )
+        fake = SimpleNamespace(get_keyring=lambda: backend_type())
+        with patch.dict(sys.modules, {"keyring": fake}):
+            self.assertIs(bridge._keyring(), fake)
+
+    def test_keyring_rejects_plaintext_file_backend_even_with_positive_priority(self):
+        backend_type = type(
+            "PlaintextKeyring",
+            (),
+            {"__module__": "keyrings.alt.file", "priority": 1},
+        )
+        fake = SimpleNamespace(get_keyring=lambda: backend_type())
+        with patch.dict(sys.modules, {"keyring": fake}):
+            with self.assertRaisesRegex(RuntimeError, "não é um cofre"):
+                bridge._keyring()
+
+    def test_keyring_rejects_unknown_custom_backend_with_high_priority(self):
+        backend_type = type(
+            "CustomKeyring",
+            (),
+            {"__module__": "custom_backend", "priority": 100},
+        )
+        fake = SimpleNamespace(get_keyring=lambda: backend_type())
+        with patch.dict(sys.modules, {"keyring": fake}):
+            with self.assertRaisesRegex(RuntimeError, "não é um cofre"):
+                bridge._keyring()
+
     def test_pkce_challenge_is_url_safe_and_unpadded(self):
         verifier = "a" * 64
         challenge = bridge._b64url(bridge.hashlib.sha256(verifier.encode()).digest())
