@@ -14,10 +14,13 @@ import os
 import platform
 import socket
 import sys
+import time
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 MAX_EVIDENCE_BYTES = 1_000_000
+MAX_MONITOR_SNAPSHOTS = 100
+DEFAULT_MONITOR_DIR = Path.home() / ".local" / "state" / "harpy" / "antspy"
 SOCKET_TABLES = ("tcp", "tcp6", "udp", "udp6")
 
 
@@ -144,6 +147,85 @@ def write_evidence(snapshot: dict, destination: str | Path) -> tuple[Path, str]:
     return path, digest
 
 
+
+def monitor(interval: int, duration: int, output_dir: str | Path = DEFAULT_MONITOR_DIR,
+            confirmer: Callable[[str], str] = input,
+            collector: Callable[[], dict] = collect_snapshot,
+            clock: Callable[[], float] = time.monotonic,
+            sleeper: Callable[[float], None] = time.sleep) -> int:
+    """Run an explicitly approved, bounded foreground collection session."""
+    if not 60 <= interval <= 3600 or not 60 <= duration <= 86400:
+        print("ANTSPY: intervalo deve ser 60–3600 s e duração 60–86400 s.", file=sys.stderr)
+        return 2
+    expected = duration // interval + 1
+    if expected > MAX_MONITOR_SNAPSHOTS:
+        print(f"ANTSPY: sessão excederia o limite de {MAX_MONITOR_SNAPSHOTS} snapshots.", file=sys.stderr)
+        return 2
+    destination = Path(output_dir).expanduser()
+    if destination.is_symlink():
+        print("ANTSPY: diretório de evidências não pode ser link simbólico.", file=sys.stderr)
+        return 2
+    if destination.exists() and not destination.is_dir():
+        print("ANTSPY: destino de evidências existe, mas não é um diretório.", file=sys.stderr)
+        return 2
+    existing_snapshots = (
+        sum(1 for item in destination.glob("snapshot-*.json") if item.is_file())
+        if destination.exists() else 0
+    )
+    if existing_snapshots + expected > MAX_MONITOR_SNAPSHOTS:
+        print(
+            f"ANTSPY: o diretório já contém {existing_snapshots} snapshots; "
+            f"a sessão ultrapassaria o limite total de {MAX_MONITOR_SNAPSHOTS}. "
+            "Arquive ou remova evidências antigas explicitamente.",
+            file=sys.stderr,
+        )
+        return 2
+    print(f"ANTSPY: coleta local somente leitura por até {duration} segundos.")
+    print(f"Intervalo: {interval} s | máximo de snapshots: {expected}")
+    print(f"Destino: {destination}")
+    print("Nenhum daemon será instalado; nenhum dado será enviado pela rede.")
+    try:
+        answer = confirmer("Digite MONITOR para iniciar: ")
+    except (EOFError, KeyboardInterrupt):
+        print("\nANTSPY: monitoramento cancelado.")
+        return 130
+    if answer != "MONITOR":
+        print("ANTSPY: confirmação incorreta; nenhuma coleta iniciada.")
+        return 1
+    try:
+        destination.mkdir(parents=True, exist_ok=True, mode=0o700)
+        destination.chmod(0o700)
+    except OSError as exc:
+        print(f"ANTSPY: não foi possível preparar o diretório: {exc}", file=sys.stderr)
+        return 2
+
+    started = clock()
+    count = 0
+    try:
+        while count < MAX_MONITOR_SNAPSHOTS:
+            elapsed = clock() - started
+            if elapsed > duration:
+                break
+            snapshot = collector()
+            stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            path = destination / f"snapshot-{stamp}-{count:03d}.json"
+            write_evidence(snapshot, path)
+            count += 1
+            print(f"ANTSPY: evidência {count}/{expected} salva: {path.name}")
+            elapsed = clock() - started
+            if elapsed >= duration or count >= expected:
+                break
+            sleeper(min(interval, duration - elapsed))
+    except KeyboardInterrupt:
+        print("\nANTSPY: sessão interrompida pelo operador.")
+        return 130
+    except (OSError, ValueError) as exc:
+        print(f"ANTSPY: sessão encerrada por erro de evidência: {exc}", file=sys.stderr)
+        return 2
+    print(f"ANTSPY: sessão finalizada; {count} snapshots locais criados.")
+    return 0
+
+
 def verify_evidence(path_value: str | Path) -> bool:
     path = Path(path_value).expanduser()
     sidecar = Path(str(path) + ".sha256")
@@ -168,10 +250,16 @@ def main(argv: Iterable[str] | None = None) -> int:
     sub.add_parser("status", help="exibe um resumo local sem gravar evidências")
     snapshot_parser = sub.add_parser("snapshot", help="gera evidência JSON local com SHA-256")
     snapshot_parser.add_argument("--output", required=True, help="novo caminho; arquivos existentes nunca são sobrescritos")
+    monitor_parser = sub.add_parser("monitor", help="coleta snapshots locais em sessão limitada e aprovada")
+    monitor_parser.add_argument("--interval", type=int, default=60, help="intervalo em segundos (60–3600)")
+    monitor_parser.add_argument("--duration", type=int, default=3600, help="duração total em segundos (60–86400)")
+    monitor_parser.add_argument("--output-dir", default=str(DEFAULT_MONITOR_DIR), help="diretório local de evidências")
     verify_parser = sub.add_parser("verify", help="verifica o SHA-256 de um snapshot")
     verify_parser.add_argument("path", help="caminho do snapshot JSON")
     args = parser.parse_args(list(argv) if argv is not None else None)
 
+    if args.command == "monitor":
+        return monitor(args.interval, args.duration, args.output_dir)
     if args.command == "verify":
         valid = verify_evidence(args.path)
         print("ANTSPY: integridade SHA-256 válida." if valid else "ANTSPY: falha de integridade ou evidência ausente.", file=sys.stdout if valid else sys.stderr)

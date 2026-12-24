@@ -35,7 +35,7 @@ After reviewing the configuration:
 bash scripts/build-iso.sh
 ```
 
-The script validates the saved live-build configuration, runs `sudo lb build`, stores a build log under `logs/`, restores ownership of the generated workspace to the invoking user, and writes a SHA-256 sidecar for a newly generated ISO. The process downloads packages and can consume substantial disk space. The GitHub Actions workflow performs this build in an isolated, privileged Debian Trixie container and uploads the ISO plus checksum as a 14-day artifact when successful.
+The script validates the saved live-build configuration, runs `sudo lb build`, stores a build log under `logs/`, restores ownership of the generated workspace to the invoking user, and writes a SHA-256 sidecar using a relative ISO filename so the checksum remains valid after Docker transfer and artifact download. The process downloads packages and can consume substantial disk space. The GitHub Actions workflow creates an isolated, privileged Debian Trixie container, transfers a source archive that excludes `.git` using `docker cp`, builds without a host bind mount, then copies logs with `docker cp` and transfers the ISO and checksum sidecar as individual regular files. Copying the entire live-build workspace output directory can encounter filesystem metadata permission errors on the hosted runner. This prevents runner checkout credentials from entering the build container and avoids workspace mount lifecycle issues. The workflow uploads the ISO plus checksum as a 14-day artifact when successful.
 
 ## Source checks
 ```bash
@@ -60,6 +60,19 @@ A generated ISO is not considered operational until booted and tested in a UEFI 
 - Calamares configuration and launcher are source-level integration; no graphical install/reboot test has been completed.
 - HDE source is compiled during the live-build chroot stage; the desktop session still requires Wayland VM login, scaling, input, and recovery tests.
 - Optional LUKS must pass encrypted-root reboot/unlock testing before it can be advertised as supported.
-- No HPM, HORÚS AI, ANTSPY, WINBRIDGE runtime, or signed HARPY repository is included yet.
+- HPM and ANTSPY initial CLI modules are included: HPM delegates to Debian APT with explicit transaction approval; ANTSPY provides local read-only inventory, evidence hashes, and bounded opt-in foreground monitoring.
+- HORÚS AI core and the embedded HDE chat/provider bridge are included by the current development integration, but real OAuth consent, account eligibility, keyring unlock, live inference, and SOC connector validation remain pending.
+- WINBRIDGE provides an optional Wine launcher and dedicated user prefix; Wine itself is not installed by default and is not a security sandbox.
+- No signed HARPY package repository or automated repository bootstrap is included yet.
 - Security Arsenal packages require separate license, compatibility, and redistribution review.
 - No SBOM or reproducible-build attestation pipeline exists yet.
+
+
+## Reproducible ISO artifact discovery
+
+The build script discovers the generated ISO by its presence and non-zero size, not by modification time. `SOURCE_DATE_EPOCH` can normalize a newly generated image to a timestamp older than a per-run marker; mtime-based discovery can therefore reject a successful build. The script requires exactly one non-empty top-level `*.iso` artifact and then writes and checks its SHA-256 sidecar. This is artifact validation only; UEFI boot, installation and Secure Boot still require VM acceptance tests.
+
+
+## CI concurrency and build triggers
+
+The expensive ISO workflow runs on pushes to `main` and `release/**` branches only when the pushed commit changes packaged configuration, desktop, HORÚS, ANTSPY, HPM, WINBRIDGE, build scripts, or the workflow itself. It deliberately does not run on the aggregate `pull_request` diff: source-validation workflows still run on every PR update, while an ISO build is tied to the exact source commit pushed to the release branch. Documentation-only and test-only pushes do not rebuild the image. GitHub Actions concurrency groups cancel obsolete ISO runs for the same branch, leaving the newest source revision as the active build candidate.

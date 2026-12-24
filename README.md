@@ -17,13 +17,20 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - **HARPY CORE:** Debian base, boot, services, networking, hardware support, security baseline, diagnostics, recovery.
 - **HARPY INSTALLER:** Calamares-based graphical installation, guided/manual partitioning, optional disk encryption, user and boot setup.
 - **HDE:** Native Wayland desktop shell based on Labwc, Qt 6, QML, and C++; XFCE remains the temporary recovery/live fallback until HDE passes VM tests.
-- **HPM:** guarded Debian APT frontend with read-only queries, simulated transactions, and explicit operator approval; custom signed repository management remains pending. See [docs/HPM.md](docs/HPM.md).
+- **HPM:** guarded Debian APT frontend with read-only queries, simulated transactions, and explicit operator approval; no custom repository bootstrap yet. See [docs/HPM.md](docs/HPM.md).
 - **SECURITY ARSENAL:** curated defensive security and research tools.
-- **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
-- **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
-- **ANTSPY:** opt-in local-only endpoint inventory and SHA-256 evidence snapshots; no daemon or remote telemetry in v0.1. See [docs/ANTSPY.md](docs/ANTSPY.md).
-- **HARPY PQC:** integration of standardized post-quantum cryptography.
-- **NATIVE KERNEL RESEARCH:** parallel research track; not a release blocker.
+- **WINBRIDGE:** optional Wine launcher with a dedicated user prefix and explicit execution confirmation; Wine is not a sandbox and is not installed by default. See [docs/WINBRIDGE.md](docs/WINBRIDGE.md).
+- **HORÚS AI:** general-purpose, local-first assistant with a selectable specialized SOC mode; optional Ollama, OpenAI, Anthropic, Gemini, and ChatGPT-plan OAuth backends; embedded HDE chat; explicit cloud opt-in; no autonomous system actions. ChatGPT account eligibility and live OAuth/inference remain to be verified.
+- **ANTSPY:** opt-in, local-only, read-only endpoint inventory, bounded foreground monitoring, and SHA-256 evidence snapshots; no daemon or remote telemetry in v0.1. See [docs/ANTSPY.md](docs/ANTSPY.md).
+- **HARPY PQC:** standardized post-quantum cryptography for key establishment and signatures.
+- **HARPY NATIVE KERNEL:** dual-track Debian compatibility + HARPY-maintained Linux LTS derivative, with PQC-first artifact trust; experimental until all boot and recovery gates pass.
+
+## HARPY NATIVE KERNEL initial foundation
+- Dual-kernel architecture specification with Debian fallback and independent HARPY LTS derivative.
+- PQC trust model distinguishes ML-KEM key establishment from ML-DSA/SLH-DSA signatures; disposable OpenSSL self-tests for ML-DSA, ML-KEM and SLH-DSA passed Debian Trixie CI; an experimental ML-DSA release-manifest verifier rejects tampered artifacts and unknown keys.
+- Experimental Linux 6.18.69 `bzImage` and matching module-tree build completed in CI; an earlier minimal QEMU boot passed. The newest CI profile adds forced classical module-signature enforcement plus signed/unsigned module-loader tests, pending its own full run.
+- These results do not establish PQC signatures, Secure Boot, hardware compatibility, production packaging, or a complete boot chain.
+- See [docs/HARPY-NATIVE-KERNEL.md](docs/HARPY-NATIVE-KERNEL.md).
 
 ## HARPY CORE source features
 - Debian 13 Trixie amd64 Live build configuration.
@@ -48,12 +55,13 @@ HARPY OS is a Debian-based platform under active development for defensive secur
 - SymPy symbolic math through a restricted expression parser; no arbitrary Python execution.
 - No command execution or autonomous containment in the initial release.
 - See [docs/HORUS-AI.md](docs/HORUS-AI.md) for configuration and current limitations.
+- Optional local ChatGPT plan authorization is documented in [docs/CHATGPT-PLAN-INTEGRATION.md](docs/CHATGPT-PLAN-INTEGRATION.md).
 
 ## HARPY HDE initial source features
 - Custom Qt 6/QML desktop shell with a Portuguese launcher, dock, and system panel.
 - Labwc Wayland session source and a staged in-chroot compile hook.
 - Read-only CPU, RAM, root storage, uptime, nftables, and AppArmor indicators.
-- Strictly allowlisted application launching; HORÚS AI, ANTSPY, HPM, and Security Arsenal have fixed desktop launch entries; no arbitrary command execution from the UI.
+- Strictly allowlisted application launching; no arbitrary command execution from the UI.
 - Original dark graphite/green vector identity assets built around the Brazilian harpy eagle (Harpia harpyja): double crest, slate-grey head, facial disk, and dark plumage—not a bald eagle.
 - XFCE is retained as a safe fallback while the new session is validated.
 

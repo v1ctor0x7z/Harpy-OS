@@ -13,8 +13,49 @@ ApplicationWindow {
 
     property bool menuOpen: true
     property bool systemPanelOpen: true
+    property bool horusPanelOpen: false
+    property string horusMode: "general"
+    property string horusTranscript: "HORÚS AI pronto no modo Geral. Configure um provedor em horus configure; o envio online exige consentimento explícito.\n"
+    property var horusHistory: []
     property string statusMessage: "Plataforma de ciberdefesa pronta"
     property string clockText: ""
+
+    function toggleHorusPanel() {
+        root.horusPanelOpen = !root.horusPanelOpen
+        if (root.horusPanelOpen) {
+            root.menuOpen = false
+            root.systemPanelOpen = false
+        } else {
+            root.systemPanelOpen = true
+        }
+    }
+
+    function setHorusMode(mode) {
+        if ((mode !== "general" && mode !== "soc") || systemInfo.horusBusy || root.horusMode === mode)
+            return
+        root.horusMode = mode
+        root.horusHistory = []
+        const label = mode === "soc" ? "SOC" : "Geral"
+        root.horusTranscript = (root.horusTranscript + "\n[SISTEMA] Modo " + label + " ativado; histórico anterior limpo.\n").slice(-60000)
+    }
+
+    function sendHorusMessage() {
+        const message = horusInput.text.trim()
+        if (!message || systemInfo.horusBusy)
+            return
+        if (message.length > 8000) {
+            root.horusTranscript = (root.horusTranscript + "\n[ERRO] Limite de 8.000 caracteres por mensagem.\n").slice(-60000)
+            return
+        }
+        let context = root.horusHistory.slice(-10)
+        const speaker = root.horusMode === "soc" ? "Analista" : "Você"
+        context.push(speaker + ": " + message)
+        const payload = context.join("\n").slice(-20000)
+        root.horusHistory = context
+        root.horusTranscript = (root.horusTranscript + "\n" + speaker + " > " + message + "\n").slice(-60000)
+        horusInput.text = ""
+        systemInfo.askHorus(payload, root.horusMode)
+    }
 
     Timer {
         interval: 1000
@@ -28,6 +69,40 @@ ApplicationWindow {
         function onLaunchFailed(reason) {
             root.statusMessage = reason
         }
+        function onHorusReply(answer) {
+            root.horusTranscript = (root.horusTranscript + "\nHORÚS > " + answer + "\n").slice(-60000)
+            let history = root.horusHistory.slice(-11)
+            history.push("HORÚS: " + answer.slice(0, 12000))
+            root.horusHistory = history
+        }
+        function onHorusError(reason) {
+            root.horusTranscript = (root.horusTranscript + "\n[ERRO] " + reason + "\n").slice(-60000)
+        }
+    }
+
+    // CI asserts that all four SVG images are actually decoded by Qt.
+    Timer {
+        id: svgSmokeCheck
+        interval: 1700
+        running: harpySmokeTest
+        repeat: false
+        onTriggered: {
+            const requiredImages = [
+                {name: "wallpaper", status: wallpaperImage.status},
+                {name: "top-logo", status: topLogoImage.status},
+                {name: "center-logo", status: centerLogoImage.status},
+                {name: "launcher-logo", status: launcherLogoImage.status}
+            ]
+            const failures = requiredImages.filter(item => item.status !== Image.Ready)
+            if (failures.length > 0) {
+                console.error("HARPY_HDE_SMOKE_FAIL: " +
+                              failures.map(item => item.name + "=" + item.status).join(", "))
+                Qt.exit(1)
+                return
+            }
+            console.log("HARPY_HDE_SMOKE_OK: 4 SVG images loaded")
+            Qt.exit(0)
+        }
     }
 
     Rectangle {
@@ -40,6 +115,7 @@ ApplicationWindow {
     }
 
     Image {
+        id: wallpaperImage
         anchors.fill: parent
         source: "file:///usr/share/harpy/hde/harpy-wallpaper.svg"
         fillMode: Image.PreserveAspectCrop
@@ -68,6 +144,7 @@ ApplicationWindow {
             anchors.rightMargin: 18
             spacing: 18
             Image {
+                id: topLogoImage
                 source: "file:///usr/share/harpy/hde/harpy-mark.svg"
                 Layout.preferredWidth: 34
                 Layout.preferredHeight: 34
@@ -126,7 +203,8 @@ ApplicationWindow {
                     {glyph: "◎", label: "Rede", action: "network"},
                     {glyph: "⬡", label: "Segurança", action: "security"},
                     {glyph: "▦", label: "Monitor", action: "monitor"},
-                    {glyph: "✦", label: "HORÚS AI", action: "horus"}
+                    {glyph: "✦", label: "HORÚS AI", action: "horus"},
+                    {glyph: "⊞", label: "WINBRIDGE", action: "winbridge"}
                 ]
                 delegate: Rectangle {
                     width: 46
@@ -151,6 +229,8 @@ ApplicationWindow {
                         onClicked: {
                             if (modelData.action === "menu")
                                 root.menuOpen = !root.menuOpen
+                            else if (modelData.action === "horus")
+                                root.toggleHorusPanel()
                             else
                                 systemInfo.launchApplication(modelData.action)
                         }
@@ -166,6 +246,7 @@ ApplicationWindow {
         anchors.verticalCenterOffset: -8
         spacing: 8
         Image {
+            id: centerLogoImage
             anchors.horizontalCenter: parent.horizontalCenter
             source: "file:///usr/share/harpy/hde/harpy-mark.svg"
             width: 126
@@ -229,6 +310,7 @@ ApplicationWindow {
             spacing: 12
             RowLayout {
                 Image {
+                    id: launcherLogoImage
                     source: "file:///usr/share/harpy/hde/harpy-mark.svg"
                     Layout.preferredWidth: 46
                     Layout.preferredHeight: 46
@@ -269,7 +351,8 @@ ApplicationWindow {
                         {name: "HORÚS AI", detail: "Assistente SOC e matemática", glyph: "✦", app: "horus"},
                         {name: "ANTSPY", detail: "Visibilidade local e evidências", glyph: "◉", app: "antspy"},
                         {name: "HPM", detail: "Pacotes Debian e atualizações", glyph: "▤", app: "packages"},
-                        {name: "Security Arsenal", detail: "Ferramentas defensivas", glyph: "⬡", app: "arsenal"}
+                        {name: "Security Arsenal", detail: "Ferramentas defensivas", glyph: "⬡", app: "arsenal"},
+                        {name: "WINBRIDGE", detail: "Compatibilidade Windows opcional", glyph: "⊞", app: "winbridge"}
                     ]
                     delegate: Rectangle {
                         Layout.fillWidth: true
@@ -291,7 +374,12 @@ ApplicationWindow {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: systemInfo.launchApplication(modelData.app)
+                            onClicked: {
+                                if (modelData.app === "horus")
+                                    root.toggleHorusPanel()
+                                else
+                                    systemInfo.launchApplication(modelData.app)
+                            }
                         }
                     }
                 }
@@ -304,6 +392,120 @@ ApplicationWindow {
                 font.pixelSize: 10
                 elide: Text.ElideRight
                 Layout.fillWidth: true
+            }
+        }
+    }
+
+
+    // Embedded HORÚS chat. Model requests are handled by a fixed, bounded CLI bridge.
+    Rectangle {
+        id: horusPanel
+        visible: root.horusPanelOpen
+        z: 40
+        anchors.right: parent.right
+        anchors.rightMargin: 18
+        anchors.top: topBar.bottom
+        anchors.topMargin: 12
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 88
+        width: Math.min(470, root.width * 0.42)
+        radius: 16
+        color: "#f00a100d"
+        border.color: "#8097df36"
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 10
+
+            RowLayout {
+                Layout.fillWidth: true
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Text { text: "HORÚS AI"; color: "#a8ff48"; font.pixelSize: 17; font.bold: true }
+                    Text {
+                        text: root.horusMode === "general"
+                              ? "Assistente geral • Engenharia • Matemática • Pesquisa"
+                              : "Analista SOC • Evidências • Resposta defensiva"
+                        color: "#a8b6aa"
+                        font.pixelSize: 10
+                    }
+                }
+                ComboBox {
+                    id: horusModeSelector
+                    Layout.preferredWidth: 96
+                    model: ["Geral", "SOC"]
+                    currentIndex: root.horusMode === "soc" ? 1 : 0
+                    enabled: !systemInfo.horusBusy
+                    onActivated: function(index) {
+                        root.setHorusMode(index === 1 ? "soc" : "general")
+                    }
+                }
+                Button {
+                    text: "×"
+                    onClicked: {
+                        root.horusPanelOpen = false
+                        root.systemPanelOpen = true
+                    }
+                }
+            }
+
+            ScrollView {
+                id: horusScroll
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                TextArea {
+                    width: horusScroll.width
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    text: root.horusTranscript
+                    color: "#e5eee7"
+                    font.pixelSize: 12
+                    background: Rectangle { color: "#a8070d09"; radius: 8 }
+                }
+            }
+
+            TextArea {
+                id: horusInput
+                Layout.fillWidth: true
+                Layout.preferredHeight: 76
+                placeholderText: root.horusMode === "soc" ? "Descreva um alerta ou evidência para análise..." : "Converse com HORÚS sobre qualquer assunto..."
+                color: "#e9f1eb"
+                placeholderTextColor: "#85958a"
+                wrapMode: TextEdit.Wrap
+                background: Rectangle {
+                    color: "#a9111913"
+                    radius: 8
+                    border.color: "#5574a13d"
+                }
+                Keys.onReturnPressed: function(event) {
+                    if (!(event.modifiers & Qt.ShiftModifier)) {
+                        root.sendHorusMessage()
+                        event.accepted = true
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Button {
+                    text: systemInfo.horusBusy ? "Analisando..." : "Enviar"
+                    enabled: !systemInfo.horusBusy && horusInput.text.trim().length > 0
+                    onClicked: root.sendHorusMessage()
+                }
+                Button {
+                    text: "Conectar ChatGPT"
+                    enabled: !systemInfo.horusBusy
+                    onClicked: systemInfo.launchApplication("horus-auth")
+                }
+                Item { Layout.fillWidth: true }
+                Text {
+                    text: systemInfo.horusBusy ? "Processando localmente/online conforme configuração" : "Ações no sistema desativadas"
+                    color: "#8fa193"
+                    font.pixelSize: 9
+                }
             }
         }
     }

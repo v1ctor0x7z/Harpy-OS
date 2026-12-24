@@ -56,6 +56,18 @@ for module in (
 ):
     assert module in executed, f"Missing execution module: {module}"
 
+# LUKS keyfile ordering is security- and boot-critical: Calamares must create
+# the keyfile before fstab writes crypttab, then build initramfs and GRUB config.
+assert executed.index("luksbootkeyfile") < executed.index("fstab")
+assert executed.index("fstab") < executed.index("initramfs")
+assert executed.index("initramfs") < executed.index("grubcfg")
+assert executed.index("grubcfg") < executed.index("bootloader")
+
+fstab_config = (base / "modules/fstab.conf").read_text(encoding="utf-8")
+grub_config = (base / "modules/grubcfg.conf").read_text(encoding="utf-8")
+assert "crypttabOptions: \"luks,keyscript=/bin/cat\"" in fstab_config
+assert 'GRUB_ENABLE_CRYPTODISK: "y"' in grub_config
+
 instances = settings.get("instances", [])
 assert any(
     item.get("module") == "packages"
@@ -69,6 +81,7 @@ assert partition["defaultPartitionTableType"] == "gpt"
 assert partition["defaultFileSystemType"] == "ext4"
 assert partition["luksGeneration"] == "luks1"
 assert partition["preCheckEncryption"] is False
+assert partition["showNotEncryptedBootMessage"] is True
 assert partition["enableLuksAutomatedPartitioning"] is True
 
 unpack = load_yaml(base / "modules/unpackfs.conf")

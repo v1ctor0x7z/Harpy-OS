@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import importlib.util
+import io
 import os
 import tempfile
 import unittest
@@ -12,6 +13,63 @@ horus = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(horus)
 
 class HorusTests(unittest.TestCase):
+
+    def test_hde_ask_once_reads_stdin_and_returns_model_answer(self):
+        output = io.StringIO()
+        config = {"provider": "ollama", "model": "test", "allow_cloud": False}
+        with patch.object(horus.sys, "stdin", io.StringIO("Analyze this event")):
+            with patch.object(horus.sys, "stdout", output):
+                with patch.object(horus, "load_config", return_value=config):
+                    with patch.object(horus, "query_model", return_value="SOC summary") as query:
+                        self.assertEqual(horus.ask_once(), 0)
+        self.assertEqual(query.call_args.args[1], "Analyze this event")
+        self.assertIn("SOC summary", output.getvalue())
+
+    def test_hde_ask_once_rejects_empty_and_oversized_input(self):
+        with patch.object(horus.sys, "stdin", io.StringIO("   ")):
+            self.assertEqual(horus.ask_once(), 2)
+        with patch.object(horus.sys, "stdin", io.StringIO("x" * 20001)):
+            self.assertEqual(horus.ask_once(), 2)
+
+    def test_ask_once_uses_general_assistant_mode_by_default(self):
+        output = io.StringIO()
+        config = {"provider": "ollama", "model": "test", "allow_cloud": False}
+        with patch.object(horus.sys, "stdin", io.StringIO("Explain a mathematical concept")):
+            with patch.object(horus.sys, "stdout", output):
+                with patch.object(horus, "load_config", return_value=config):
+                    with patch.object(horus, "query_model", return_value="General answer") as query:
+                        self.assertEqual(horus.ask_once(), 0)
+        self.assertEqual(query.call_args.args[1], "Explain a mathematical concept")
+        self.assertEqual(query.call_args.kwargs["mode"], "general")
+
+    def test_ask_once_can_select_soc_mode(self):
+        config = {"provider": "ollama", "model": "test", "allow_cloud": False}
+        with patch.object(horus.sys, "stdin", io.StringIO("Investigate this alert")):
+            with patch.object(horus.sys, "stdout", io.StringIO()):
+                with patch.object(horus, "load_config", return_value=config):
+                    with patch.object(horus, "query_model", return_value="SOC report") as query:
+                        self.assertEqual(horus.ask_once("soc"), 0)
+        self.assertEqual(query.call_args.kwargs["mode"], "soc")
+
+    def test_general_and_soc_prompts_are_separate(self):
+        general = horus.build_system_prompt("general")
+        soc = horus.build_system_prompt("soc")
+        self.assertIn("general-purpose assistant", general)
+        self.assertNotIn("For each case, produce these sections", general)
+        self.assertIn("defensive SOC analysis assistant", soc)
+        self.assertIn("HARPY LOCAL SOC KNOWLEDGE PACK", soc)
+
+    def test_unknown_horus_mode_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Modo HORÚS inválido"):
+            horus.build_system_prompt("admin")
+
+    def test_chatgpt_plan_requires_explicit_cloud_opt_in(self):
+        args = type("Args", (), {
+            "provider": "chatgpt-plan", "allow_cloud": False,
+            "timeout": 90, "base_url": None, "model": "test-model"
+        })()
+        self.assertEqual(horus.configure(args), 2)
+
     def test_redacts_bearer_token(self):
         sample = "Authorization: Bearer abcdef123456"
         self.assertIn("[REDACTED]", horus.redact_secrets(sample))

@@ -1,0 +1,238 @@
+name: HARPY QEMU UEFI smoke test
+
+on:
+  push:
+    branches: ["release/**"]
+    paths:
+      - ".github/workflows/qemu-uefi-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: harpy-qemu-uefi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qemu-uefi:
+    name: Boot experimental ISO with OVMF UEFI in QEMU
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Resolve completed ISO build
+        id: iso
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          echo "Waiting for the latest ISO build on $BRANCH"
+          for attempt in $(seq 1 110); do
+            RUN_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$BRANCH&per_page=50")"
+            RUN="$(jq -c '[.workflow_runs[] | select(.name == "HARPY experimental ISO build")] | sort_by(.run_number) | last // empty' <<<"$RUN_JSON")"
+            if [ -n "$RUN" ] && [ "$RUN" != "null" ]; then
+              STATUS="$(jq -r '.status' <<<"$RUN")"
+              CONCLUSION="$(jq -r '.conclusion // empty' <<<"$RUN")"
+              RUN_ID="$(jq -r '.id' <<<"$RUN")"
+              RUN_SHA="$(jq -r '.head_sha' <<<"$RUN")"
+              echo "ISO build run=$RUN_ID status=$STATUS conclusion=$CONCLUSION sha=$RUN_SHA"
+              if [ "$STATUS" = "completed" ]; then
+                if [ "$CONCLUSION" != "success" ]; then
+                  echo "The matching ISO build did not succeed." >&2
+                  exit 1
+                fi
+                echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+                echo "head_sha=$RUN_SHA" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            sleep 30
+          done
+          echo "Timed out waiting for a completed successful ISO build." >&2
+          exit 1
+
+      - name: Download ISO and checksum artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p iso
+          gh run download "${{ steps.iso.outputs.run_id }}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name "harpy-os-experimental-iso-${{ steps.iso.outputs.head_sha }}" \
+            --dir iso
+          find iso -maxdepth 2 -type f -printf '%p %s bytes\\n'
+          mapfile -t images < <(find iso -type f -name '*.iso' -size +0c)
+          if [ "${#images[@]}" -ne 1 ]; then
+            echo "Expected exactly one non-empty ISO; found ${#images[@]}." >&2
+            exit 1
+          fi
+          ISO="${images[0]}"
+          test -s "$ISO.sha256"
+          (cd "$(dirname "$ISO")" && sha256sum -c "$(basename "$ISO").sha256")
+          echo "ISO_PATH=$ISO" >> "$GITHUB_ENV"
+
+      - name: Install QEMU and UEFI firmware
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf tesseract-ocr
+          find /usr/share/OVMF -maxdepth 1 -type f -printf '%p\\n' | sort
+
+      - name: Boot ISO in QEMU using UEFI
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          CODE=""
+          VARS=""
+          for candidate in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd; do
+            if [ -s "$candidate" ]; then CODE="$candidate"; break; fi
+          done
+          for candidate in /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd; do
+            if [ -s "$candidate" ]; then VARS="$candidate"; break; fi
+          done
+          test -n "$CODE" && test -n "$VARS"
+          cp "$VARS" /tmp/harpy-OVMF_VARS.fd
+
+          qemu-system-x86_64 \
+            -name harpy-uefi-smoke \
+            -machine q35,accel=tcg \
+            -cpu max -m 4096 -smp 2 \
+            -drive if=pflash,format=raw,readonly=on,file="$CODE" \
+            -drive if=pflash,format=raw,file=/tmp/harpy-OVMF_VARS.fd \
+            -cdrom "$ISO_PATH" -boot order=d \
+            -display vnc=127.0.0.1:1 \
+            -serial file:/tmp/harpy-qemu-serial.log \
+            -monitor unix:/tmp/harpy-qemu-monitor,server,nowait \
+            -no-reboot -no-shutdown \
+            >/tmp/harpy-qemu.log 2>&1 &
+          QEMU_PID=$!
+          cleanup() {
+            kill "$QEMU_PID" 2>/dev/null || true
+            wait "$QEMU_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for attempt in $(seq 1 30); do
+            kill -0 "$QEMU_PID" 2>/dev/null || {
+              cat /tmp/harpy-qemu.log >&2
+              exit 1
+            }
+            [ -S /tmp/harpy-qemu-monitor ] && break
+            sleep 1
+          done
+          [ -S /tmp/harpy-qemu-monitor ]
+
+          python3 - <<'PY'
+          import socket, time
+          path = "/tmp/harpy-qemu-monitor"
+          sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+          deadline = time.time() + 15
+          while True:
+              try:
+                  sock.connect(path)
+                  break
+              except OSError:
+                  if time.time() >= deadline:
+                      raise
+                  time.sleep(0.25)
+          sock.settimeout(3)
+          time.sleep(1)
+          sock.recv(65536)
+          time.sleep(4)
+          sock.sendall(b"screendump /tmp/harpy-uefi-early.ppm\n")
+          time.sleep(1)
+          try:
+              print(sock.recv(65536).decode("utf-8", "replace"))
+          except socket.timeout:
+              pass
+          # Edit the default GRUB entry to expose kernel output on serial.
+          sock.sendall(b"sendkey e\n")
+          time.sleep(2)
+          sock.sendall(b"screendump /tmp/harpy-grub-editor.ppm\n")
+          time.sleep(1)
+          try:
+              print(sock.recv(65536).decode("utf-8", "replace"))
+          except socket.timeout:
+              pass
+          sock.sendall(b"sendkey down\n")
+          time.sleep(0.3)
+          sock.sendall(b"sendkey down\n")
+          time.sleep(0.3)
+          sock.sendall(b"sendkey end\n")
+          time.sleep(0.2)
+          for key in ["spc", "c", "o", "n", "s", "o", "l", "e", "equal",
+                      "t", "t", "y", "shift-s", "0", "comma", "1", "1", "5", "2", "0", "0"]:
+              sock.sendall(("sendkey " + key + "\n").encode())
+              time.sleep(0.2)
+          sock.sendall(b"screendump /tmp/harpy-grub-edited.ppm\n")
+          time.sleep(1)
+          try:
+              print(sock.recv(65536).decode("utf-8", "replace"))
+          except socket.timeout:
+              pass
+          sock.sendall(b"sendkey ctrl-x\n")
+          time.sleep(1)
+          try:
+              print(sock.recv(65536).decode("utf-8", "replace"))
+          except socket.timeout:
+              pass
+          time.sleep(150)
+          sock.sendall(b"screendump /tmp/harpy-uefi-screen.ppm\n")
+          time.sleep(1)
+          try:
+              print(sock.recv(65536).decode("utf-8", "replace"))
+          except socket.timeout:
+              pass
+          sock.close()
+          PY
+          kill -0 "$QEMU_PID"
+          test -s /tmp/harpy-uefi-early.ppm
+          test -s /tmp/harpy-uefi-screen.ppm
+          test -s /tmp/harpy-grub-editor.ppm
+          test -s /tmp/harpy-grub-edited.ppm
+          tesseract /tmp/harpy-uefi-early.ppm /tmp/harpy-uefi-early 2>/dev/null || true
+          tesseract /tmp/harpy-grub-editor.ppm /tmp/harpy-grub-editor 2>/dev/null || true
+          tesseract /tmp/harpy-grub-edited.ppm /tmp/harpy-grub-edited 2>/dev/null || true
+          tesseract /tmp/harpy-uefi-screen.ppm /tmp/harpy-uefi-screen 2>/dev/null || true
+          cat /tmp/harpy-uefi-early.txt /tmp/harpy-grub-editor.txt /tmp/harpy-grub-edited.txt /tmp/harpy-uefi-screen.txt > /tmp/harpy-uefi-ocr.txt
+          echo "UEFI and live boot screen OCR:"
+          cat /tmp/harpy-uefi-ocr.txt || true
+          if ! grep -Eiq 'live system|live-build|gnu grub|debian' /tmp/harpy-grub-editor.txt; then
+            echo "The captured GRUB editor screen did not identify the Debian live boot menu." >&2
+            exit 1
+          fi
+          if ! grep -Fq 'console=ttyS0,115200' /tmp/harpy-qemu-serial.log; then
+            echo "The Linux kernel did not receive the expected serial-console argument." >&2
+            exit 1
+          fi
+          if ! grep -Fq 'Linux version 6.12.122+deb13-amd64' /tmp/harpy-qemu-serial.log; then
+            echo "The Debian Linux kernel did not start under QEMU/UEFI." >&2
+            exit 1
+          fi
+          if ! grep -Fq 'basic.target' /tmp/harpy-qemu-serial.log || ! grep -Fq 'debian login:' /tmp/harpy-qemu-serial.log; then
+            echo "The live userspace did not reach the serial login prompt." >&2
+            exit 1
+          fi
+          echo "QEMU UEFI boot reached the Debian kernel, systemd basic target, and live login prompt."
+
+      - name: Upload QEMU evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-qemu-uefi-evidence-${{ github.run_id }}
+          path: |
+            /tmp/harpy-grub-editor.ppm
+            /tmp/harpy-grub-editor.txt
+            /tmp/harpy-grub-edited.ppm
+            /tmp/harpy-grub-edited.txt
+            /tmp/harpy-uefi-early.ppm
+            /tmp/harpy-uefi-screen.ppm
+            /tmp/harpy-uefi-ocr.txt
+            /tmp/harpy-uefi-screen.txt
+            /tmp/harpy-qemu-serial.log
+            /tmp/harpy-qemu.log
+          if-no-files-found: warn
+          retention-days: 14

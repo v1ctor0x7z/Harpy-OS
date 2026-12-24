@@ -28,15 +28,43 @@ QString SystemInfo::diskLabel() const { return m_diskLabel; }
 QString SystemInfo::uptimeLabel() const { return m_uptimeLabel; }
 bool SystemInfo::firewallActive() const { return m_firewallActive; }
 bool SystemInfo::appArmorActive() const { return m_appArmorActive; }
+bool SystemInfo::horusBusy() const { return m_horusBusy; }
 
-bool SystemInfo::serviceActive(const QString &unit) const
+void SystemInfo::probeService(const QString &unit, bool &active, QProcess *&probe)
 {
-    const QString systemctl = QStringLiteral("/usr/bin/systemctl");
-    if (!QFileInfo::exists(systemctl))
-        return false;
+    if (probe && probe->state() != QProcess::NotRunning)
+        return;
 
-    return QProcess::execute(systemctl,
-                             {QStringLiteral("is-active"), QStringLiteral("--quiet"), unit}) == 0;
+    const QString systemctl = QStringLiteral("/usr/bin/systemctl");
+    if (!QFileInfo::exists(systemctl)) {
+        active = false;
+        return;
+    }
+
+    auto *process = new QProcess(this);
+    probe = process;
+    connect(process, &QProcess::finished, this,
+            [this, process, &active, &probe](int exitCode, QProcess::ExitStatus exitStatus) {
+        if (probe != process) {
+            process->deleteLater();
+            return;
+        }
+        active = exitStatus == QProcess::NormalExit && exitCode == 0;
+        probe = nullptr;
+        process->deleteLater();
+        emit metricsChanged();
+    });
+    connect(process, &QProcess::errorOccurred, this,
+            [this, process, &active, &probe](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart || probe != process)
+            return;
+        active = false;
+        probe = nullptr;
+        process->deleteLater();
+        emit metricsChanged();
+    });
+    process->start(systemctl,
+                   {QStringLiteral("is-active"), QStringLiteral("--quiet"), unit});
 }
 
 void SystemInfo::updateCpuUsage()
@@ -122,9 +150,112 @@ void SystemInfo::refresh()
         }
     }
 
-    m_firewallActive = serviceActive(QStringLiteral("nftables.service"));
-    m_appArmorActive = serviceActive(QStringLiteral("apparmor.service"));
+    probeService(QStringLiteral("nftables.service"), m_firewallActive, m_firewallProbe);
+    probeService(QStringLiteral("apparmor.service"), m_appArmorActive, m_appArmorProbe);
     emit metricsChanged();
+}
+
+
+void SystemInfo::askHorus(const QString &prompt, const QString &mode)
+{
+    const QByteArray request = prompt.toUtf8();
+    if (m_horusBusy) {
+        emit horusError(QStringLiteral("HORÚS já está processando uma mensagem."));
+        return;
+    }
+    if (request.trimmed().isEmpty() || request.size() > 20000) {
+        emit horusError(QStringLiteral("A mensagem deve conter entre 1 e 20.000 bytes."));
+        return;
+    }
+
+    if (mode != QStringLiteral("general") && mode != QStringLiteral("soc")) {
+        emit horusError(QStringLiteral("Modo HORÚS inválido. Escolha Geral ou SOC."));
+        return;
+    }
+
+    const QString executable = QStringLiteral("/usr/bin/horus");
+    if (!QFileInfo::exists(executable)) {
+        emit horusError(QStringLiteral("HORÚS AI não está instalado."));
+        return;
+    }
+
+    auto *process = new QProcess(this);
+    m_horusProcess = process;
+    m_horusOutput.clear();
+    m_horusErrorOutput.clear();
+    m_horusOutputLimitExceeded = false;
+    m_horusTimedOut = false;
+    m_horusBusy = true;
+    emit horusBusyChanged();
+
+    connect(process, &QProcess::started, this, [process, request] {
+        process->write(request);
+        process->closeWriteChannel();
+    });
+    connect(process, &QProcess::readyReadStandardOutput, this, [this, process] {
+        const QByteArray chunk = process->readAllStandardOutput();
+        constexpr qsizetype outputLimit = 5 * 1024 * 1024;
+        if (m_horusOutput.size() + chunk.size() > outputLimit) {
+            m_horusOutputLimitExceeded = true;
+            process->kill();
+            return;
+        }
+        m_horusOutput.append(chunk);
+    });
+    connect(process, &QProcess::readyReadStandardError, this, [this, process] {
+        const QByteArray chunk = process->readAllStandardError();
+        constexpr qsizetype errorLimit = 64 * 1024;
+        const qsizetype remaining = errorLimit - m_horusErrorOutput.size();
+        if (remaining > 0)
+            m_horusErrorOutput.append(chunk.left(remaining));
+    });
+    connect(process, &QProcess::finished, this,
+            [this, process](int exitCode, QProcess::ExitStatus exitStatus) {
+        if (m_horusProcess != process)
+            return;
+        m_horusProcess = nullptr;
+        m_horusBusy = false;
+        emit horusBusyChanged();
+
+        if (m_horusTimedOut) {
+            emit horusError(QStringLiteral("HORÚS excedeu o limite de execução de cinco minutos."));
+        } else if (m_horusOutputLimitExceeded) {
+            emit horusError(QStringLiteral("A resposta do HORÚS excedeu o limite de 5 MB."));
+        } else if (exitStatus == QProcess::NormalExit && exitCode == 0) {
+            const QString answer = QString::fromUtf8(m_horusOutput).trimmed();
+            if (answer.isEmpty())
+                emit horusError(QStringLiteral("HORÚS terminou sem retornar uma resposta."));
+            else
+                emit horusReply(answer);
+        } else {
+            QString reason = QString::fromUtf8(m_horusErrorOutput).trimmed();
+            if (reason.isEmpty())
+                reason = QStringLiteral("A consulta HORÚS terminou com erro (código %1).").arg(exitCode);
+            emit horusError(reason.left(4000));
+        }
+        process->deleteLater();
+    });
+    connect(process, &QProcess::errorOccurred, this,
+            [this, process](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart || m_horusProcess != process)
+            return;
+        m_horusProcess = nullptr;
+        m_horusBusy = false;
+        emit horusBusyChanged();
+        emit horusError(QStringLiteral("Não foi possível iniciar o processo HORÚS."));
+        process->deleteLater();
+    });
+
+    QTimer::singleShot(300000, process, [this, process] {
+        if (m_horusProcess == process && process->state() != QProcess::NotRunning) {
+            m_horusTimedOut = true;
+            process->kill();
+        }
+    });
+
+    process->setProgram(executable);
+    process->setArguments({QStringLiteral("ask"), QStringLiteral("--mode"), mode});
+    process->start();
 }
 
 bool SystemInfo::launchApplication(const QString &appId)
@@ -154,6 +285,14 @@ bool SystemInfo::launchApplication(const QString &appId)
         program = QStringLiteral("/usr/bin/foot");
         arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/hpm"),
                      QStringLiteral("updates")};
+    } else if (appId == QStringLiteral("winbridge")) {
+        program = QStringLiteral("/usr/bin/foot");
+        arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/harpy-winbridge"),
+                     QStringLiteral("status")};
+    } else if (appId == QStringLiteral("horus-auth")) {
+        program = QStringLiteral("/usr/bin/foot");
+        arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/horus"),
+                     QStringLiteral("chatgpt"), QStringLiteral("connect")};
     } else if (appId == QStringLiteral("horus")) {
         program = QStringLiteral("/usr/bin/foot");
         arguments = {QStringLiteral("-e"), QStringLiteral("/usr/bin/horus"),

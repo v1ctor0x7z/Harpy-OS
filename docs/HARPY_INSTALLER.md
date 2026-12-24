@@ -22,10 +22,12 @@ HARPY INSTALLER provides a graphical path to install the HARPY Live system onto 
 - Optional swap choices are available.
 - Optional automated LUKS is supported by the Calamares partition module but is not pre-selected.
 - Current profile selects LUKS1 for GRUB keyfile-unlock compatibility. LUKS2/Argon2 is not enabled until the bootloader path is proven.
-- The sequence includes the Calamares LUKS keyfile, Debian initramfs-tools configuration, crypttab options, and GRUB cryptodisk settings.
+- The sequence includes the Calamares LUKS keyfile, Debian initramfs-tools configuration, crypttab options, and GRUB cryptodisk settings. The `luksbootkeyfile` module runs before `fstab`, then `initramfscfg`/`initramfs` prepare the encrypted-root boot path, and `grubcfg` runs before `bootloader`.
 - Live-only packages are removed before initramfs generation.
 
-Encryption is an integration target, not a validated security guarantee. It must be tested in a disposable VM. Test unencrypted and encrypted-root installs, confirm reboot/unlock and recovery behavior, then decide whether to enable encryption in a public release.
+**Keyfile-at-rest constraint:** Calamares places the generated LUKS keyfile inside the initramfs. This design is only acceptable when that initramfs is itself stored on an encrypted partition. The supported encrypted-root profile keeps `/boot` within the encrypted root volume (with only the EFI System Partition outside it). A separate, unencrypted `/boot` would expose the initramfs and the embedded keyfile. Calamares is explicitly configured to show its warning for an unencrypted boot partition; this is a warning, not an enforcement check, so the layout remains outside the supported profile and the operator must not proceed with it. A future release needs an enforced layout check or a separately designed passphrase-only initramfs path before such a layout can be supported.
+
+Encryption is an integration target, not a validated security guarantee. It must be tested in a disposable VM, including confirming that no unencrypted separate `/boot` can expose the keyfile-bearing initramfs. Test unencrypted and encrypted-root installs, confirm reboot/unlock and recovery behavior, then decide whether to enable encryption in a public release.
 
 ## 4. Boot and firmware
 The live image requests BIOS + UEFI boot and the signed Debian UEFI boot chain. The installer manifest includes GRUB EFI packages and BIOS platform binaries for amd64.

@@ -23,9 +23,13 @@ The source lives under hde/. scripts/configure-live-build.sh stages this source 
 
 XFCE remains the configured live-session fallback for now. The HDE session is installed as a selectable Wayland session, but the project must not switch the default login session until LightDM/display-manager compatibility, compositor startup, login, lock, suspend, multi-monitor, and fallback behavior have been tested in a disposable VM.
 
-## HORÚS AI, ANTSPY, HPM, and Security Arsenal launchers
+## HORÚS AI launcher and embedded chat
 
-The desktop launcher exposes fixed entries for HORÚS AI (`horus chat`), ANTSPY (`antspy status`), HPM (`hpm updates`), and Security Arsenal (`harpy-arsenal status`). Each action is mapped to a compile-time application identifier and fixed executable/argument list in the C++ bridge. QML cannot supply arbitrary shell text or executable paths. The launchers are convenience entry points; the underlying tools retain their own permissions and confirmation requirements. This is not yet an embedded HORÚS chat panel.
+The desktop offers both a fixed-terminal HORÚS CLI launcher and an embedded chat panel in HDE. The embedded panel invokes the fixed `/usr/bin/horus` executable through an asynchronous `QProcess`, sends its prompt over stdin, caps input/output, enforces a five-minute timeout, and never routes text through a shell.
+
+The panel starts in **Geral** mode for broad conversation, engineering, mathematics, research, Linux, and defensive-security assistance. The operator can switch to **SOC** mode for alert triage and incident analysis; changing modes clears the in-memory chat history so the role-specific contexts do not mix. The CLI exposes the same selection through `horus chat --mode soc` and `horus ask --mode soc`. The `horus analyze` command always selects SOC mode. Both roles remain operator-assisted and have no autonomous OS action capability.
+
+The HDE's CPU, memory, storage, uptime, nftables, and AppArmor indicators are read-only. The two systemd service-state checks now run asynchronously and only one probe per service may be in flight, so a slow `systemctl` response does not block the UI thread.
 
 ## Security boundaries
 
@@ -38,4 +42,4 @@ The desktop launcher exposes fixed entries for HORÚS AI (`horus chat`), ANTSPY 
 
 ## Known limitations
 
-This is the first source implementation, not a release-ready desktop. It still needs a clean Debian chroot build, Wayland runtime validation, UI/accessibility review, display-scaling tests, keyboard navigation, notification integration, session recovery, and a VM test matrix. The launch entries are integrated, but the desktop still needs a graphical HORÚS chat panel, runtime tests for every launcher, and full Wayland VM validation. WINBRIDGE remains unimplemented.
+This is an initial desktop shell with allowlisted launchers and an embedded HORÚS chat panel. It still needs full Wayland VM validation, UI/accessibility review, display-scaling tests, keyboard navigation, notification integration, session recovery, and a VM test matrix. The module launchers do not imply that every underlying module is production-complete.

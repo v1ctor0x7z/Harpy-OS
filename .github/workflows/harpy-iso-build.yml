@@ -2,22 +2,29 @@ name: HARPY experimental ISO build
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/**"]
     paths:
       - ".github/workflows/harpy-iso-build.yml"
       - "config/**"
       - "hde/**"
       - "horus/**"
+      - "antspy/**"
+      - "hpm/**"
+      - "winbridge/**"
       - "scripts/**"
-      - "tests/**"
-      - "docs/BUILD.md"
+      - "tests/test-harpy-build.sh"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: harpy-iso-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-iso:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     name: Build Debian 13 Trixie amd64 ISO
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -105,6 +112,7 @@ jobs:
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-horus.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 /workspace/tests/test-antspy.py
               runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 /workspace/tests/test-hpm.py
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 /workspace/tests/test-winbridge.py
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-harpy-build.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/scripts/configure-live-build.sh trixie
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/scripts/build-iso.sh
@@ -130,13 +138,42 @@ jobs:
           docker start -a "$CONTAINER_NAME"
           BUILD_STATUS=$?
           set -e
-          docker cp "$CONTAINER_NAME:/workspace/logs/." "$WORKSPACE/logs/" || true
-          docker cp "$CONTAINER_NAME:/workspace/build/." "$WORKSPACE/build/" || true
+          COPY_LOG_STATUS=0
+          COPY_ISO_STATUS=0
+          COPY_CHECKSUM_STATUS=0
+          docker cp "$CONTAINER_NAME:/workspace/logs/." "$WORKSPACE/logs/" || COPY_LOG_STATUS=$?
+          # Copy the two regular output files individually. Copying the whole
+          # build directory archive can fail on hosted-runner filesystem metadata.
+          docker cp "$CONTAINER_NAME:/workspace/build/live-image-amd64.hybrid.iso" "$WORKSPACE/build/live-image-amd64.hybrid.iso" || COPY_ISO_STATUS=$?
+          docker cp "$CONTAINER_NAME:/workspace/build/live-image-amd64.hybrid.iso.sha256" "$WORKSPACE/build/live-image-amd64.hybrid.iso.sha256" || COPY_CHECKSUM_STATUS=$?
           docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
           rm -f "$SOURCE_TAR"
           if [ "$BUILD_STATUS" -ne 0 ]; then
+            echo "ISO build container failed with status $BUILD_STATUS." >&2
             exit "$BUILD_STATUS"
           fi
+          if [ "$COPY_LOG_STATUS" -ne 0 ]; then
+            echo "Could not copy build logs from the container (status $COPY_LOG_STATUS)." >&2
+            exit "$COPY_LOG_STATUS"
+          fi
+          if [ "$COPY_ISO_STATUS" -ne 0 ]; then
+            echo "Could not copy the ISO from the container (status $COPY_ISO_STATUS)." >&2
+            exit "$COPY_ISO_STATUS"
+          fi
+          if [ "$COPY_CHECKSUM_STATUS" -ne 0 ]; then
+            echo "Could not copy the ISO checksum from the container (status $COPY_CHECKSUM_STATUS)." >&2
+            exit "$COPY_CHECKSUM_STATUS"
+          fi
+          shopt -s nullglob
+          HOST_IMAGES=("$WORKSPACE"/build/*.iso)
+          if [ "${#HOST_IMAGES[@]}" -ne 1 ]; then
+            echo "Expected exactly one non-empty ISO on the runner; found ${#HOST_IMAGES[@]}." >&2
+            find "$WORKSPACE/build" -maxdepth 1 -type f -printf '%f %s bytes\\n' >&2
+            exit 1
+          fi
+          test -s "${HOST_IMAGES[0]}"
+          test -s "${HOST_IMAGES[0]}.sha256"
+          (cd "$WORKSPACE/build" && sha256sum -c "$(basename "${HOST_IMAGES[0]}").sha256")
 
       - name: Upload experimental ISO and SHA-256
         uses: actions/upload-artifact@v4

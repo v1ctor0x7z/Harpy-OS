@@ -52,15 +52,36 @@ class HpmTests(unittest.TestCase):
         self.assertEqual(result, 1)
         self.assertEqual(len(calls), 1)
 
-    def test_upgrade_uses_apt_dist_upgrade_and_confirmation(self):
+    def test_upgrade_uses_conservative_apt_upgrade(self):
         calls = []
         def runner(command, **kwargs):
             calls.append(command)
             return SimpleNamespace(returncode=0)
         result = MODULE.transaction("upgrade", [], runner, lambda prompt: "UPGRADE")
         self.assertEqual(result, 0)
+        self.assertEqual(calls[0], ["apt-get", "--simulate", "upgrade"])
+        self.assertEqual(calls[1], ["sudo", "apt-get", "upgrade"])
+
+    def test_full_upgrade_requires_distinct_explicit_confirmation(self):
+        calls = []
+        def runner(command, **kwargs):
+            calls.append(command)
+            return SimpleNamespace(returncode=0)
+        result = MODULE.transaction("full-upgrade", [], runner, lambda prompt: "UPGRADE")
+        self.assertEqual(result, 1)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0], ["apt-get", "--simulate", "dist-upgrade"])
+
+        calls.clear()
+        result = MODULE.transaction("full-upgrade", [], runner, lambda prompt: "FULL-UPGRADE")
+        self.assertEqual(result, 0)
         self.assertEqual(calls[0], ["apt-get", "--simulate", "dist-upgrade"])
         self.assertEqual(calls[1], ["sudo", "apt-get", "dist-upgrade"])
+
+    def test_upgrade_modes_reject_package_arguments(self):
+        for action in ("upgrade", "full-upgrade"):
+            with self.subTest(action=action), self.assertRaises(ValueError):
+                MODULE.transaction(action, ["htop"], lambda *a, **k: self.fail("must reject"))
 
     def test_source_and_overlay_are_identical(self):
         source = ROOT / "hpm/hpm.py"

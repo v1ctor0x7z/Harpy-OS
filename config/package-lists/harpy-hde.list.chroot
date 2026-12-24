@@ -4,6 +4,7 @@
 # Wayland compositor and core desktop applications
 labwc
 foot
+xdg-utils
 thunar
 xwayland
 network-manager-gnome
