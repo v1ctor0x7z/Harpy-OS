@@ -1,0 +1,204 @@
+#!/usr/bin/python3
+"""ANTSPY: opt-in, local-only, read-only endpoint inventory for HARPY OS.
+
+This first release deliberately avoids process arguments, file contents,
+credentials, packet payloads, remote transmission, persistence, and remediation.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import os
+import platform
+import socket
+import sys
+from pathlib import Path
+from typing import Iterable
+
+MAX_EVIDENCE_BYTES = 1_000_000
+SOCKET_TABLES = ("tcp", "tcp6", "udp", "udp6")
+
+
+def _read_text(path: Path, limit: int = 65536) -> str:
+    try:
+        with path.open("r", encoding="utf-8", errors="replace") as stream:
+            return stream.read(limit)
+    except (OSError, PermissionError):
+        return ""
+
+
+def _memory(proc: Path) -> dict[str, int]:
+    values: dict[str, int] = {}
+    for line in _read_text(proc / "meminfo").splitlines():
+        fields = line.split()
+        if len(fields) >= 2 and fields[0].rstrip(":") in {"MemTotal", "MemAvailable", "SwapTotal", "SwapFree"}:
+            try:
+                values[fields[0].rstrip(":")] = int(fields[1]) * 1024
+            except ValueError:
+                continue
+    return values
+
+
+def _socket_counts(proc: Path) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for table in SOCKET_TABLES:
+        lines = _read_text(proc / "net" / table).splitlines()
+        # /proc/net/tcp* state 0A means LISTEN. UDP rows are counted only;
+        # endpoint addresses and ports are intentionally not exported.
+        if table.startswith("tcp"):
+            counts[table] = sum(1 for row in lines[1:] if len(row.split()) > 3 and row.split()[3] == "0A")
+        else:
+            counts[table] = max(0, len(lines) - 1)
+    return counts
+
+
+def _interfaces(sys_root: Path) -> list[dict[str, str]]:
+    result: list[dict[str, str]] = []
+    net = sys_root / "class" / "net"
+    try:
+        entries = sorted(net.iterdir(), key=lambda item: item.name)
+    except OSError:
+        return result
+    for entry in entries:
+        # Only interface name and operational state are retained; no MAC/IP.
+        name = entry.name
+        if not name or len(name) > 32 or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:-" for ch in name):
+            continue
+        state = _read_text(entry / "operstate", 128).strip() or "unknown"
+        result.append({"name": name, "state": state[:32]})
+    return result
+
+
+def collect_snapshot(proc_root: str | Path = "/proc", sys_root: str | Path = "/sys") -> dict:
+    proc, sysfs = Path(proc_root), Path(sys_root)
+    uptime_fields = _read_text(proc / "uptime", 128).split()
+    try:
+        uptime_seconds = round(float(uptime_fields[0]), 2)
+    except (IndexError, ValueError):
+        uptime_seconds = None
+    load_fields = _read_text(proc / "loadavg", 128).split()
+    loads = load_fields[:3] if len(load_fields) >= 3 else []
+    processes = 0
+    try:
+        processes = sum(1 for item in proc.iterdir() if item.name.isdecimal())
+    except OSError:
+        pass
+    return {
+        "schema": "harpy.antspy.snapshot.v1",
+        "captured_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "host": {
+            "hostname": socket.gethostname(),
+            "kernel": platform.release(),
+            "architecture": platform.machine(),
+        },
+        "uptime_seconds": uptime_seconds,
+        "load_average": loads,
+        "memory_bytes": _memory(proc),
+        "process_count": processes,
+        "network_interfaces": _interfaces(sysfs),
+        "listening_or_bound_socket_counts": _socket_counts(proc),
+        "collection": {
+            "mode": "local-read-only",
+            "process_arguments_collected": False,
+            "file_contents_collected": False,
+            "network_payloads_collected": False,
+            "remote_transmission": False,
+        },
+    }
+
+
+def _canonical_json(value: dict) -> bytes:
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+
+
+def write_evidence(snapshot: dict, destination: str | Path) -> tuple[Path, str]:
+    path = Path(destination).expanduser()
+    payload = _canonical_json(snapshot)
+    if len(payload) > MAX_EVIDENCE_BYTES:
+        raise ValueError("evidence snapshot exceeds the 1 MB safety limit")
+    digest = hashlib.sha256(payload).hexdigest()
+    sidecar = Path(str(path) + ".sha256")
+    created: list[Path] = []
+    try:
+        for target, data in ((path, payload), (sidecar, (digest + "  " + path.name + "\n").encode("utf-8"))):
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+            if hasattr(os, "O_NOFOLLOW"):
+                flags |= os.O_NOFOLLOW
+            fd = os.open(target, flags, 0o600)
+            created.append(target)
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+    except Exception:
+        # Only remove files created by this invocation; never overwrite an
+        # existing evidence file. A partial pair is not reported as successful.
+        for target in reversed(created):
+            try:
+                target.unlink()
+            except OSError:
+                pass
+        raise
+    return path, digest
+
+
+def verify_evidence(path_value: str | Path) -> bool:
+    path = Path(path_value).expanduser()
+    sidecar = Path(str(path) + ".sha256")
+    try:
+        if path.stat().st_size > MAX_EVIDENCE_BYTES:
+            return False
+        expected = sidecar.read_text(encoding="utf-8").split()[0]
+        if len(expected) != 64 or any(ch not in "0123456789abcdef" for ch in expected.lower()):
+            return False
+        actual = hashlib.sha256(path.read_bytes()).hexdigest()
+        return actual == expected.lower()
+    except (OSError, IndexError, UnicodeError):
+        return False
+
+
+def main(argv: Iterable[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="antspy",
+        description="ANTSPY — inventário local, explícito e somente leitura do HARPY OS.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("status", help="exibe um resumo local sem gravar evidências")
+    snapshot_parser = sub.add_parser("snapshot", help="gera evidência JSON local com SHA-256")
+    snapshot_parser.add_argument("--output", required=True, help="novo caminho; arquivos existentes nunca são sobrescritos")
+    verify_parser = sub.add_parser("verify", help="verifica o SHA-256 de um snapshot")
+    verify_parser.add_argument("path", help="caminho do snapshot JSON")
+    args = parser.parse_args(list(argv) if argv is not None else None)
+
+    if args.command == "verify":
+        valid = verify_evidence(args.path)
+        print("ANTSPY: integridade SHA-256 válida." if valid else "ANTSPY: falha de integridade ou evidência ausente.", file=sys.stdout if valid else sys.stderr)
+        return 0 if valid else 1
+
+    snapshot = collect_snapshot()
+    if args.command == "status":
+        host = snapshot["host"]
+        memory = snapshot["memory_bytes"]
+        print(f"ANTSPY local — {host['hostname']} ({host['architecture']})")
+        print(f"Kernel: {host['kernel']}")
+        print(f"Uptime: {snapshot['uptime_seconds']} s | processos: {snapshot['process_count']}")
+        print(f"RAM disponível: {memory.get('MemAvailable', 0)} bytes")
+        print(f"Interfaces: {len(snapshot['network_interfaces'])}")
+        print("Modo: somente leitura; sem transmissão remota.")
+        return 0
+
+    try:
+        path, digest = write_evidence(snapshot, args.output)
+    except (OSError, ValueError) as exc:
+        print(f"ANTSPY: não foi possível salvar evidência: {exc}", file=sys.stderr)
+        return 2
+    print(f"Evidência salva: {path}")
+    print(f"SHA-256: {digest}")
+    print("Nenhum dado foi enviado pela rede; o arquivo foi criado sem sobrescrever outro.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
