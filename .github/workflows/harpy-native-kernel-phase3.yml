@@ -339,7 +339,7 @@ jobs:
           install -m 0644 "$archive_final" build-output.tar.zst
           sha256sum build-output.tar.zst > build-output.tar.zst.sha256
           (cd build-output && sha256sum --check artifacts.sha256)
-          (cd "$(dirname "$archive")" && sha256sum --check build-output.tar.zst.sha256)
+          sha256sum --check build-output.tar.zst.sha256
 
       - name: Upload build evidence
         uses: actions/upload-artifact@v4
