@@ -1,6 +1,6 @@
 # HARPY OS — Project Status
 
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-26  
 **Phase:** Parallel engineering — CORE/INSTALLER/HDE source validation and HARPY Native Kernel Phase 3 experimental build
 
 ## Repository foundation
