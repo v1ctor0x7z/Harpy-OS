@@ -10,6 +10,8 @@ on:
       - "kernel/baseline/**"
       - "scripts/verify-harpy-kernel-source.sh"
       - "scripts/harpy-kernel-config-diff.sh"
+      - "scripts/harpy-kernel-qemu-smoke.sh"
+      - "tests/test-harpy-kernel.sh"
 
 permissions:
   contents: read
@@ -256,91 +258,11 @@ jobs:
           install -D -m 0644 "$probe_module" build-output/test-probes/harpy_sig_probe.signed.ko
           install -m 0644 "$RUNNER_TEMP/harpy_sig_probe_unsigned.ko" build-output/test-probes/harpy_sig_probe.unsigned.ko
 
-          rootfs="$RUNNER_TEMP/harpy-initramfs"
-          initrd="$RUNNER_TEMP/harpy-initramfs.cpio.gz"
-          log="build-output/qemu-boot.log"
-          mkdir -p "$rootfs/bin" "$rootfs/dev" "$rootfs/proc" "$rootfs/sys"
-          install -m 0755 "$(command -v busybox)" "$rootfs/bin/busybox"
-          install -m 0644 "$probe_module" "$rootfs/harpy_sig_probe.ko"
-          install -m 0644 "$RUNNER_TEMP/harpy_sig_probe_unsigned.ko" "$rootfs/harpy_sig_probe_unsigned.ko"
-          for applet in sh mount uname cat poweroff insmod rmmod; do
-            ln -s busybox "$rootfs/bin/$applet"
-          done
-          busybox --list | grep -Fxq insmod
-          busybox --list | grep -Fxq rmmod
-          mknod -m 0600 "$rootfs/dev/console" c 5 1
-          mknod -m 0666 "$rootfs/dev/null" c 1 3
-          cat > "$rootfs/init" <<'INIT'
-          #!/bin/sh
-          PATH=/bin:/sbin
-          export PATH
-          exec </dev/console >/dev/console 2>&1
-          mount -t proc proc /proc
-          mount -t sysfs sysfs /sys
-          release="$(uname -r)"
-          echo "HARPY_KERNEL_QEMU_RELEASE=$release"
-          if [ "$release" != "6.18.69-harpy-exp1" ]; then
-            echo "HARPY_KERNEL_QEMU_FAIL: unexpected kernel release"
-            poweroff -f
-            exit 19
-          fi
-          sig_enforce="$(cat /sys/module/module/parameters/sig_enforce)"
-          echo "HARPY_KERNEL_QEMU_MODULE_SIG_FORCE=$sig_enforce"
-          if [ "$sig_enforce" != "Y" ] && [ "$sig_enforce" != "1" ]; then
-            echo "HARPY_KERNEL_QEMU_FAIL: module signature enforcement is not active"
-            poweroff -f
-            exit 20
-          fi
-          insmod /harpy_sig_probe.ko
-          if [ ! -d /sys/module/harpy_sig_probe ]; then
-            echo "HARPY_KERNEL_QEMU_FAIL: signed probe module did not load"
-            poweroff -f
-            exit 21
-          fi
-          echo "HARPY_KERNEL_QEMU_SIGNED_MODULE_LOAD_OK"
-          rmmod harpy_sig_probe
-          if insmod /harpy_sig_probe_unsigned.ko >/dev/null 2>&1; then
-            echo "HARPY_KERNEL_QEMU_FAIL: unsigned probe module was accepted"
-            poweroff -f
-            exit 22
-          fi
-          echo "HARPY_KERNEL_QEMU_UNSIGNED_MODULE_REJECTED_OK"
-          echo "HARPY_KERNEL_QEMU_BOOT_OK"
-          poweroff -f
-          INIT
-          chmod 0755 "$rootfs/init"
-          (
-            cd "$rootfs"
-            find . -print0 | cpio --null --create --format=newc --quiet
-          ) | gzip -n -9 > "$initrd"
-
-          set +e
-          timeout 120s qemu-system-x86_64 \
-            -machine pc,accel=tcg \
-            -cpu qemu64 \
-            -m 1024 \
-            -smp 2 \
-            -kernel build-output/bzImage \
-            -initrd "$initrd" \
-            -append "console=ttyS0,115200n8 rdinit=/init panic=1" \
-            -display none \
-            -serial stdio \
-            -monitor none \
-            -no-reboot \
-            > "$log" 2>&1
-          qemu_status=$?
-          set -e
-          cat "$log"
-          if (( qemu_status != 0 )); then
-            echo "QEMU exited with status $qemu_status." >&2
-            exit "$qemu_status"
-          fi
-          grep -Fq 'HARPY_KERNEL_QEMU_RELEASE=6.18.69-harpy-exp1' "$log"
-          grep -Fq 'HARPY_KERNEL_QEMU_MODULE_SIG_FORCE=Y' "$log"
-          grep -Fq 'HARPY_KERNEL_QEMU_SIGNED_MODULE_LOAD_OK' "$log"
-          grep -Fq 'HARPY_KERNEL_QEMU_UNSIGNED_MODULE_REJECTED_OK' "$log"
-          grep -Fq 'HARPY_KERNEL_QEMU_BOOT_OK' "$log"
-          echo "HARPY_KERNEL_QEMU_SMOKE=PASS"
+          bash scripts/harpy-kernel-qemu-smoke.sh \
+            build-output/bzImage \
+            build-output/test-probes/harpy_sig_probe.signed.ko \
+            build-output/test-probes/harpy_sig_probe.unsigned.ko \
+            build-output/qemu-boot.log
           printf 'QEMU_BOOT_SMOKE=PASS\nMODULE_SIG_FORCE=Y\n' > build-output/qemu-boot-summary.txt
 
       - name: Finalize checksums for the complete build evidence
@@ -374,6 +296,50 @@ jobs:
           install -m 0644 "$archive" build-output.tar.zst
           sha256sum build-output.tar.zst > build-output.tar.zst.sha256
           (cd build-output && sha256sum --check artifacts.sha256)
+
+          # Round-trip the portable archive, then boot the extracted kernel and probes.
+          packed_root="$RUNNER_TEMP/harpy-kernel-packed-validation"
+          mkdir -p "$packed_root"
+          cp build-output.tar.zst build-output.tar.zst.sha256 "$packed_root/"
+          (cd "$packed_root" && sha256sum --check build-output.tar.zst.sha256)
+          zstd -t "$packed_root/build-output.tar.zst"
+          tar --use-compress-program=unzstd -xf "$packed_root/build-output.tar.zst" -C "$packed_root"
+          packed_build="$packed_root/build-output"
+          test -s "$packed_build/bzImage"
+          test -s "$packed_build/test-probes/harpy_sig_probe.signed.ko"
+          test -s "$packed_build/test-probes/harpy_sig_probe.unsigned.ko"
+          test ! -e "$packed_build/signing_key.pem"
+          (cd "$packed_build" && sha256sum --check artifacts.sha256)
+          packed_release="$(cat "$packed_build/kernel-release.txt")"
+          packed_module_root="$packed_build/lib/modules/$packed_release"
+          test -s "$packed_module_root/modules.dep"
+          packed_manifest_count="$(wc -l < "$packed_build/modules-manifest.txt")"
+          packed_checksum_count="$(wc -l < "$packed_build/modules.sha256")"
+          test "$packed_manifest_count" -gt 0
+          test "$packed_manifest_count" -eq "$packed_checksum_count"
+          (cd "$packed_module_root" && sha256sum --check ../../../modules.sha256)
+          bash scripts/harpy-kernel-qemu-smoke.sh \
+            "$packed_build/bzImage" \
+            "$packed_build/test-probes/harpy_sig_probe.signed.ko" \
+            "$packed_build/test-probes/harpy_sig_probe.unsigned.ko" \
+            "$RUNNER_TEMP/qemu-archived-build-boot.log"
+          install -m 0644 "$RUNNER_TEMP/qemu-archived-build-boot.log" build-output/qemu-archived-build-boot.log
+          printf 'ARCHIVE_ROUNDTRIP=PASS\nQEMU_BOOT_FROM_ARCHIVE=PASS\nMODULE_SIG_FORCE=Y\n' > build-output/qemu-archive-validation-summary.txt
+
+          # Record the archive-roundtrip boot in the final evidence bundle.
+          (
+            cd build-output
+            find . -type f ! -name artifacts.sha256 -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
+          ) > build-output/artifacts.sha256
+          (cd build-output && sha256sum --check artifacts.sha256)
+          archive_final="$RUNNER_TEMP/harpy-native-kernel-build-output-final.tar.zst"
+          tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner -cf - build-output \
+            | zstd -T0 -19 --check -o "$archive_final"
+          zstd -t "$archive_final"
+          install -m 0644 "$archive_final" build-output.tar.zst
+          sha256sum build-output.tar.zst > build-output.tar.zst.sha256
+          (cd build-output && sha256sum --check artifacts.sha256)
+          (cd "$(dirname "$archive")" && sha256sum --check build-output.tar.zst.sha256)
 
       - name: Upload build evidence
         uses: actions/upload-artifact@v4

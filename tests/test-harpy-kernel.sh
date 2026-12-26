@@ -103,5 +103,14 @@ grep -Fq 'gnupg openssl xz-utils git' "$WORKFLOW"
 grep -Fq 'modules.sha256' "$WORKFLOW"
 grep -Fq 'test ! -e build-output/signing_key.pem' "$WORKFLOW"
 
+QEMU_HELPER="$ROOT/scripts/harpy-kernel-qemu-smoke.sh"
+test -s "$QEMU_HELPER"
+grep -Fq 'scripts/harpy-kernel-qemu-smoke.sh' "$WORKFLOW"
+grep -Fq 'qemu-archived-build-boot.log' "$WORKFLOW"
+grep -Fq 'QEMU_BOOT_FROM_ARCHIVE=PASS' "$WORKFLOW"
+grep -Fq 'bash scripts/harpy-kernel-qemu-smoke.sh' "$WORKFLOW"
+grep -Fq 'HARPY_KERNEL_QEMU_SIGNED_MODULE_LOAD_OK' "$QEMU_HELPER"
+grep -Fq 'HARPY_KERNEL_QEMU_UNSIGNED_MODULE_REJECTED_OK' "$QEMU_HELPER"
+
 sh -n "$DOCTOR"
 echo '[PASS] HARPY kernel doctor fixture tests'
