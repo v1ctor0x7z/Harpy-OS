@@ -18,13 +18,13 @@ concurrency:
 
 jobs:
   qemu-boot:
-    name: Boot the experimental bzImage with a minimal initramfs
+    name: Verify and boot the portable signed-kernel artifact
     runs-on: ubuntu-24.04
     container:
       image: debian:trixie-slim
     timeout-minutes: 20
     steps:
-      - name: Download the verified Phase 3 bzImage artifact
+      - name: Download the Phase 3 build archive
         uses: actions/download-artifact@v4
         with:
           name: harpy-native-kernel-phase3-${{ inputs.artifact_run_id }}
@@ -32,49 +32,65 @@ jobs:
           run-id: ${{ inputs.artifact_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Validate the downloaded kernel artifact
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          test -s kernel-artifact/build-output/bzImage
-          test -s kernel-artifact/build-output/System.map
-          (cd kernel-artifact/build-output && sha256sum --check artifacts.sha256)
-          grep -Fxq '6.18.69-harpy-exp1' kernel-artifact/build-output/kernel-release.txt
-          test -d kernel-artifact/build-output/lib/modules/6.18.69-harpy-exp1
-          test -s kernel-artifact/build-output/lib/modules/6.18.69-harpy-exp1/modules.dep
-          test -s kernel-artifact/build-output/module-signing-cert.x509
-          test -s kernel-artifact/build-output/modules.sha256
-          test -s kernel-artifact/build-output/modules-manifest.txt
-          test -s kernel-artifact/build-output/modules-summary.txt
-          module_root="kernel-artifact/build-output/lib/modules/6.18.69-harpy-exp1"
-          manifest_count="$(wc -l < kernel-artifact/build-output/modules-manifest.txt)"
-          checksum_count="$(wc -l < kernel-artifact/build-output/modules.sha256)"
-          test "$manifest_count" -gt 0
-          test "$manifest_count" -eq "$checksum_count"
-          (cd "$module_root" && sha256sum --check ../../../modules.sha256)
-
-      - name: Install QEMU and a static initramfs userspace
+      - name: Install archive and QEMU validation tools
         shell: bash
         run: |
           set -Eeuo pipefail
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
-          apt-get install -y --no-install-recommends qemu-system-x86 busybox-static cpio gzip file
+          apt-get install -y --no-install-recommends qemu-system-x86 busybox-static cpio gzip file zstd
           command -v qemu-system-x86_64
           command -v busybox
+          command -v zstd
           busybox --list | grep -Fxq poweroff
           busybox --list | grep -Fxq mount
+          busybox --list | grep -Fxq insmod
+          busybox --list | grep -Fxq rmmod
 
-      - name: Create a minimal initramfs and boot the kernel in QEMU TCG
+      - name: Verify and extract the case-preserving build archive
         shell: bash
         run: |
           set -Eeuo pipefail
+          test -s kernel-artifact/build-output.tar.zst
+          test -s kernel-artifact/build-output.tar.zst.sha256
+          (cd kernel-artifact && sha256sum --check build-output.tar.zst.sha256)
+          zstd -t kernel-artifact/build-output.tar.zst
+          mkdir -p kernel-artifact/unpacked
+          tar --use-compress-program=unzstd -xf kernel-artifact/build-output.tar.zst -C kernel-artifact/unpacked
+          artifact_dir="kernel-artifact/unpacked/build-output"
+          test -d "$artifact_dir"
+          (cd "$artifact_dir" && sha256sum --check artifacts.sha256)
+          grep -Fxq '6.18.69-harpy-exp1' "$artifact_dir/kernel-release.txt"
+          test -s "$artifact_dir/bzImage"
+          test -s "$artifact_dir/System.map"
+          test -s "$artifact_dir/module-signing-cert.x509"
+          test -s "$artifact_dir/modules.sha256"
+          test -s "$artifact_dir/modules-manifest.txt"
+          test -s "$artifact_dir/modules-summary.txt"
+          module_root="$artifact_dir/lib/modules/6.18.69-harpy-exp1"
+          test -s "$module_root/modules.dep"
+          manifest_count="$(wc -l < "$artifact_dir/modules-manifest.txt")"
+          checksum_count="$(wc -l < "$artifact_dir/modules.sha256")"
+          test "$manifest_count" -gt 0
+          test "$manifest_count" -eq "$checksum_count"
+          (cd "$module_root" && sha256sum --check ../../../modules.sha256)
+          test -s "$artifact_dir/test-probes/harpy_sig_probe.signed.ko"
+          test -s "$artifact_dir/test-probes/harpy_sig_probe.unsigned.ko"
+          test ! -e "$artifact_dir/signing_key.pem"
+
+      - name: Boot the exact artifact and test signed-module enforcement in QEMU
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          artifact_dir="kernel-artifact/unpacked/build-output"
           rootfs="$RUNNER_TEMP/harpy-initramfs"
           initrd="$RUNNER_TEMP/harpy-initramfs.cpio.gz"
           log="$RUNNER_TEMP/harpy-qemu-boot.log"
           mkdir -p "$rootfs/bin" "$rootfs/dev" "$rootfs/proc" "$rootfs/sys"
           install -m 0755 "$(command -v busybox)" "$rootfs/bin/busybox"
-          for applet in sh mount uname poweroff; do
+          install -m 0644 "$artifact_dir/test-probes/harpy_sig_probe.signed.ko" "$rootfs/harpy_sig_probe.signed.ko"
+          install -m 0644 "$artifact_dir/test-probes/harpy_sig_probe.unsigned.ko" "$rootfs/harpy_sig_probe.unsigned.ko"
+          for applet in sh mount uname cat poweroff insmod rmmod; do
             ln -s busybox "$rootfs/bin/$applet"
           done
           mknod -m 0600 "$rootfs/dev/console" c 5 1
@@ -88,18 +104,32 @@ jobs:
           mount -t sysfs sysfs /sys
           release="$(uname -r)"
           echo "HARPY_KERNEL_QEMU_RELEASE=$release"
-          sig_enforce="$(cat /sys/module/module/parameters/sig_enforce)"
-          if [ "$sig_enforce" != "Y" ] && [ "$sig_enforce" != "1" ]; then
-            echo "HARPY_KERNEL_QEMU_FAIL: module signature enforcement is not active"
-            poweroff -f
-            exit 20
-          fi
-          echo "HARPY_KERNEL_QEMU_MODULE_SIG_FORCE=$sig_enforce"
           if [ "$release" != "6.18.69-harpy-exp1" ]; then
             echo "HARPY_KERNEL_QEMU_FAIL: unexpected kernel release"
             poweroff -f
             exit 19
           fi
+          sig_enforce="$(cat /sys/module/module/parameters/sig_enforce)"
+          echo "HARPY_KERNEL_QEMU_MODULE_SIG_FORCE=$sig_enforce"
+          if [ "$sig_enforce" != "Y" ] && [ "$sig_enforce" != "1" ]; then
+            echo "HARPY_KERNEL_QEMU_FAIL: module signature enforcement is not active"
+            poweroff -f
+            exit 20
+          fi
+          insmod /harpy_sig_probe.signed.ko
+          if [ ! -d /sys/module/harpy_sig_probe ]; then
+            echo "HARPY_KERNEL_QEMU_FAIL: signed probe module did not load"
+            poweroff -f
+            exit 21
+          fi
+          echo "HARPY_KERNEL_QEMU_SIGNED_MODULE_LOAD_OK"
+          rmmod harpy_sig_probe
+          if insmod /harpy_sig_probe.unsigned.ko >/dev/null 2>&1; then
+            echo "HARPY_KERNEL_QEMU_FAIL: unsigned probe module was accepted"
+            poweroff -f
+            exit 22
+          fi
+          echo "HARPY_KERNEL_QEMU_UNSIGNED_MODULE_REJECTED_OK"
           echo "HARPY_KERNEL_QEMU_BOOT_OK"
           poweroff -f
           INIT
@@ -115,7 +145,7 @@ jobs:
             -cpu qemu64 \
             -m 1024 \
             -smp 2 \
-            -kernel kernel-artifact/build-output/bzImage \
+            -kernel "$artifact_dir/bzImage" \
             -initrd "$initrd" \
             -append "console=ttyS0,115200n8 rdinit=/init panic=1" \
             -display none \
@@ -130,7 +160,9 @@ jobs:
             echo "QEMU exited with status $qemu_status." >&2
             exit "$qemu_status"
           fi
-          grep -Fq 'HARPY_KERNEL_QEMU_BOOT_OK' "$log"
           grep -Fq 'HARPY_KERNEL_QEMU_RELEASE=6.18.69-harpy-exp1' "$log"
           grep -Fq 'HARPY_KERNEL_QEMU_MODULE_SIG_FORCE=Y' "$log"
+          grep -Fq 'HARPY_KERNEL_QEMU_SIGNED_MODULE_LOAD_OK' "$log"
+          grep -Fq 'HARPY_KERNEL_QEMU_UNSIGNED_MODULE_REJECTED_OK' "$log"
+          grep -Fq 'HARPY_KERNEL_QEMU_BOOT_OK' "$log"
           echo "HARPY_KERNEL_QEMU_SMOKE=PASS"

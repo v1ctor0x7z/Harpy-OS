@@ -253,6 +253,8 @@ jobs:
           probe_signer="$(modinfo -F signer "$probe_module")"
           test -n "$probe_signer"
           test "$probe_signer" = "$sample_signer"
+          install -D -m 0644 "$probe_module" build-output/test-probes/harpy_sig_probe.signed.ko
+          install -m 0644 "$RUNNER_TEMP/harpy_sig_probe_unsigned.ko" build-output/test-probes/harpy_sig_probe.unsigned.ko
 
           rootfs="$RUNNER_TEMP/harpy-initramfs"
           initrd="$RUNNER_TEMP/harpy-initramfs.cpio.gz"
@@ -360,12 +362,27 @@ jobs:
             sha256sum --check artifacts.sha256
           )
 
+      - name: Package build evidence with Linux-safe path preservation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          archive="$RUNNER_TEMP/harpy-native-kernel-build-output.tar.zst"
+          tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner -cf - build-output \
+            | zstd -T0 -19 --check -o "$archive"
+          zstd -t "$archive"
+          tar --use-compress-program=unzstd -tf "$archive" >/dev/null
+          install -m 0644 "$archive" build-output.tar.zst
+          sha256sum build-output.tar.zst > build-output.tar.zst.sha256
+          (cd build-output && sha256sum --check artifacts.sha256)
+
       - name: Upload build evidence
         uses: actions/upload-artifact@v4
         with:
           name: harpy-native-kernel-phase3-${{ github.run_id }}
           path: |
-            build-output/
+            build-output.tar.zst
+            build-output.tar.zst.sha256
             debian-package.sha256
           if-no-files-found: error
+          compression-level: 0
           retention-days: 30

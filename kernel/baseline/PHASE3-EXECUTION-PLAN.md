@@ -3,7 +3,7 @@
 **Branch:** `feature/harpy-native-kernel-foundation`  
 **Source:** authenticated Linux 6.18.69, stable commit `359caa91964a05083003897172d71d822cf93e98`  
 **Fallback reference:** Debian Trixie amd64 `linux-image-6.12.122+deb13-amd64`, version `6.12.122-1`  
-**Status:** pipeline prepared; execution evidence is pending until the GitHub Actions run completes.
+**Status:** Phase 3 build and classical signed/unsigned module probe passed in run 51336019670; downloaded-artifact preservation is being hardened after GitHub warned about case-insensitive path collisions.
 
 ## Phase 3A — Configuration migration and first experimental compile
 
@@ -17,7 +17,7 @@ The workflow `.github/workflows/harpy-native-kernel-phase3.yml` is scoped to the
 6. Retains both config files and a complete informational Kconfig diff.
 7. Compiles `bzImage` and modules as an experimental CI artifact, then records hashes.
 
-The workflow does **not** install the kernel, package it for users, change boot defaults, integrate it into the ISO, or claim a successful boot.
+The workflow does **not** install the kernel, package it for users, change boot defaults, or integrate it into the ISO. Run 51336019670 booted the exact experimental build in QEMU and checked enforced module-signature behavior; this is not a full distribution boot, Secure Boot test, or production validation.
 
 ## Reproducibility boundary
 
@@ -42,9 +42,11 @@ Do not apply a generic “hardening fragment” blindly. The first migration pre
 
 ## Phase 3 exit gates
 
-- [ ] Workflow completes and the exact Debian config is extracted.
+- [x] Workflow completed and the exact Debian config was extracted in run 51336019670.
 - [ ] The actual 6.18.69 Kconfig diff is reviewed and approved.
-- [ ] The first experimental `bzImage` and modules compile successfully.
+- [x] The first experimental `bzImage` and modules compiled successfully in run 51336019670.
+- [x] QEMU loaded the ephemeral-key signed probe and rejected its unsigned copy in run 51336019670.
+- [ ] The checksummed tar.zst build archive survives upload/download and its full module tree passes the separate QEMU validation workflow.
 - [ ] Immutable OCI digest and Debian snapshot are pinned.
 - [ ] Full dependency lock and build provenance are generated.
 - [ ] Independent reproducibility comparison is run.
