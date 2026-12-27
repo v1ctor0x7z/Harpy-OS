@@ -3,7 +3,7 @@
 **Branch:** `feature/harpy-native-kernel-foundation`  
 **Source:** authenticated Linux 6.18.69, stable commit `359caa91964a05083003897172d71d822cf93e98`  
 **Fallback reference:** Debian Trixie amd64 `linux-image-6.12.122+deb13-amd64`, version `6.12.122-1`  
-**Status:** Phase 3 build and classical signed/unsigned module probe passed in run 51336019670; downloaded-artifact preservation is being hardened after GitHub warned about case-insensitive path collisions.
+**Status:** Run 52025847531 built Linux 6.18.69, passed classical signed/unsigned module enforcement, verified and extracted the checksummed tar.zst, booted the extracted kernel in QEMU, and uploaded the archive. A separate consumer run that downloads the uploaded GitHub artifact remains pending.
 
 ## Phase 3A — Configuration migration and first experimental compile
 
@@ -46,7 +46,8 @@ Do not apply a generic “hardening fragment” blindly. The first migration pre
 - [ ] The actual 6.18.69 Kconfig diff is reviewed and approved.
 - [x] The first experimental `bzImage` and modules compiled successfully in run 51336019670.
 - [x] QEMU loaded the ephemeral-key signed probe and rejected its unsigned copy in run 51336019670.
-- [ ] The checksummed tar.zst build archive survives upload/download and its full module tree passes the separate QEMU validation workflow.
+- [x] The checksummed tar.zst survives in-job creation, checksum verification and extraction; its full module tree is hashed, and the exact extracted kernel passes the signed/unsigned QEMU test in run 52025847531.
+- [ ] Independently download the uploaded GitHub artifact and validate it through the separate QEMU consumer workflow.
 - [ ] Immutable OCI digest and Debian snapshot are pinned.
 - [ ] Full dependency lock and build provenance are generated.
 - [ ] Independent reproducibility comparison is run.

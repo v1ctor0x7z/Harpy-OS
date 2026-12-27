@@ -1,7 +1,7 @@
 # HARPY OS — Project Status
 
 **Last updated:** 2026-12-26  
-**Phase:** Parallel engineering — CORE/INSTALLER/HDE source validation and HARPY Native Kernel Phase 3 experimental build
+**Phase:** Parallel engineering — CORE/INSTALLER/HDE source validation and HARPY Native Kernel Phase 3 experimental build; archived signed-module QEMU smoke passed
 
 ## Repository foundation
 - [x] Project overview, master architecture, staged roadmap, and security principles.
@@ -17,11 +17,12 @@
 - [x] Verify official 6.18.69 archive signature in GitHub Actions against kernel.org's published Greg Kroah-Hartman primary fingerprint; compute and commit archive SHA-256.
 - [x] Select Debian Trixie amd64 toolchain baseline: GCC/G++ 14.2.0-19, binutils 2.44-3; Clang 19.1.7-3+b1 as optional comparison.
 - [x] Document Debian config extraction, Kconfig migration/diff procedure, and amd64 driver compatibility inventory.
-- [x] Phase 3 build run 51336019670 authenticated Linux 6.18.69, migrated the Debian Trixie fallback config, compiled `bzImage` and matching modules, and booted that exact build in QEMU with forced module-signature enforcement. The signed probe loaded and the unsigned copy was rejected.
+- [x] Phase 3 build run 52025847531 authenticated Linux 6.18.69, migrated the Debian Trixie fallback config, compiled `bzImage` and matching modules, and booted the exact extracted tar.zst contents in QEMU with forced module-signature enforcement. The signed probe loaded and the unsigned copy was rejected; checksums passed and the artifact uploaded.
 - [ ] Phase 3B: pin immutable build-container digest and Debian snapshot, lock all dependency versions, review the actual Kconfig diff, and establish independent reproducibility.
 - [x] Add safe Kconfig comparison utility and fixture tests; reproducible build, SBOM, and provenance pipeline remain pending.
-- [x] Experimental classical RSA module-signature enforcement: run 51336019670 observed `sig_enforce=Y`, loaded a module signed by the build's ephemeral key, and rejected the unsigned copy in QEMU.
-- [ ] Fix case-insensitive GitHub artifact upload collisions by shipping the complete module tree inside a checksummed tar.zst archive and validating the downloaded archive in a separate QEMU run; the new workflow is awaiting CI.
+- [x] Experimental classical RSA module-signature enforcement: run 52025847531 observed `sig_enforce=Y`, loaded a module signed by the build's ephemeral key, and rejected the unsigned copy in QEMU, including from the extracted archive.
+- [x] Avoid GitHub artifact path collisions by shipping the complete module tree inside a checksummed tar.zst archive; the build verifies the archive and internal/module checksums, extracts it, and boots that exact kernel in QEMU in run 52025847531.
+- [ ] Independently download the uploaded GitHub artifact and run the separate QEMU consumer workflow.
 - [ ] Kernel hardening config review, patch queue, KUnit/selftests, CVE backport ledger, and broader amd64 VM/hardware compatibility matrix.
 - [ ] ML-DSA/PQC module-signature validation on the exact target kernel; the current CI signing probe uses an ephemeral classical RSA key and is not PQC.
 - [x] Add disposable OpenSSL self-tests for ML-DSA-65 sign/verify/tamper rejection and ML-KEM-768 encapsulation/decapsulation; SLH-DSA is capability-detected. Debian Trixie CI passed on run 51336066601: ML-DSA-65, ML-KEM-768, SLH-DSA-SHA2-128s, manifest signature/hash verification, and rejection of tampered artifacts and unknown keys.
@@ -107,7 +108,7 @@
 - [ ] ANTSPY endpoint components.
 - [ ] WINBRIDGE integration.
 - [ ] Post-quantum cryptography integration.
-- [x] Experimental native kernel image and module-tree compile/package prototype; one earlier minimal QEMU boot succeeded, but the newest enforced-signature build and module-loader probe remain unverified.
+- [x] Experimental native kernel image and module-tree compile/package prototype; run 52025847531 compiled the kernel, enforced classical module signatures, booted signed and unsigned probes, round-tripped the checksummed archive, and uploaded the artifact. The native kernel remains experimental.
 
 ## Status vocabulary
 - **Planned:** design or selection only.
@@ -115,8 +116,8 @@
 - **Tested:** a documented test was executed and its result recorded.
 - **Blocked:** progress depends on an unresolved issue.
 
-Automated source, package, firewall-parser, HDE build/QML smoke, live-build configuration, shell, and kernel diagnostic checks have passed on recent feature-branch commits. A native Linux 6.18.69 experimental image and matching modules have compiled; an earlier minimal QEMU boot passed. Run 51336019670 completed the experimental Linux 6.18.69 build and QEMU probe: the kernel reported enforced module signatures, loaded a signed test module, and rejected its unsigned copy. The first upload then warned that four case-distinct module paths could collide in GitHub's artifact handling. The branch now packages the build tree in a checksummed tar.zst archive and extends the separate QEMU workflow to re-check the downloaded tree and repeat the probe; these changes still need CI confirmation. No full HARPY ISO build, disk installation, physical hardware validation, Secure Boot enforcement, PQC boot chain, or HDE Wayland VM session is claimed.
+Automated source, package, firewall-parser, HDE build/QML smoke, live-build configuration, shell, and kernel diagnostic checks have passed on recent feature-branch commits. Run 52025847531 built the experimental Linux 6.18.69 image and full matching module tree, forced classical module-signature enforcement, accepted the signed probe, rejected its unsigned copy, verified all internal/module checksums, extracted the checksummed tar.zst, repeated the QEMU probe using the extracted kernel and modules, and uploaded the archive. The separate consumer workflow that downloads the GitHub artifact remains pending. Phase 3B reproducible-build inputs, PQC module signing, Secure Boot, full ISO boot/install, physical hardware, and HDE Wayland VM validation remain open.
 
-Latest complete kernel build and signed/unsigned QEMU probe: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51336019670
+Latest complete kernel build, archive round-trip and signed/unsigned QEMU probe: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/52025847531
 Latest branch shell and source checks: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51336687296 and https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51336687279
 See VALIDATION-REPORT.md and HARPY-NATIVE-KERNEL.md for verified scope and remaining runtime gates.

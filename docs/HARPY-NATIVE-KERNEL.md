@@ -1,7 +1,7 @@
 # HARPY NATIVE KERNEL — Engineering and PQC Security Specification
 
 **Classification:** critical platform security foundation  
-**Status:** authenticated Linux 6.18.69 engineering baseline; full experimental build and QEMU run 51336019670 passed with forced classical module signatures, loading a signed test module and rejecting its unsigned copy. That run's artifact upload warned about case-insensitive module-path collisions; the branch now packages the tree in a checksummed tar.zst and re-tests the downloaded artifact in QEMU, pending CI. No production kernel, PQC module signing, or PQC boot chain is validated  
+**Status:** authenticated Linux 6.18.69 engineering baseline; run 52025847531 compiled the experimental image and matching modules, enforced classical module signatures, booted the exact extracted checksummed tar.zst in QEMU, accepted the signed probe, rejected the unsigned copy, and uploaded the artifact. Independent download through the separate consumer workflow remains pending. No production kernel, PQC module signing, or PQC boot chain is validated  
 **Initial target:** amd64 / Debian Trixie userspace  
 **Kernel direction:** maintained upstream Linux LTS base, HARPY configuration and minimal patch series
 
@@ -127,7 +127,8 @@ Key lifecycle must include generation, ownership, hardware-backed custody where 
 ### Phase 3 — PQC artifact and module signatures
 - [ ] Validate ML-DSA support in the exact target kernel source and certificate parser.
 - [x] Experimental classical RSA module-signature enforcement: run 51336019670 observed `sig_enforce=Y`, loaded the signed probe, and rejected its unsigned copy in QEMU.
-- [ ] Preserve and independently re-validate the full module tree through artifact upload/download; the earlier upload warned of case-insensitive path collisions, so the branch now uses a checksummed tar.zst artifact and the separate QEMU workflow is being updated.
+- [x] Keep the full module tree case-preserving inside a checksummed tar.zst; verify archive and internal/module hashes, extract it, and boot the exact extracted kernel in QEMU (run 52025847531).
+- [ ] Independently download the uploaded GitHub artifact and run the separate QEMU consumer workflow.
 - [ ] Test ML-DSA sign/verify, rejection of tampered and unsigned modules, and key rotation/revocation.
 - [ ] Define PQC-signed package/release manifest format and independent verifier.
 - [ ] Evaluate SLH-DSA for separate trust metadata.
