@@ -15,6 +15,7 @@ required=(
   "config/includes.chroot/usr/lib/harpy/harpy-core-health.sh"
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service"
   "config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer"
+  "tests/test-harpy-core-health.sh"
   "config/includes.chroot/etc/default/locale"
   "config/includes.chroot/etc/default/keyboard"
   "config/includes.chroot/etc/locale.gen"
@@ -48,6 +49,7 @@ grep -q 'NoNewPrivileges=yes' "$ROOT/config/includes.chroot/usr/lib/systemd/syst
 HEALTH_UNIT="$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service"
 grep -qx 'DynamicUser=yes' "$HEALTH_UNIT" && pass "health reporter uses a transient unprivileged identity" || bad "health reporter must use DynamicUser"
 grep -qx 'ProtectSystem=strict' "$HEALTH_UNIT" && pass "health reporter filesystem is read-only" || bad "health reporter filesystem sandbox missing"
+grep -qx 'ProtectProc=invisible' "$HEALTH_UNIT" && pass "health reporter cannot inspect other users' processes" || bad "health reporter process visibility restriction missing"
 grep -qx 'PrivateDevices=yes' "$HEALTH_UNIT" && pass "health reporter has private devices" || bad "health reporter device isolation missing"
 grep -qx 'CapabilityBoundingSet=' "$HEALTH_UNIT" && pass "health reporter has no Linux capabilities" || bad "health reporter capability set is not empty"
 grep -qx 'RestrictAddressFamilies=AF_UNIX' "$HEALTH_UNIT" && pass "health reporter is restricted to local sockets" || bad "health reporter network family restriction missing"
@@ -71,5 +73,7 @@ if command -v nft >/dev/null 2>&1 && [[ "$(id -u)" -eq 0 ]]; then
 else
   printf '[INFO] nftables parser check is delegated to the Debian CI job.\n'
 fi
+if bash "$ROOT/tests/test-harpy-core-health.sh"; then pass "health report behavior tests"; else bad "health report behavior tests"; fi
+
 if (( fail != 0 )); then echo "HARPY CORE checks failed." >&2; exit 1; fi
 echo "HARPY CORE static checks passed."
