@@ -1,112 +1,55 @@
 # HARPY OS — Project Status
 
-**Last updated:** 2026-12-23  
-**Phase:** 3 — HARPY HDE initial source implementation
+**Current stage:** Core source hardening and release-test preparation. Status labels below distinguish code from runtime evidence.
 
-## Repository foundation
-- [x] Project overview, master architecture, staged roadmap, and security principles.
-- [x] GitHub Actions shell syntax workflow.
-- [x] HARPY CORE and INSTALLER static validation workflow.
+## HARPY CORE
+- [x] Debian 13 Trixie amd64 build configuration and package lists.
+- [x] Baseline nftables, AppArmor, auditd, sysctl, and persistent journaling configuration.
+- [x] Read-only \`harpyctl\` and restricted periodic health service.
+- [x] Firmware-state inspection and recovery documentation.
+- [x] Media inspection, checksum, installed-package SBOM, and build metadata tooling.
+- [x] Diskless QEMU test harness for UEFI and Secure Boot.
+- [ ] Build a full Live ISO.
+- [ ] Boot the generated image under UEFI and Secure Boot.
+- [ ] Validate networking, services, update, storage, and recovery on a running image.
 
-## HARPY CORE source implemented
-- [x] Debian 13 Trixie amd64 package manifest covering init, network, firmware, storage, hardware tools, audio/Bluetooth foundation, and security baseline.
-- [x] Chroot overlay for release identity, console branding, Brazilian Portuguese locale, keyboard, and timezone defaults.
-- [x] nftables firewall configuration with default-deny inbound/forward rules, DHCP responses, and IPv4/IPv6 control traffic.
-- [x] Conservative kernel/network sysctl baseline.
-- [x] Persistent, compressed, size-bounded systemd journal configuration.
-- [x] Editable audit watch rules for identities, privilege configuration, and SSH configuration.
-- [x] AppArmor and auditd package/service integration in the staged image.
-- [x] Read-only harpyctl commands for version, status, doctor, security, hardware, storage, network, updates, and logs.
-- [x] Periodic read-only systemd health report service and six-hour timer.
-- [x] Live-build configuration stages package lists, overlays, executable chroot hooks, and the native HDE source tree.
-- [x] Debian Trixie CI validates package availability/dependency resolution and nftables syntax.
+## HARPY INSTALLER
+- [x] Calamares package manifest, configuration, branding, and launcher source.
+- [x] Guided/manual partition flow and optional LUKS source configuration.
+- [ ] Launch Calamares in a Live VM.
+- [ ] Install to a disposable VM disk and boot the installed system.
+- [ ] Validate encrypted-root unlock and recovery.
 
-## HARPY INSTALLER source implemented
-- [x] Debian Calamares package manifest in a separate installer package list.
-- [x] Calamares workflow for welcome, locale, keyboard, partition, user, summary, install, and completion.
-- [x] HARPY branding, custom SVG art, stylesheet, and slideshow.
-- [x] Guided/manual partition configuration, ext4/Btrfs/XFS, GPT, and optional LUKS1 source configuration.
-- [x] Live package cleanup before initramfs generation.
-- [x] Branded launcher, LightDM/XFCE live host, PolicyKit agent, and desktop shortcut source.
-- [x] Installer documentation and disposable-VM test plan.
-- [x] Calamares YAML, branding SVGs, package availability, and dependency simulation pass in combined CI.
-- [x] Latest combined CORE/INSTALLER/HDE validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
+## HDE
+- [x] Initial Qt 6 / QML / C++ shell source and Labwc session.
+- [x] Read-only system telemetry and allowlisted application launching.
+- [x] Live-build source staging and compile hook.
+- [ ] Validate the current source revision in a Wayland VM.
+- [ ] Accessibility, keyboard navigation, scaling, multi-monitor, suspend, and fallback tests.
 
-## HPM initial source implemented
-- [x] Read-only installed-package, update, search, and metadata commands through Debian APT/dpkg.
-- [x] Install/remove/upgrade require APT simulation followed by exact operator confirmation and sudo authentication.
-- [x] Strict package-name validation; arbitrary shell, URL, local package path, and repository input are not accepted.
-- [x] Mocked tests cover simulation gating, cancellation, invalid package names, and source/overlay synchronization.
-- [ ] Debian VM transaction tests, rollback strategy, graphical management, and signed HARPY repository bootstrap remain pending.
+## HPM, HORÚS, ANTSPY, and SECURITY ARSENAL
+- [x] HPM read-only APT queries, simulated transactions, and explicit confirmation.
+- [x] HORÚS read-only SOC analysis source and optional model-provider adapters.
+- [x] ANTSPY opt-in local inventory and integrity-protected evidence snapshots.
+- [x] Initial defensive package manifests and SECURITY ARSENAL CLI.
+- [ ] Runtime integration and resource testing in a disposable Debian VM.
+- [ ] Signed HARPY repository and package provenance workflow.
+- [ ] HORÚS permission broker, human approval interface, SIEM connectors, and benchmark suite.
+- [ ] ANTSPY continuous monitoring, retention policy, and audited response controls.
+- [ ] Security Arsenal license and redistribution review for every package.
 
-## ANTSPY initial source implemented
-- [x] Opt-in local-only read-only endpoint inventory (uptime, memory, process count, interface state, socket counts).
-- [x] Explicit JSON evidence snapshots with exclusive file creation, owner-only permissions, and SHA-256 sidecar verification.
-- [x] Synthetic procfs/sysfs tests cover privacy boundaries, integrity verification, tamper detection, and no-overwrite behavior.
-- [ ] Debian VM runtime validation, signed chain-of-custody export, retention policy, and continuous monitoring remain pending.
-
-## HARPY SECURITY ARSENAL initial source implemented
-- [x] Curated Debian-native SOC/network visibility, DFIR/malware triage, host audit, and authorized AppSec package manifests.
-- [x] Preinstalled `harpy-arsenal` CLI and desktop application entry.
-- [x] SOC workflows for Suricata rule updates/config validation, packet analysis, local ClamAV scanning, and Lynis audit.
-- [ ] Package availability/dependency closure validation for all Arsenal manifests in Debian Trixie CI.
-- [ ] Runtime validation of Suricata, PCAP capture permissions, ClamAV signatures, and DFIR workflow in disposable VM.
-- [ ] Centralized SIEM/EDR enrollment integration and resource/retention testing.
-
-## HORÚS AI initial framework implemented
-- [x] Local-first orchestrator source with Ollama, OpenAI Responses, Anthropic Messages, and Gemini API adapters.
-- [x] Online backends require explicit opt-in; provider API keys are environment-only and are not stored in config.
-- [x] Defensive SOC triage prompt and local SOC knowledge pack for IDS, Windows/Linux events, cloud identity, severity, and evidence handling.
-- [x] Evidence size cap and best-effort redaction for common secret patterns.
-- [x] SymPy deterministic math interface behind a restricted AST parser; arbitrary Python execution is not permitted.
-- [x] Read-only analysis interface: no shell execution or autonomous response actions.
-- [ ] Debian Trixie package/dependency validation, build staging, and unit CI pass.
-- [ ] Runtime integration with a local model runtime and verified model weights.
-- [ ] Cloud provider credentials/configuration and privacy review.
-- [ ] MITRE ATT&CK/Sigma retrieval index and SIEM event-source connectors.
-- [ ] Multi-model council, policy broker, approval UI, audit trail, and SOC benchmark suite.
-
-## HARPY HDE initial source implemented
-- [x] Qt 6 / QML / C++ shell source and CMake build definition.
-- [x] Labwc Wayland session definition and desktop-shell autostart.
-- [x] Local read-only CPU, memory, root storage, uptime, nftables, and AppArmor status bridge.
-- [x] Allowlisted application launch interface; HORÚS AI, ANTSPY, HPM, and Security Arsenal fixed launch entries are integrated; no arbitrary shell-command execution from QML.
-- [x] Initial Brazilian harpy visual assets and dark graphite/neon-green UI.
-- [x] Live-build source staging and in-chroot compile hook.
-- [x] HDE source tests, Debian Qt build, installation, and offscreen QML smoke validation passed on commit c9551fdabef1d15b2b38691386f8db6c64718660.
-- [x] Clean Debian Trixie live-build configuration and HDE source/hook staging pass with lb config --validate.
-- [ ] HDE session launches and renders correctly in a disposable Wayland VM.
-- [ ] Accessibility, scaling, keyboard navigation, multi-monitor, and fallback tested.
-
-## Runtime validation still required
-- [ ] Full ISO build succeeds.
-- [ ] Generated ISO SHA-256 is verified independently.
-- [ ] ISO boots in a UEFI virtual machine.
-- [ ] Secure Boot works with firmware Secure Boot actually enabled.
-- [ ] Live LightDM/XFCE session and Calamares launch work.
-- [ ] Unencrypted install to a disposable VM disk completes and boots.
-- [ ] Optional encrypted root install, LUKS unlock, and recovery pass.
-- [ ] HDE Wayland session starts and exits cleanly to the fallback.
-- [ ] DHCP/DNS/IPv4/IPv6, AppArmor, auditd, and health timer pass at runtime.
-- [ ] Physical hardware compatibility is recorded.
-
-## Not yet implemented
-- [x] HPM initial guarded APT frontend; signed HARPY repository management remains pending.
-- [x] Security Arsenal CLI and HDE launcher integration; runtime validation and complete tool dependency closure remain pending.
-- [x] HORÚS AI initial orchestration and read-only SOC triage source.
-- [ ] HORÚS AI runtime/model provisioning, embedded HDE chat panel, retrieval connectors, and permission broker.
-- [x] ANTSPY initial local read-only inventory and evidence-integrity module; continuous monitoring remains pending.
-- [ ] WINBRIDGE integration.
-- [ ] Post-quantum cryptography integration.
+## Advanced research
+- [ ] WINBRIDGE managed Wine prefixes and Windows VM integration.
+- [ ] Standardized PQC integration and interoperability validation.
 - [ ] Native kernel research prototype.
+- [ ] HRP-PRY integration with the main OS.
 
-## Status vocabulary
-- **Planned:** design or selection only.
-- **Implemented:** source or configuration has been added to the repository.
-- **Tested:** a documented test was executed and its result recorded.
-- **Blocked:** progress depends on an unresolved issue.
+## Release gates
+- [ ] Reproducible build and dependency closure.
+- [ ] Signed packages, checksums, and SBOM review.
+- [ ] UEFI boot and Secure Boot boot tests.
+- [ ] Installer, first boot, LUKS unlock, and recovery tests.
+- [ ] Hardware compatibility and security review.
+- [ ] Release-candidate report with evidence.
 
-Automated source, package, firewall-parser, HDE build/QML smoke, and live-build configuration checks are green. These do not prove a bootable ISO or a working graphical Wayland session. No full ISO build, successful disk install, reboot, Secure Boot validation, Calamares disk operation, or HDE Wayland VM session is claimed yet.
-
-Latest combined validation: https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/50554288262
-See VALIDATION-REPORT.md for the verified scope and remaining runtime gates.
+Historical CI results apply only to their recorded commits. Static and fixture-based tests do not prove an operational desktop, bootable ISO, installable system, or security certification.

@@ -11,7 +11,7 @@ TARGET_CONFIG="$BUILD_DIR/config"
 SOURCE_HOOKS="$SOURCE_CONFIG/hooks/live"
 TARGET_HOOKS="$TARGET_CONFIG/hooks/live"
 
-if [[ ! "$CODENAME" =~ ^[a-z][a-z0-9-]*$ ]]; then
+if [[ "$CODENAME" != trixie || $# -gt 1 ]]; then
     echo "Invalid Debian codename: $CODENAME" >&2
     exit 2
 fi
@@ -32,11 +32,17 @@ if [[ ! -d "$SOURCE_HOOKS" ]]; then
     exit 1
 fi
 
+if [[ -L "$BUILD_DIR" || -e "$BUILD_DIR/config" || -L "$BUILD_DIR/config" ||
+      -d "$BUILD_DIR/chroot" || -d "$BUILD_DIR/.build" ]]; then
+    echo "Use a fresh workspace. Existing build state will not be overwritten." >&2
+    exit 1
+fi
+if [[ -d "$BUILD_DIR" && -n "$(find "$BUILD_DIR" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+    echo "build/ must be empty for a clean build." >&2
+    exit 1
+fi
 mkdir -p "$BUILD_DIR"
 cd "$BUILD_DIR"
-
-# Remove only generated option files. Do not purge downloaded caches or chroot.
-rm -f config/binary config/bootstrap config/chroot config/common config/source
 
 echo "Configuring HARPY OS for Debian ${CODENAME} (amd64)."
 echo "Requested boot targets: BIOS + UEFI; signed UEFI chain requested."
@@ -54,7 +60,7 @@ lb config \
     --debian-installer none \
     --system live \
     --updates true \
-    --bootappend-live "boot=live components apparmor=1 audit=1" \
+    --bootappend-live "boot=live components locales=pt_BR.UTF-8 keyboard-layouts=br timezone=America/Sao_Paulo apparmor=1 audit=1" \
     --iso-application "HARPY OS" \
     --iso-publisher "HARPY OS Project" \
     --iso-volume "HARPY_OS"
@@ -74,11 +80,16 @@ HDE_SOURCE="$TARGET_CONFIG/includes.chroot/usr/src/harpy-hde"
 mkdir -p "$HDE_SOURCE"
 cp -a "$ROOT/hde/." "$HDE_SOURCE/"
 
+# Avoid shipping stale generated Python bytecode.
+find "$TARGET_CONFIG/includes.chroot" -type f -name '*.py[co]' -delete
+for component in antspy hpm; do
+    install -m 0644 "$ROOT/$component/$component.py" \
+        "$TARGET_CONFIG/includes.chroot/usr/lib/harpy/$component/$component.py"
+done
+
 # Set the CLI executable bit in build/. GitHub contents files are normally 0644.
 HARPYCTL="$TARGET_CONFIG/includes.chroot/usr/bin/harpyctl"
-if [[ -f "$HARPYCTL" ]]; then
-    chmod 0755 "$HARPYCTL"
-fi
+chmod 0755 "$HARPYCTL" "$TARGET_CONFIG/includes.chroot/usr/lib/harpy/harpy-core-health.sh"
 for launcher in antspy hpm harpy-arsenal; do
     path="$TARGET_CONFIG/includes.chroot/usr/bin/$launcher"
     if [[ -f "$path" ]]; then
@@ -89,9 +100,7 @@ for launcher in antspy hpm harpy-arsenal; do
     fi
 done
 HARPY_INSTALLER="$TARGET_CONFIG/includes.chroot/usr/bin/harpy-installer"
-if [[ -f "$HARPY_INSTALLER" ]]; then
-    chmod 0755 "$HARPY_INSTALLER"
-fi
+chmod 0755 "$HARPY_INSTALLER"
 for hook in "$TARGET_HOOKS"/*.hook.chroot; do
     # live-build also creates symlinks to its own system hooks; never chmod
     # those package-owned targets as the unprivileged builder.
@@ -114,16 +123,8 @@ if [[ -f "$HORUS_LAUNCHER" ]]; then chmod 0755 "$HORUS_LAUNCHER"; else
     exit 1
 fi
 
-# Enable baseline services in the staged root filesystem. Their package unit
-# files will exist once live-build installs the packages, before first boot.
-WANTS="$TARGET_CONFIG/includes.chroot/etc/systemd/system/multi-user.target.wants"
-TIMERS="$TARGET_CONFIG/includes.chroot/etc/systemd/system/timers.target.wants"
-mkdir -p "$WANTS" "$TIMERS"
-for unit in NetworkManager.service nftables.service apparmor.service auditd.service systemd-timesyncd.service; do
-    ln -sfn "/usr/lib/systemd/system/$unit" "$WANTS/$unit"
-done
-ln -sfn /usr/lib/systemd/system/harpy-core-health.timer "$TIMERS/harpy-core-health.timer"
-
+# The chroot hook uses systemctl --root=/ enable after package installation.
+lb config --validate
 echo
 echo "HARPY CORE configuration staged at: $TARGET_CONFIG"
 echo "Review package availability and generated settings before building."

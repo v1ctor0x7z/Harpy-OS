@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Static syntax check for project shell scripts. Does not execute them.
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-command -v bash >/dev/null 2>&1 || { echo "bash is required" >&2; exit 1; }
-
+cd "$ROOT"
 count=0
 while IFS= read -r -d '' file; do
-  bash -n "$file"
-  printf '[PASS] %s\n' "${file#"$ROOT"/}"
-  count=$((count + 1))
-done < <(find "$ROOT/scripts" "$ROOT/tests" -type f -name '*.sh' -print0)
-
+    case "$(head -n 1 "$file")" in
+        '#!/bin/sh'*) sh -n "$file" ;;
+        '#!/bin/bash'*|'#!/usr/bin/env bash'*) bash -n "$file" ;;
+        *) continue ;;
+    esac
+    printf '[PASS] %s\n' "$file"
+    count=$((count + 1))
+done < <(find scripts tests config/hooks config/includes.chroot/usr hde/data -type f -print0)
 echo "Validated $count shell script(s)."

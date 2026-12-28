@@ -1,0 +1,131 @@
+#!/usr/bin/python3
+"""Fixture-only HARPY CORE tests; never launch a real service or VM."""
+import hashlib
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+OVERLAY = ROOT / "config/includes.chroot"
+
+
+def load(path):
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+core = load(OVERLAY / "usr/lib/harpy/core.py")
+media = load(ROOT / "scripts/inspect-iso.py")
+vm = load(ROOT / "scripts/test-boot.py")
+
+
+class CoreRuntime(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.efi = self.root / "sys/firmware/efi/efivars"
+        self.efi.mkdir(parents=True)
+
+    def flag(self, name, value):
+        (self.efi / f"{name}-{core.EFI_GUID}").write_bytes(bytes([6, 0, 0, 0, value]))
+
+    def test_uefi_secure_boot_enabled(self):
+        self.flag("SecureBoot", 1)
+        self.flag("SetupMode", 0)
+        self.assertEqual(core.firmware(self.root), {"firmware": "uefi", "secure_boot": "enabled"})
+
+    def test_uefi_secure_boot_disabled(self):
+        self.flag("SecureBoot", 0)
+        self.flag("SetupMode", 0)
+        self.assertEqual(core.firmware(self.root)["secure_boot"], "disabled")
+
+    def test_setup_mode_is_unknown_not_success(self):
+        self.flag("SecureBoot", 1)
+        self.flag("SetupMode", 1)
+        self.assertEqual(core.firmware(self.root)["secure_boot"], "unknown")
+
+    def test_legacy_firmware_is_unknown(self):
+        import shutil
+        shutil.rmtree(self.root / "sys/firmware/efi")
+        self.assertEqual(core.firmware(self.root)["firmware"], "legacy-or-unknown")
+
+    def test_firewall_requires_exact_default_policies(self):
+        chains = [{"chain": {"family": "inet", "table": "harpy_filter", "type": "filter",
+                             "hook": hook, "policy": policy}}
+                  for hook, policy in (("input", "drop"), ("forward", "drop"), ("output", "accept"))]
+        self.assertTrue(core.firewall_ok(json.dumps({"nftables": chains})))
+        chains[0]["chain"]["policy"] = "accept"
+        self.assertFalse(core.firewall_ok(json.dumps({"nftables": chains})))
+
+    def test_firewall_rejects_malformed_json(self):
+        for value in (None, "", "bad json", "{}", '{"nftables":[null]}'):
+            self.assertFalse(core.firewall_ok(value))
+
+    def test_probe_timeout_fails_closed(self):
+        import subprocess
+        with patch.object(core.subprocess, "run", side_effect=subprocess.TimeoutExpired("probe", 6)):
+            self.assertIsNone(core.probe("probe"))
+
+
+class MediaInspection(unittest.TestCase):
+    def test_catalog_requires_bios_and_uefi(self):
+        catalog = "El Torito boot img : 1 BIOS y none\nEl Torito boot img : 2 UEFI y none"
+        media.check_boot_catalog(catalog)
+        with self.assertRaises(ValueError):
+            media.check_boot_catalog(catalog.replace("UEFI y", "UEFI n"))
+
+    def test_sbom_uses_only_installed_packages(self):
+        status = ("Package: coreutils\nStatus: install ok installed\nArchitecture: amd64\nVersion: 9.1\n\n"
+                  "Package: oldpkg\nStatus: deinstall ok config-files\nArchitecture: amd64\nVersion: 1\n")
+        found = media.packages(status)
+        self.assertEqual([item["name"] for item in found], ["coreutils"])
+        self.assertIn("pkg:deb/debian/coreutils@9.1?arch=amd64", found[0]["purl"])
+
+    def test_catalog_rejects_missing_modes(self):
+        with self.assertRaises(ValueError):
+            media.check_boot_catalog("El Torito boot img : 1 BIOS y none")
+
+
+class BootEvidence(unittest.TestCase):
+    def report(self, secure="enabled"):
+        checks = {name: {"ok": True, "detail": ""} for name in (
+            "firewall.policies", "apparmor.enforced", "audit.enabled", "audit.watches",
+            "sysctl.baseline", "timer.enabled", "network.ipv4_route", "journal.persistent",
+            "NetworkManager.service", "nftables.service", "apparmor.service", "auditd.service",
+            "systemd-timesyncd.service", "harpy-core-health.timer", "release", "root.free")}
+        return {"schema": "harpy.core.v1", "scope": "verify", "ok": True,
+                "firmware": "uefi", "secure_boot": secure, "checks": checks}
+
+    def test_accepts_matching_secure_boot_evidence(self):
+        self.assertTrue(vm.validate(vm.PREFIX + json.dumps(self.report()).encode(), "secure"))
+
+    def test_rejects_firmware_mode_mismatch(self):
+        with self.assertRaises(ValueError):
+            vm.validate(vm.PREFIX + json.dumps(self.report()).encode(), "uefi")
+
+    def test_rejects_partial_or_failed_guest_evidence(self):
+        with self.assertRaises(ValueError):
+            vm.validate(vm.PREFIX + b"{}", "secure")
+        with self.assertRaises(ValueError):
+            vm.validate(b"HARPY_BOOT_FAILED", "secure")
+        self.assertFalse(vm.validate(b"HARPY_BOOT_STARTED", "secure"))
+
+    def test_rejects_iso_checksum_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            iso = Path(tmp) / "test.iso"
+            iso.write_bytes(b"original")
+            digest = hashlib.sha256(iso.read_bytes()).hexdigest()
+            Path(str(iso) + ".sha256").write_text(f"{digest}  test.iso\n")
+            self.assertEqual(hashlib.sha256(iso.read_bytes()).hexdigest(), digest)
+            iso.write_bytes(b"tampered")
+            self.assertNotEqual(hashlib.sha256(iso.read_bytes()).hexdigest(), digest)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

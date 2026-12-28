@@ -1,0 +1,6 @@
+# Debian hooks and launchers must retain Unix line endings on Windows checkouts.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.zip binary
+*.iso binary

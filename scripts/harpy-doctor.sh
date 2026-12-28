@@ -27,7 +27,7 @@ section "Memory"
 if has free; then free -h; else echo "free: not installed"; fi
 
 section "Disk space"
-df -h "$HOME" 2>/dev/null || df -h .
+df -h "$(dirname -- "${BASH_SOURCE[0]}")/.." 2>/dev/null || df -h .
 
 section "Development commands"
 for cmd in git gcc g++ make cmake ninja python3 pip3 qemu-system-x86_64 lb debootstrap xorriso mksquashfs; do

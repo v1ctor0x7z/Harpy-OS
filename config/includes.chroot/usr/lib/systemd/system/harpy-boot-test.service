@@ -1,0 +1,21 @@
+[Unit]
+Description=HARPY disposable Live VM boot checks
+ConditionVirtualization=vm
+ConditionPathExists=/run/live/medium/live/filesystem.squashfs
+ConditionPathExists=/sys/class/dmi/id/product_name
+ConditionPathExists=/dev/ttyS0
+After=multi-user.target network-online.target display-manager.service auditd.service apparmor.service nftables.service systemd-timesyncd.service
+
+[Service]
+Type=oneshot
+ExecCondition=/usr/bin/grep -Fxq HARPY-Core-Test /sys/class/dmi/id/product_name
+ExecStart=/bin/bash /usr/lib/harpy/boot-test.sh
+TimeoutStartSec=180s
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=graphical.target

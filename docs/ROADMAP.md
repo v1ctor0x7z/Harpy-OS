@@ -1,66 +1,46 @@
 # HARPY OS Roadmap
 
-Roadmap items are targets. A milestone is complete only when its acceptance checks are recorded.
-
-## Phase 0 — Repository foundation
-- [x] Project overview and architecture plan
-- [x] Initial build scripts and package-list skeleton
-- [x] Read-only environment diagnostic
-- [x] GitHub Actions shell validation
+## Phase 0 — Repository and engineering foundation
+- [x] Project architecture, contribution boundaries, and security principles.
+- [x] CI shell syntax and static source checks.
+- [x] Separate implemented/tested/release-ready status.
 
 ## Phase 1 — HARPY CORE
-- [x] Select Debian 13 Trixie as initial stable base
-- [x] CORE package manifest and chroot overlays
-- [x] Baseline firewall, AppArmor, audit, journald, sysctl, and diagnostics source
-- [x] CORE static validation, Debian package/dependency checks, and nftables parser CI
-- [ ] Build the first complete Live ISO
-- [ ] Boot and validate UEFI/Secure Boot
+- [x] Debian 13 Trixie amd64 manifests, overlays, services, and baseline configuration.
+- [x] Read-only diagnostics, health checks, firmware-state inspection, and recovery guidance.
+- [x] Media inspector, SHA-256 sidecar, installed-package SBOM, and build metadata.
+- [x] Diskless QEMU UEFI/Secure Boot test harness.
+- [ ] Build the first complete Live ISO.
+- [ ] Validate normal UEFI boot and Secure Boot boot.
 
 ## Phase 2 — HARPY INSTALLER
-- [x] Select Calamares as the installer framework
-- [x] HARPY branding, slideshow, and graphical launcher source
-- [x] Guided/manual partition UI configuration and optional LUKS configuration source
-- [x] Live LightDM/XFCE host and PolicyKit agent configuration
-- [x] Combined CORE/INSTALLER/HDE package, Calamares YAML, and nftables CI checks pass on commit c9551fd
-- [ ] Graphical installer launch in a Live VM
-- [ ] Install to a disposable UEFI VM disk and boot the target
-- [ ] Validate encrypted root install and recovery
-- [ ] Validate BIOS install if retained as a supported target
+- [x] Calamares configuration, branding, and graphical launcher.
+- [x] Guided/manual partition and optional LUKS source flow.
+- [ ] Install to disposable VM disk and boot the installed system.
+- [ ] Validate encrypted-root unlock, recovery, and rollback.
 
-## Phase 3 — HARPY desktop
-- [x] Initial native Qt 6/QML/C++ HDE shell source
-- [x] Labwc Wayland session and autostart source
-- [x] Read-only system telemetry bridge and allowlisted app launcher
-- [x] Original harpy mascot vector assets and approved dark/neon-green visual direction
-- [x] Qt 6/C++ build, install, and offscreen QML smoke test pass in CI
-- [x] Initial session, launcher, panel, and local telemetry source integrated
-- [ ] Notifications and full settings system integrated
-- [ ] Accessibility and keyboard navigation
-- [x] Live-build configuration and HDE source/hook staging validation pass in Debian Trixie CI
-- [ ] Wayland VM login, scaling, multi-monitor, suspend, and recovery testing
-- [ ] Replace temporary XFCE default only after HDE runtime and fallback validation
+## Phase 3 — HARPY HDE
+- [x] Initial Qt 6/QML/C++ shell and Labwc session source.
+- [x] Read-only telemetry and allowlisted application launcher.
+- [ ] Current revision Wayland VM login, scaling, keyboard, multi-monitor, suspend, and recovery.
+- [ ] Complete notifications and settings.
 
-## Phase 4 — Security platform
-- [x] Initial preinstalled SECURITY ARSENAL profiles for SOC, DFIR, host auditing, and authorized AppSec
-- [ ] Validate Arsenal package closure and runtime behavior in disposable VM
-- [ ] Wazuh/OpenSearch-style centralized SIEM integration design, manager enrollment, and retention model
-- [ ] Arsenal catalog with license and compatibility matrix
-- [ ] Safe launch profiles and isolated labs
-- [ ] ANTSPY prototype and audit/evidence model
+## Phase 4 — Defensive security platform
+- [x] Initial Security Arsenal SOC, DFIR, auditing, and AppSec profiles.
+- [x] ANTSPY local read-only inventory and evidence-integrity prototype.
+- [ ] Runtime package closure, license review, and defensive workflow validation.
+- [ ] Continuous monitoring and controlled incident-response integration.
 
-## Phase 5 — Advanced modules
-- [ ] HPM frontend and signed repository
-- [ ] WINBRIDGE managed Wine prefixes and VM integration
-- [x] Initial HORÚS model adapters, SOC analysis, safe math, and read-only CLI framework
-- [ ] Local model runtime/model-weight provisioning and hardware-aware model selection
-- [ ] MITRE ATT&CK/Sigma knowledge retrieval and SIEM connectors
-- [ ] Multi-model council, approval broker, audit trail, and benchmark suite
-- [ ] PQC integrations
+## Phase 5 — HORÚS and advanced modules
+- [x] Initial HORÚS read-only SOC orchestrator, provider adapters, and restricted symbolic math.
+- [x] HPM guarded APT frontend with simulated transactions and confirmation.
+- [ ] Local model runtime, retrieval, SIEM connectors, approval broker, and benchmarks.
+- [ ] WINBRIDGE integration.
+- [ ] Standardized post-quantum cryptography integration.
+- [ ] Native kernel research prototype and HRP-PRY integration.
 
 ## Phase 6 — Release engineering
-- [ ] SBOM, checksums, signing, reproducible build documentation
-- [ ] Hardware compatibility matrix
-- [ ] Security review and release candidate test report
-
-## Parallel research
-Native HARPY kernel research remains independent from the Debian-based first release.
+- [x] Source validation and CI build/boot workflow definitions.
+- [x] Checksum, package inventory, and diskless VM test tooling.
+- [ ] Full build, boot/install test matrix, signatures, and reproducibility evidence.
+- [ ] Hardware compatibility, independent security review, and release candidate.

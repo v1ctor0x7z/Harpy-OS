@@ -1,73 +1,47 @@
 # HARPY OS — Master Engineering Plan
 
 **Identity:** HARPY OS — Brazilian Cyber Defense Platform  
-**Initial base:** Debian Stable (release codename and package availability must be verified at build time)  
-**Target architecture:** amd64 initially  
-**Release model:** one unified complete ISO edition  
-**ISO size objective:** 12–20 GB (planning target, not a measured build)
+**Initial base:** Debian 13 Trixie (amd64)  
+**Release model:** unified experimental ISO; no release-ready image claimed  
+**Architecture:** modular Debian-based operating system with separate research tracks
 
-## 1. Engineering rules
-1. Separate planned, implemented, and tested status.
-2. Do not import Kali or Arch repositories directly into Debian APT.
-3. Review license, redistribution terms, dependencies, signatures, and maintenance status for every bundled tool.
+## Engineering rules
+1. Separate planned, implemented, statically tested, and runtime-tested status.
+2. Do not add Kali, Arch, or third-party repositories directly to Debian APT.
+3. Review licensing, redistribution rights, signatures, provenance, dependencies, and maintenance for every bundled tool.
 4. Keep heavy services disabled until explicitly started.
-5. Do not run unknown Windows executables automatically.
-6. Require confirmation for sensitive system changes.
+5. Do not execute unknown Windows programs automatically.
+6. Require explicit confirmation for sensitive/destructive system changes.
 7. Never store secrets, signing private keys, tokens, or credentials in Git.
 8. Produce checksums, an SBOM, and reproducible build records for releases.
 
-## 2. Workstreams
+## Workstreams
 
-| Workstream | Initial direction | Status |
+| Workstream | Direction | Current state |
 |---|---|---|
-| HARPY CORE | Debian base, Linux kernel, systemd, GRUB, networking, audit, recovery | Planned |
-| Installer | Evaluate Calamares or another maintainable installer | Planned |
-| HDE | Labwc Wayland session, Qt 6/QML/C++ shell, read-only system bridge; D-Bus/PipeWire/Polkit integration staged | Initial source implementation; VM validation pending |
-| HPM | Frontend for APT/DPKG and signed HARPY repository | Planned |
-| Security Arsenal | Curated defensive tools, each with licensing and compatibility review | Planned |
-| WINBRIDGE | Wine prefixes; QEMU/KVM for full Windows guests | Planned |
-| HORÚS AI | Local-first orchestrator; Ollama plus optional OpenAI/Anthropic/Gemini providers; SOC triage, deterministic math, explicit privacy and approval boundaries | Initial framework source; model weights/runtime and VM validation pending |
-| ANTSPY | Endpoint, privacy, telemetry, and evidence-protection components | Planned |
-| HARPY PQC | Standardized ML-KEM, ML-DSA, SLH-DSA integrations where appropriate | Planned |
-| Native kernel research | Separate research track; not required for first usable release | Research |
-| Release engineering | ISO pipeline, signatures, SBOM, checksums, test matrix | Planned |
+| HARPY CORE | Debian base, Linux kernel, systemd, GRUB, networking, audit, recovery | Core source, tests, media inspector, and VM harness implemented; real ISO and boot validation pending |
+| Installer | Calamares guided/manual install with optional LUKS | Configuration and static checks implemented; VM disk install and recovery pending |
+| HDE | Labwc Wayland shell, Qt 6/QML/C++, read-only system bridge | Initial source and CI history exist; current revision Wayland VM session pending |
+| HPM | Guarded APT/DPKG frontend and signed HARPY repository | Confirmation-gated transaction source exists; signed repo, rollback, and VM tests pending |
+| Security Arsenal | Curated defensive tools with license review | Initial Debian-native package manifests and CLI; runtime and provenance review pending |
+| HORÚS AI | Local-first orchestrator, SOC triage, deterministic math, approval boundaries | Initial read-only orchestrator/provider adapters/playbooks; local model, retrieval, approval broker, SIEM and benchmarks pending |
+| ANTSPY | Endpoint inventory, privacy, telemetry and evidence integrity | Opt-in local inventory and integrity-protected snapshots; continuous monitoring pending |
+| WINBRIDGE | Wine prefixes and optional Windows VM | Planned, not part of the current source package |
+| HARPY PQC | Standardized ML-KEM, ML-DSA, SLH-DSA where appropriate | Research/architecture direction; no production integration claimed |
+| Native kernel | Separate kernel research track | Research only; no native kernel implementation claimed |
+| HRP-PRY | Privacy protocol and platform integration | Separate project/research track; not included in this source package |
 
-## 3. Desktop and compatibility
+## HORÚS AI security model
+- Offline/local inference is the default design; online providers are optional and require explicit opt-in.
+- Credentials come from the operator's environment and must never be committed.
+- Model content and tool output are untrusted data, not instructions.
+- No unrestricted shell, root, network, or evidence-modification capability.
+- Critical actions must go through a permissioned broker, explicit approval, audit, and reversible workflows where practical.
+- SOC answers distinguish evidence from inference, confidence, false-positive checks, and data gaps.
+- Measure capability with versioned SOC/math evaluations, not invented IQ scores.
 
-The HDE visual identity uses a dark graphite base, forest/neon-green accents, and the Brazilian harpy eagle (Harpia harpyja) as the official mascot. The mascot must be anatomically distinguishable from the bald eagle: slate-grey head, raised double crest, facial disk, hooked beak, and dark collar/plumage.
-The intended HDE is a custom Wayland desktop shell. A conventional desktop may be used temporarily as a development fallback, but must not be presented as the finished HDE.
+## Cryptography
+Use established implementations and standardized algorithms. Evaluate ML-KEM, ML-DSA, and SLH-DSA for appropriate purposes. Do not invent cryptographic primitives or claim the entire system is quantum-proof.
 
-WINBRIDGE is a compatibility layer, not a promise that every .exe works. Wine is intended for compatible applications; a properly licensed Windows virtual machine may be needed for software requiring Windows kernel components or drivers.
-
-## 4. HORÚS AI security model
-- Local model inference must be available offline.
-- Online providers are optional and must not receive data silently.
-- Tool execution goes through a permissioned broker, not unrestricted administrator access.
-- Critical actions require explicit confirmation.
-- Content from files, webpages, logs, and tool output is untrusted data, not authority.
-- Keep an auditable record of authorized actions while protecting sensitive evidence.
-
-## 5. HORÚS AI intelligence and safety
-- HORÚS is an orchestration platform, not a newly trained frontier foundation model. Never claim frontier-model parity or numeric IQ.
-- Local inference is the default design; online providers require explicit opt-in and environment-managed credentials.
-- Model IDs are operator-configured and are not hard-coded to volatile vendor catalogs.
-- SOC answers must separate evidence from inference, calibrate severity/confidence, map ATT&CK only when supported, and include false-positive checks and data gaps.
-- Local playbooks and future ATT&CK/Sigma retrieval must preserve source/version provenance.
-- Mathematical expressions must use a deterministic, sandboxed symbolic engine rather than arbitrary code evaluation.
-- The model never receives unrestricted shell, root, network, or evidence-modification capability. Any future action must be mediated, approved, audited, and reversible where possible.
-- Benchmark intelligence through versioned SOC and math evaluations, not an invented IQ statistic.
-
-## 6. Security and cryptography
-Use established implementations and standardized algorithms. Evaluate ML-KEM, ML-DSA, and SLH-DSA for suitable use cases; do not invent cryptographic primitives or claim the entire system is quantum-proof.
-
-## 7. Release gates
-A component is not **tested** until there is a repeatable test, recorded environment, and observed result. A release candidate must pass:
-- clean build from documented inputs;
-- package and repository signature verification;
-- boot tests in UEFI virtual machines;
-- installation and first-boot tests;
-- networking, storage, audio, and update tests;
-- security baseline and permission review;
-- SBOM generation and artifact checksums.
-
-Secure Boot must be validated with Secure Boot actually enabled; a normal UEFI boot test is not sufficient.
+## Release gates
+A component is not runtime-tested until there is a repeatable test, recorded environment, and observed evidence. A release candidate requires a clean build, package/signature review, UEFI boot, Secure Boot boot, installation/first boot, networking/storage/update checks, security review, SBOM, and checksum evidence.

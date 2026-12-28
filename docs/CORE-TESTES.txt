@@ -1,0 +1,31 @@
+HARPY CORE — resumo dos testes desta revisão
+
+Data da revisão: 2026-12-28
+Base GitHub: b03b6e06c259962ad00404a2869f1ee46cf5cb3d
+Pacote recebido: Harpy-OS-Core-1.0.0-dev.zip
+
+Testes Python:
+- Core e inspeção de mídia: 14 PASS
+- HORÚS: 12 PASS
+- ANTSPY: 5 PASS
+- HPM: 6 PASS
+- Total: 37 PASS, 0 FAIL
+
+Verificações de origem:
+- Sintaxe shell: 24 arquivos validados.
+- HARPY CORE: verificações estáticas aprovadas.
+- Installer/Calamares: verificações estáticas e YAML aprovados.
+- HDE: testes de origem estáticos aprovados.
+- Security Arsenal: verificações estáticas aprovadas.
+- Build ISO: verificações estáticas aprovadas.
+- systemd-analyze verify: unidades do HARPY sem erros.
+
+Não executado:
+- Live-build de uma ISO real.
+- Inspeção de SquashFS de uma ISO real.
+- Boot QEMU real em UEFI.
+- Boot QEMU real com Secure Boot.
+- Instalação Calamares em disco virtual.
+- Primeiro boot do sistema instalado ou recuperação LUKS.
+
+Os testes Python usam dados sintéticos, fixtures e mocks; não substituem validação de runtime. Consulte CORE-VALIDACAO.md para detalhes e limitações.

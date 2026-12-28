@@ -34,6 +34,14 @@ if ! command -v sha256sum >/dev/null 2>&1; then
     exit 1
 fi
 
+for tool in python3 unsquashfs xorriso dpkg-query; do
+    command -v "$tool" >/dev/null || { echo "Missing: $tool" >&2; exit 1; }
+done
+if [[ -L "$BUILD_DIR" || -e "$BUILD_DIR/.build" || -e "$BUILD_DIR/chroot" ]] ||
+    compgen -G "$BUILD_DIR/*.iso" >/dev/null; then
+    echo "Existing build data found. Use a new workspace." >&2
+    exit 1
+fi
 mkdir -p "$LOG_DIR"
 AVAILABLE_KB="$(df -Pk "$ROOT" | awk 'NR==2 {print $4}')"
 if [[ -n "$AVAILABLE_KB" ]] && (( AVAILABLE_KB < 30 * 1024 * 1024 )); then
@@ -44,9 +52,6 @@ fi
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 LOG_FILE="$LOG_DIR/harpy-live-build-$STAMP.log"
-BUILD_MARKER="$(mktemp "$BUILD_DIR/.harpy-build-start.XXXXXX")"
-trap 'rm -f "$BUILD_MARKER"' EXIT
-
 echo "HARPY OS experimental ISO build"
 echo "Build directory: $BUILD_DIR"
 echo "Log file: $LOG_FILE"
@@ -59,28 +64,24 @@ lb config --validate
 
 echo "Starting live-build with elevated privileges..."
 if ! sudo lb build 2>&1 | tee "$LOG_FILE"; then
-    # live-build may create root-owned files; restore workspace ownership even
-    # after a failed build so the normal user can inspect logs and retry.
-    sudo chown -R --no-dereference "$(id -u):$(id -g)" "$BUILD_DIR" || true
-    echo "Build failed. Review $LOG_FILE before retrying." >&2
+    echo "Build failed. Review $LOG_FILE. Use a clean tree before retrying." >&2
     exit 1
 fi
 
-# Keep the generated workspace maintainable for the unprivileged build user.
-sudo chown -R --no-dereference "$(id -u):$(id -g)" "$BUILD_DIR"
-
-while IFS= read -r -d '' candidate; do
-    ISO="$candidate"
-    break
-done < <(find "$BUILD_DIR" -maxdepth 1 -type f -name '*.iso' -newer "$BUILD_MARKER" -print0)
-
-if [[ -z "$ISO" ]]; then
-    echo "live-build returned success but no ISO file was found." >&2
+# Never recursively change ownership inside the chroot or its mounts.
+shopt -s nullglob
+images=("$BUILD_DIR"/*.iso)
+if (( ${#images[@]} != 1 )); then
+    echo "Expected exactly one new ISO, found ${#images[@]}" >&2
     exit 1
 fi
-
-sha256sum "$ISO" | tee "$ISO.sha256"
-echo
-echo "Build completed. ISO: $ISO"
-echo "Checksum: $ISO.sha256"
+ISO="${images[0]##*/}"
+if [[ ! -f "$ISO" || -L "$ISO" || ! -s "$ISO" || ! "$ISO" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*\.iso$ ]]; then
+    echo "Invalid ISO output" >&2
+    exit 1
+fi
+sha256sum -- "$ISO" | tee "$ISO.sha256"
+sha256sum --check "$ISO.sha256"
+python3 "$ROOT/scripts/inspect-iso.py" "$ISO" 2>&1 | tee -a "$LOG_FILE"
+echo "Build completed. ISO: $BUILD_DIR/$ISO"
 echo "Boot and Secure Boot validation are still required in a virtual machine."

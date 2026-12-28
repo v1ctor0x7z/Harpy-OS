@@ -14,6 +14,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Exercise Core runtime checks, VM evidence and artifact verification
+        run: |
+          python3 -B tests/test-core-runtime.py
+          systemd-analyze verify config/includes.chroot/usr/lib/systemd/system/harpy-*
       - name: Validate shell syntax
         run: bash tests/test-shell-scripts.sh
 
@@ -87,6 +91,6 @@ jobs:
               test -s build/config/package-lists/harpy-hde.list.chroot
               test -s build/config/includes.chroot/usr/src/harpy-hde/CMakeLists.txt
               test -x build/config/hooks/live/0300-harpy-hde-build.hook.chroot
-              test -L build/config/includes.chroot/etc/systemd/system/multi-user.target.wants/nftables.service
+              test -s build/config/includes.chroot/usr/lib/harpy/core.py
               echo "HARPY live-build configuration and HDE staging passed."
             '

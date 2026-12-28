@@ -1,65 +1,56 @@
 # Experimental HARPY OS Live ISO Build
 
-This is the experimental Debian Live build path for HARPY CORE and HARPY INSTALLER. It is not yet a release image or a runtime-validated installable system.
+This is the Debian Live build path for HARPY CORE and HARPY INSTALLER. It is an experimental engineering build, not a release image.
 
-## Base and prerequisites
-- Target base: Debian 13 Trixie, amd64.
-- Recommended build host: Debian 13 or Debian 13 WSL2 environment.
-- Required tools: `live-build`, `debootstrap`, `xorriso`, `squashfs-tools`, GRUB EFI/PC binaries, `dosfstools`, `mtools`, and supporting build tools.
-- Keep at least 30 GiB free on the build filesystem.
-- Use a reliable network connection.
-- Run the build as a normal user with `sudo` configured; the live-build image-generation stage requires elevated privileges.
+## Target and prerequisites
+- Debian 13 Trixie, amd64.
+- Build from a normal user account with \`sudo\`.
+- \`live-build\`, \`debootstrap\`, \`xorriso\`, \`squashfs-tools\`, GRUB BIOS/EFI packages, \`dosfstools\`, \`mtools\`, Python 3, and supporting build tools.
+- At least 30 GiB free; media inspection needs additional temporary space.
+- For VM checks: \`qemu-system-x86\` and OVMF firmware files.
+- Do not run the full build inside an important workstation environment. Prefer a disposable Debian 13 VM or runner.
 
 ## Configure
 From the repository root:
 
-```bash
+\`\`\`bash
 bash scripts/configure-live-build.sh trixie
-```
+\`\`\`
 
-The script generates configuration under `build/config` and stages all tracked package lists, chroot overlays, and post-package hooks. The validation workflow exercises this configuration step in a writable Debian Trixie workspace, runs `lb config --validate`, and verifies the HDE source and hooks are staged. This is a configuration check, not a full ISO build. The image requests BIOS + UEFI boot and Debian's signed Secure Boot chain when required signed packages are available.
+The script stages tracked package lists, chroot overlays, live-build hooks, HORÚS source, and the native HDE source under \`build/config\`. It validates the generated configuration with \`lb config --validate\`. This does not build an ISO.
 
-The package manifests are separated by concern:
-- `config/package-lists/harpy-core.list.chroot`
-- `config/package-lists/harpy-installer.list.chroot`
-- `config/package-lists/harpy-hde.list.chroot`
+## Build and inspect
+After reviewing the generated configuration:
 
-The installer manifest adds Calamares, LightDM, a temporary XFCE live desktop, PolicyKit, storage tools, and target bootloader support. The HDE manifest adds Labwc, Qt 6/QML runtime modules, and desktop utilities. Its temporary CMake/compiler toolchain is used by the 0300 HDE chroot hook to compile the native shell, then purged from the image.
-
-Review generated settings before building. Configuration does not create an ISO or modify host disks.
-
-## Build
-After reviewing the configuration:
-
-```bash
+\`\`\`bash
 bash scripts/build-iso.sh
-```
+\`\`\`
 
-The script validates the saved live-build configuration, runs `sudo lb build`, stores a build log under `logs/`, restores ownership of the generated workspace to the invoking user, and writes a SHA-256 sidecar for a newly generated ISO. The process downloads packages and can consume substantial disk space. The GitHub Actions workflow performs this build in an isolated, privileged Debian Trixie container and uploads the ISO plus checksum as a 14-day artifact when successful.
+The script requires a clean build workspace, runs \`sudo lb build\`, saves a log under \`logs/\`, requires exactly one new ISO, writes and verifies its SHA-256 sidecar, then inspects the SquashFS and package database. The inspector writes a CycloneDX package inventory and build metadata. These artifacts do not prove that the image boots or that every bundled component is licensed for redistribution.
 
 ## Source checks
-```bash
-bash tests/test-shell-scripts.sh
-bash tests/test-harpy-core.sh
-bash tests/test-harpy-installer.sh
-bash tests/test-harpy-hde.sh
-bash tests/test-harpy-build.sh
-bash scripts/harpy-core-selftest.sh
-```
 
-## Installer behavior
-The live image is configured to start LightDM with a temporary XFCE session. The live user receives a desktop shortcut for HARPY INSTALLER. Calamares loads its configuration from `/etc/calamares/settings.conf` and uses the HARPY branding directory.
+\`\`\`bash
+bash scripts/validate-core.sh
+\`\`\`
 
-The installer offers guided/manual partitioning, creates the selected layout, extracts the Live squashfs, configures the target, and installs the bootloader. Optional encryption is not pre-selected. All storage behavior must be validated on disposable VM disks before use with real data.
+The source suite covers the Core, installer, HDE, Security Arsenal, HORÚS, ANTSPY, HPM, shell syntax, fixture-based media inspection, and build staging. It does not replace a real build or VM test.
 
-## Runtime validation
-A generated ISO is not considered operational until booted and tested in a UEFI virtual machine. Secure Boot requires a separate test with Secure Boot actually enabled in virtual firmware. WSL2 build success alone does not validate boot, firmware, drivers, installation, or recovery.
+## Diskless VM checks
+
+\`\`\`bash
+python3 scripts/test-boot.py build/HARPY_OS.iso uefi
+python3 scripts/test-boot.py build/HARPY_OS.iso secure
+\`\`\`
+
+Replace the example filename with the actual ISO output. Each test uses a private copy of OVMF variables, a read-only CD, restricted user networking, and no target disk. The guest must emit a complete Core verification report over serial. Secure Boot is a separate test and is accepted only when firmware reports it enabled.
+
+## Installer validation still required
+Use disposable VM disks only. Test normal installation, first boot, optional LUKS, unlock, recovery, network, graphics, and fallback behavior. A successful Live boot is not proof that Calamares can install a working system. Do not test destructive disk operations on personal data.
 
 ## Current limitations
-- The initial Qt 6/QML/C++ HDE source prototype and Labwc session are included, but the Wayland session has not yet passed runtime validation; XFCE remains the temporary default and recovery fallback.
-- Calamares configuration and launcher are source-level integration; no graphical install/reboot test has been completed.
-- HDE source is compiled during the live-build chroot stage; the desktop session still requires Wayland VM login, scaling, input, and recovery tests.
-- Optional LUKS must pass encrypted-root reboot/unlock testing before it can be advertised as supported.
-- No HPM, HORÚS AI, ANTSPY, WINBRIDGE runtime, or signed HARPY repository is included yet.
-- Security Arsenal packages require separate license, compatibility, and redistribution review.
-- No SBOM or reproducible-build attestation pipeline exists yet.
+- No complete ISO build or real QEMU boot is claimed in the current review.
+- Secure Boot is requested in the build configuration but remains unverified.
+- Calamares disk operations and LUKS recovery require disposable-VM testing.
+- HDE Wayland session needs runtime validation; XFCE remains the fallback.
+- Hardware, update, audio, Bluetooth, IPv6, suspend, and multi-monitor support need a test matrix.

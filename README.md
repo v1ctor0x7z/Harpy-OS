@@ -1,67 +1,44 @@
 # HARPY OS
 ### Brazilian Cyber Defense Platform
 
-HARPY OS is a Debian-based platform under active development for defensive security operations, SOC workflows, privacy, digital forensics, security research, and authorized security testing.
+HARPY OS is a Debian 13 (Trixie) based operating-system project for defensive security operations, SOC workflows, privacy, digital forensics, security research, and authorized testing. It remains experimental and is not a release-ready distribution.
 
-> **Current stage:** HARPY CORE and HARPY INSTALLER source foundations are in place; the first HARPY HDE prototype now compiles and passes an offscreen QML smoke test. The full ISO, Wayland session, and disk installation are not yet runtime-validated.
+**Current focus:** finish and validate HARPY CORE, build a real Live ISO, and verify UEFI, Secure Boot, installation, and recovery before declaring a usable release.
 
 ## Principles
-- Defensive and authorized use; test only systems and networks you own or are explicitly authorized to assess.
-- Reproducible builds, signed packages, transparent provenance, and documented tests.
-- Minimal services by default; heavyweight services start only when requested.
-- No claims of anonymity, universal malware detection, or universal Windows application compatibility.
-- No custom cryptographic algorithms; use established, standardized implementations.
-- Explicit confirmation for sensitive or destructive operations.
+- Defensive and authorized use only.
+- Planned, implemented, and tested status are tracked separately.
+- Reproducible builds, provenance, checksums, and software inventory.
+- Minimal services by default; sensitive operations require explicit approval.
+- No custom cryptographic primitives or claims of universal quantum resistance.
+- No automatic execution of unknown Windows programs or unrestricted AI shell access.
 
-## Architecture
-- **HARPY CORE:** Debian base, boot, services, networking, hardware support, security baseline, diagnostics, recovery.
-- **HARPY INSTALLER:** Calamares-based graphical installation, guided/manual partitioning, optional disk encryption, user and boot setup.
-- **HDE:** Native Wayland desktop shell based on Labwc, Qt 6, QML, and C++; XFCE remains the temporary recovery/live fallback until HDE passes VM tests.
-- **HPM:** guarded Debian APT frontend with read-only queries, simulated transactions, and explicit operator approval; custom signed repository management remains pending. See [docs/HPM.md](docs/HPM.md).
-- **SECURITY ARSENAL:** curated defensive security and research tools.
-- **WINBRIDGE:** Windows application compatibility via Wine and optional virtual machines.
-- **HORÚS AI:** local-first SOC analysis orchestrator with optional Ollama, OpenAI, Anthropic, and Gemini backends; offline symbolic math; explicit cloud opt-in; no autonomous system actions.
-- **ANTSPY:** opt-in local-only endpoint inventory and SHA-256 evidence snapshots; no daemon or remote telemetry in v0.1. See [docs/ANTSPY.md](docs/ANTSPY.md).
-- **HARPY PQC:** integration of standardized post-quantum cryptography.
-- **NATIVE KERNEL RESEARCH:** parallel research track; not a release blocker.
+## Components
+- **HARPY CORE:** Debian base, boot, services, networking, security defaults, diagnostics, and recovery.
+- **HARPY INSTALLER:** Calamares-based graphical installation and optional disk encryption.
+- **HARPY HDE:** Labwc Wayland desktop shell using Qt 6, QML, and C++; XFCE remains a temporary fallback.
+- **HPM:** guarded APT frontend with simulation and operator confirmation.
+- **SECURITY ARSENAL:** curated defensive tools for SOC, DFIR, auditing, and authorized AppSec.
+- **HORÚS AI:** read-only SOC analysis orchestrator with local and optional online model adapters.
+- **ANTSPY:** opt-in local inventory and integrity-protected evidence snapshots.
+- **WINBRIDGE:** planned Wine and VM compatibility layer.
+- **HARPY PQC:** planned integration of standardized post-quantum algorithms.
+- **Native kernel research:** independent long-term research track; not required for the first usable release.
 
-## HARPY CORE source features
-- Debian 13 Trixie amd64 Live build configuration.
-- Baseline nftables firewall, AppArmor and Linux Audit package configuration.
-- Conservative kernel/network sysctl defaults and bounded persistent journaling.
-- Brazilian Portuguese locale, keyboard, and São Paulo timezone defaults.
-- Hardware, storage, network, security, update, and log diagnostics through `harpyctl`.
-- Periodic read-only system health report.
+## Core implementation in this revision
+- Debian 13 Trixie amd64 live-build configuration.
+- nftables baseline, AppArmor, auditd, conservative sysctl, and bounded persistent journaling.
+- Brazilian Portuguese locale and keyboard defaults, São Paulo timezone.
+- Read-only \`harpyctl\` diagnostics and periodic restricted health report.
+- Firmware state detection, recovery guidance, media inspector, SHA-256 and CycloneDX package SBOM generation.
+- Separate diskless QEMU harnesses for UEFI and Secure Boot. These scripts are implemented but have not yet booted a real generated image.
 
-## HARPY INSTALLER source features
-- Calamares configuration maintained separately under `/etc/calamares`.
-- HARPY dark graphite/green branding, custom SVG artwork, and installation slideshow.
-- Language, keyboard, partition, user, summary, and finished pages.
-- Guided and manual partitioning, ext4/Btrfs/XFS, GPT, and optional LUKS1 flow.
-- Branded launcher, LightDM live session, PolicyKit agent, and temporary XFCE graphical host.
-- Final installation confirmation; no custom background disk wipe or automatic physical-disk selection.
+## Validate source
+\`\`\`bash
+bash scripts/validate-core.sh
+\`\`\`
 
-## HORÚS AI initial source features
-- SOC-focused evidence triage with severity/confidence rationale, event timelines, false-positive checks, and conservative ATT&CK mapping.
-- Local-first model adapter architecture for Ollama and optional OpenAI, Anthropic, and Gemini APIs.
-- Cloud analysis is opt-in; API credentials come from environment variables and are never stored in the repository/config.
-- SymPy symbolic math through a restricted expression parser; no arbitrary Python execution.
-- No command execution or autonomous containment in the initial release.
-- See [docs/HORUS-AI.md](docs/HORUS-AI.md) for configuration and current limitations.
+See [Portuguese setup guide](LEIA-ME.md), [build instructions](docs/BUILD.md), [current status](docs/STATUS.md), [Core validation report](docs/CORE-VALIDACAO.md), and [master engineering plan](HARPY_MASTER_PLAN.md).
 
-## HARPY HDE initial source features
-- Custom Qt 6/QML desktop shell with a Portuguese launcher, dock, and system panel.
-- Labwc Wayland session source and a staged in-chroot compile hook.
-- Read-only CPU, RAM, root storage, uptime, nftables, and AppArmor indicators.
-- Strictly allowlisted application launching; HORÚS AI, ANTSPY, HPM, and Security Arsenal have fixed desktop launch entries; no arbitrary command execution from the UI.
-- Original dark graphite/green vector identity assets built around the Brazilian harpy eagle (Harpia harpyja): double crest, slate-grey head, facial disk, and dark plumage—not a bald eagle.
-- XFCE is retained as a safe fallback while the new session is validated.
-
-## Development status
-See [docs/STATUS.md](docs/STATUS.md), [docs/VALIDATION-REPORT.md](docs/VALIDATION-REPORT.md), [docs/HARPY_CORE.md](docs/HARPY_CORE.md), [docs/HARPY_INSTALLER.md](docs/HARPY_INSTALLER.md), and [docs/HDE.md](docs/HDE.md).
-
-## Safety
-HARPY OS is not intended for unauthorized access, disruption, credential theft, or evasion. Security tools must be used only in owned environments or with explicit authorization. Disk operations are delegated to the interactive installer and require user review and confirmation.
-
-## Contributing
-The project is being developed incrementally. Every component must have documented dependencies, licensing review, build instructions, and repeatable tests before being considered release-ready.
+## Release gate
+No ISO build, successful UEFI boot, Secure Boot boot, disk installation, encrypted-root recovery, or physical-hardware compatibility is claimed until repeatable tests are completed and their evidence is recorded.

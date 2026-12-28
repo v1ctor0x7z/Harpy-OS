@@ -1,8 +1,10 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # HARPY CORE command interface. Every subcommand is read-only.
 set -Eeuo pipefail
 
-VERSION_FILE="/usr/share/harpy/version"
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+PREFIX="$(dirname "$(readlink -f "$0")")/.."
+VERSION_FILE="$PREFIX/share/harpy/version"
 VERSION="unknown"
 if [[ -r "$VERSION_FILE" ]]; then
     IFS= read -r VERSION < "$VERSION_FILE"
@@ -12,20 +14,22 @@ usage() {
     cat <<'USAGE'
 HARPY OS — harpyctl
 
-Usage:
-  harpyctl version       Show HARPY release, base OS, and kernel
-  harpyctl status        Show uptime, hostname, and system state
-  harpyctl doctor        Inspect core services and required commands
-  harpyctl security      Inspect firewall, AppArmor, and audit status
-  harpyctl hardware      Show CPU, memory, PCI, and USB inventory
-  harpyctl storage       Show filesystems, mount points, and block devices
-  harpyctl network       Show interfaces, routes, DNS, and NetworkManager state
-  harpyctl updates       List available package updates (does not install)
-  harpyctl logs          Show recent boot errors and warnings
-  harpyctl help          Show this help
+Uso:
+  harpyctl version       Versão do Harpy, base Debian e kernel
+  harpyctl status        Tempo ligado, nome do computador e estado do sistema
+  harpyctl doctor [--json]  Serviços, ferramentas e espaço em disco
+  harpyctl verify [--json]  Verificação completa da base e rede IPv4 (root)
+  harpyctl boot [--json]    Consultar firmware e Secure Boot
+  harpyctl recovery         Orientações de recuperação, sem aplicar mudanças
+  harpyctl security      Firewall, AppArmor e auditoria
+  harpyctl hardware      CPU, memória, PCI e USB
+  harpyctl storage       Discos, volumes e pontos de montagem
+  harpyctl network       Interfaces, rotas, DNS e NetworkManager
+  harpyctl updates       Atualizações disponíveis no cache do APT
+  harpyctl logs          Erros e avisos do boot atual
+  harpyctl help          Exibir esta ajuda
 
-All commands are read-only. No command installs packages, changes firewall
-rules, modifies users, changes disks, or applies system configuration.
+Somente leitura. Nenhum comando altera pacotes, firewall, contas ou discos.
 USAGE
 }
 
@@ -65,31 +69,6 @@ status() {
     if need_cmd timedatectl; then
         timedatectl status 2>/dev/null || true
     fi
-}
-
-doctor() {
-    local failed=0 unit state cmd
-    heading "HARPY CORE diagnostic"
-    for unit in NetworkManager.service nftables.service apparmor.service auditd.service systemd-timesyncd.service; do
-        state="$(systemctl is-active "$unit" 2>/dev/null || true)"
-        if [[ "$state" == active ]]; then
-            printf '[OK]      %s\n' "$unit"
-        else
-            printf '[WARN]    %s (%s)\n' "$unit" "${state:-unknown}"
-            failed=1
-        fi
-    done
-    for cmd in ip nft aa-status auditctl findmnt lsblk; do
-        if need_cmd "$cmd"; then
-            printf '[OK]      command: %s\n' "$cmd"
-        else
-            printf '[MISSING] command: %s\n' "$cmd"
-            failed=1
-        fi
-    done
-    if need_cmd df; then df -hP /; fi
-    if need_cmd free; then free -h; fi
-    return "$failed"
 }
 
 security() {
@@ -164,7 +143,7 @@ updates() {
 logs() {
     heading "Recent boot errors and warnings"
     if need_cmd journalctl; then
-        journalctl -b -p warning..alert -n 80 --no-pager 2>&1 || true
+        journalctl -b -p warning -n 80 --no-pager 2>&1 || true
     else
         printf '[WARN] journalctl is unavailable.\n'
     fi
@@ -173,7 +152,8 @@ logs() {
 case "${1:-help}" in
     version) version ;;
     status) status ;;
-    doctor) doctor ;;
+    doctor|verify|boot) exec /usr/bin/python3 -I "$PREFIX/lib/harpy/core.py" "$@" ;;
+    recovery) cat "$PREFIX/share/harpy/RECOVERY.md" ;;
     security) security ;;
     hardware) hardware ;;
     storage) storage ;;

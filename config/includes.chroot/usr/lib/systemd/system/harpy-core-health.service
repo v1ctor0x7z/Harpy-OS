@@ -7,11 +7,14 @@ ConditionPathExists=/usr/lib/harpy/harpy-core-health.sh
 [Service]
 Type=oneshot
 ExecStart=/bin/bash /usr/lib/harpy/harpy-core-health.sh
-User=root
-Group=root
+DynamicUser=yes
+CapabilityBoundingSet=
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX
+TimeoutStartSec=75s
 NoNewPrivileges=yes
 PrivateTmp=yes
-ProtectSystem=full
+ProtectSystem=strict
 ProtectHome=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes

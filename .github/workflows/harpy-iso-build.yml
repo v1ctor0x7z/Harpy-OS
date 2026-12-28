@@ -1,16 +1,6 @@
 name: HARPY experimental ISO build
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/harpy-iso-build.yml"
-      - "config/**"
-      - "hde/**"
-      - "horus/**"
-      - "scripts/**"
-      - "tests/**"
-      - "docs/BUILD.md"
   workflow_dispatch:
 
 permissions:
@@ -78,13 +68,13 @@ jobs:
           # Exclude .git so the runner's checkout token/config never enters the build container.
           tar --exclude=.git --exclude=build --exclude=logs -C "$WORKSPACE" -cf "$SOURCE_TAR" .
           docker create --name "$CONTAINER_NAME" --privileged -e DEBIAN_FRONTEND=noninteractive -e "BUILD_UID=$BUILD_UID" -e "BUILD_GID=$BUILD_GID" -w / debian:trixie bash -Eeuo pipefail -c '
-              mkdir -p /workspace/logs
+              mkdir -p /workspace/logs /workspace/export
               exec > >(tee /workspace/logs/iso-build-container.log) 2>&1
               tar -C /workspace -xf /tmp/harpy-source.tar
               rm -f /tmp/harpy-source.tar
               test -s /workspace/README.md
               apt-get update
-              apt-get install -y --no-install-recommends ca-certificates sudo live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed dosfstools mtools gdisk parted cryptsetup python3 python3-sympy
+              apt-get install -y --no-install-recommends ca-certificates sudo live-build debootstrap xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed dosfstools mtools gdisk parted cryptsetup python3 python3-sympy python3-yaml
 
               if ! getent group "$BUILD_GID" >/dev/null; then
                 groupadd --gid "$BUILD_GID" harpy-host
@@ -99,13 +89,7 @@ jobs:
               chmod 0440 /etc/sudoers.d/harpy-builder
               visudo -cf /etc/sudoers.d/harpy-builder
 
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-shell-scripts.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-harpy-core.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-harpy-arsenal.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-horus.sh
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 /workspace/tests/test-antspy.py
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder python3 /workspace/tests/test-hpm.py
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/tests/test-harpy-build.sh
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/scripts/harpy-core-selftest.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/scripts/configure-live-build.sh trixie
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/scripts/build-iso.sh
 
@@ -119,6 +103,7 @@ jobs:
               fi
               test -s "${images[0]}.sha256"
               (cd /workspace/build && sha256sum -c "$(basename "${images[0]}").sha256")
+              cp "${images[0]}" "${images[0]}.sha256" "${images[0]}.cdx.json" "${images[0]}.build.json" /workspace/export/
             '
           set +e
           docker cp "$SOURCE_TAR" "$CONTAINER_NAME:/tmp/harpy-source.tar"
@@ -131,7 +116,9 @@ jobs:
           BUILD_STATUS=$?
           set -e
           docker cp "$CONTAINER_NAME:/workspace/logs/." "$WORKSPACE/logs/" || true
-          docker cp "$CONTAINER_NAME:/workspace/build/." "$WORKSPACE/build/" || true
+          if [ "$BUILD_STATUS" -eq 0 ]; then
+            docker cp "$CONTAINER_NAME:/workspace/export/." "$WORKSPACE/build/" || BUILD_STATUS=$?
+          fi
           docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
           rm -f "$SOURCE_TAR"
           if [ "$BUILD_STATUS" -ne 0 ]; then
@@ -141,10 +128,13 @@ jobs:
       - name: Upload experimental ISO and SHA-256
         uses: actions/upload-artifact@v4
         with:
+          compression-level: 0
           name: harpy-os-experimental-iso-${{ github.sha }}
           path: |
             build/*.iso
             build/*.iso.sha256
+            build/*.iso.cdx.json
+            build/*.iso.build.json
           if-no-files-found: error
           retention-days: 14
 
@@ -154,5 +144,35 @@ jobs:
         with:
           name: harpy-os-build-logs-${{ github.run_id }}
           path: logs/*.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  boot-live:
+    needs: build-iso
+    name: Check Live boot (${{ matrix.mode }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [uefi, secure]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: harpy-os-experimental-iso-${{ github.sha }}
+          path: build
+      - name: Install VM firmware and emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+      - name: Boot the verified image without a guest disk
+        run: python3 scripts/test-boot.py build/*.iso ${{ matrix.mode }}
+      - name: Save guest evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-boot-${{ matrix.mode }}-${{ github.run_id }}
+          path: logs/boot-*.log
           if-no-files-found: warn
           retention-days: 14
