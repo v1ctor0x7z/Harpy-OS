@@ -250,7 +250,7 @@ def read_evidence(path_text: str) -> str:
                 raw = handle.read(MAX_INPUT_BYTES + 1)
         except OSError as exc:
             raise RuntimeError(f"Não foi possível ler evidência: {exc}") from exc
-        source = str(path)
+        source = "arquivo local"
     if len(raw) > MAX_INPUT_BYTES:
         raise RuntimeError("Evidência excede 1 MB. Divida o arquivo em partes menores.")
     decoded = raw.decode("utf-8", errors="replace")
