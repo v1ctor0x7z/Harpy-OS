@@ -68,5 +68,32 @@ class HpmTests(unittest.TestCase):
         self.assertEqual(source.read_bytes(), overlay.read_bytes())
 
 
+    def test_runner_receives_a_real_timeout(self):
+        captured = {}
+        def runner(command, **kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace(returncode=0)
+        self.assertEqual(MODULE._run(["apt-cache", "search", "htop"], runner), 0)
+        self.assertEqual(captured["timeout"], MODULE.DEFAULT_COMMAND_TIMEOUT_SECONDS)
+
+    def test_transaction_uses_longer_bounded_timeout_for_simulation_and_apply(self):
+        calls = []
+        def runner(command, **kwargs):
+            calls.append((command, kwargs))
+            return SimpleNamespace(returncode=0)
+        result = MODULE.transaction("install", ["htop"], runner, lambda prompt: "INSTALL")
+        self.assertEqual(result, 0)
+        self.assertEqual(len(calls), 2)
+        self.assertTrue(all(
+            call_kwargs["timeout"] == MODULE.TRANSACTION_TIMEOUT_SECONDS
+            for _command, call_kwargs in calls
+        ))
+
+    def test_timeout_expiration_returns_distinct_exit_code(self):
+        import subprocess
+        def runner(command, **kwargs):
+            raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+        self.assertEqual(MODULE._run(["apt-get", "update"], runner, timeout=5), 124)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

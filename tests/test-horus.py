@@ -121,5 +121,53 @@ class HorusTests(unittest.TestCase):
     def test_math_differentiation(self):
         self.assertEqual(horus.math_operation("diff", "x**3 + 2*x", "x"), "3*x**2 + 2")
 
+    def test_configure_refuses_symlink_without_touching_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "external.toml"
+            target.write_text("[model]\nprovider = \"none\"\n", encoding="utf-8")
+            config = root / "harpy" / "horus.toml"
+            config.parent.mkdir()
+            config.symlink_to(target)
+            args = type("Args", (), {
+                "provider": "ollama", "allow_cloud": False, "timeout": 30,
+                "base_url": None, "model": "local-test",
+            })()
+            with patch.object(horus, "USER_CONFIG", config):
+                self.assertEqual(horus.configure(args), 1)
+            self.assertTrue(config.is_symlink())
+            self.assertIn('provider = "none"', target.read_text(encoding="utf-8"))
+
+    def test_configure_replaces_existing_file_with_private_atomic_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "harpy" / "horus.toml"
+            config.parent.mkdir()
+            config.write_text("old config\n", encoding="utf-8")
+            config.chmod(0o644)
+            args = type("Args", (), {
+                "provider": "ollama", "allow_cloud": False, "timeout": 30,
+                "base_url": None, "model": "local-test",
+            })()
+            with patch.object(horus, "USER_CONFIG", config):
+                self.assertEqual(horus.configure(args), 0)
+            self.assertEqual(config.stat().st_mode & 0o777, 0o600)
+            self.assertIn('model = "local-test"', config.read_text(encoding="utf-8"))
+
+    def test_configure_refuses_symlinked_config_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            real_dir = root / "real"
+            real_dir.mkdir()
+            link_dir = root / "linked"
+            link_dir.symlink_to(real_dir, target_is_directory=True)
+            config = link_dir / "horus.toml"
+            args = type("Args", (), {
+                "provider": "ollama", "allow_cloud": False, "timeout": 30,
+                "base_url": None, "model": "local-test",
+            })()
+            with patch.object(horus, "USER_CONFIG", config):
+                self.assertEqual(horus.configure(args), 1)
+            self.assertFalse((real_dir / "horus.toml").exists())
+
 if __name__ == "__main__":
     unittest.main()
