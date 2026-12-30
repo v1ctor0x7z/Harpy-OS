@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import importlib.util
+import http.server
 import os
+import threading
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -39,6 +41,41 @@ class HorusTests(unittest.TestCase):
                 os.environ.pop("HORUS_CONFIG_PATH", None)
             else:
                 os.environ["HORUS_CONFIG_PATH"] = old
+
+    def test_http_json_does_not_follow_redirects(self):
+        reached_redirect_target = []
+
+        class RedirectHandler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                if self.path == "/start":
+                    self.send_response(302)
+                    self.send_header(
+                        "Location",
+                        f"http://127.0.0.1:{self.server.server_port}/target",
+                    )
+                    self.end_headers()
+                    return
+                reached_redirect_target.append(self.path)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"ok": true}')
+
+            def log_message(self, *_args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), RedirectHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            endpoint = f"http://127.0.0.1:{server.server_port}/start"
+            with self.assertRaisesRegex(RuntimeError, "HTTP 302"):
+                horus.http_json(endpoint, {}, {}, 3)
+            self.assertEqual(reached_redirect_target, [])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
 
     def test_rejects_remote_http_endpoint(self):
         config = {"provider": "openai", "base_url": "http://example.com", "allow_cloud": True}
