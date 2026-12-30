@@ -12,15 +12,20 @@ PACKAGE_RE = re.compile(r"^[a-z0-9][a-z0-9+.-]*(?::[a-z0-9]+)?$")
 MAX_PACKAGES = 32
 
 
-def _run(command: Sequence[str], runner: Callable = subprocess.run) -> int:
+DEFAULT_COMMAND_TIMEOUT_SECONDS = 120
+TRANSACTION_TIMEOUT_SECONDS = 1800
+
+
+def _run(command: Sequence[str], runner: Callable = subprocess.run,
+         timeout: int = DEFAULT_COMMAND_TIMEOUT_SECONDS) -> int:
     try:
-        result = runner(list(command), check=False, text=True)
+        result = runner(list(command), check=False, text=True, timeout=timeout)
         return int(result.returncode)
     except FileNotFoundError:
         print(f"HPM: comando necessário não encontrado: {command[0]}", file=sys.stderr)
         return 127
     except subprocess.TimeoutExpired:
-        print("HPM: operação excedeu o tempo limite.", file=sys.stderr)
+        print(f"HPM: operação excedeu o limite de {timeout} segundos.", file=sys.stderr)
         return 124
 
 
@@ -48,7 +53,7 @@ def transaction(action: str, packages: Sequence[str] | None = None,
     if clean:
         simulated += ["--", *clean]
     print("HPM: simulando a transação; nenhuma alteração será aplicada nesta etapa.")
-    if _run(simulated, runner) != 0:
+    if _run(simulated, runner, timeout=TRANSACTION_TIMEOUT_SECONDS) != 0:
         return 1
 
     phrase = {"install": "INSTALL", "remove": "REMOVE", "upgrade": "UPGRADE"}[action]
@@ -68,7 +73,7 @@ def transaction(action: str, packages: Sequence[str] | None = None,
     if clean:
         command += ["--", *clean]
     print("HPM: iniciando transação aprovada via APT.")
-    return _run(command, runner)
+    return _run(command, runner, timeout=TRANSACTION_TIMEOUT_SECONDS)
 
 
 def build_parser() -> argparse.ArgumentParser:

@@ -45,6 +45,8 @@ grep -q -- '--debian-installer none' "$ROOT/scripts/configure-live-build.sh" && 
 
 grep -q 'policy drop' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall has default-deny input/forward policy" || bad "firewall default-deny policy missing"
 grep -q 'policy accept' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall preserves outbound connectivity" || bad "firewall outbound policy missing"
+grep -Fqx "destroy table inet harpy_filter" "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall replaces only the HARPY-owned table" || bad "HARPY table-scoped firewall reload missing"
+! grep -Fq "flush ruleset" "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall preserves tables owned by other services" || bad "global nftables ruleset flush found"
 grep -q 'NoNewPrivileges=yes' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service" && pass "health service has NoNewPrivileges" || bad "health service privilege sandbox missing"
 grep -q 'OnUnitActiveSec=6h' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer" && pass "health timer repeats every six hours" || bad "health timer interval missing"
 ! grep -Eq '^-e[[:space:]]+2$' "$ROOT/config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules" && pass "audit rules remain editable" || bad "immutable audit flag unexpectedly enabled"

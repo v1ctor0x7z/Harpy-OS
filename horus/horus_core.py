@@ -11,6 +11,8 @@ import ast
 import json
 import os
 import re
+import secrets
+import stat
 import sys
 import urllib.error
 import urllib.parse
@@ -355,6 +357,71 @@ def math_operation(action: str, expression: str, variable: str) -> str:
         raise RuntimeError("Operação matemática desconhecida.")
     return str(result)
 
+def write_private_config(path: Path, content: str) -> None:
+    """Atomically write a private config without following symbolic links."""
+    path = Path(path)
+    parent = path.parent
+    parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+
+    # Reject symlinked path components before opening the final directory.
+    for directory in reversed((parent, *parent.parents)):
+        info = directory.lstat()
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            raise OSError(f"Diretório de configuração inseguro: {directory}")
+
+    directory_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    directory_fd = os.open(parent, directory_flags)
+    temporary_name = None
+    temporary_fd = None
+    try:
+        os.fchmod(directory_fd, 0o700)
+        try:
+            current = os.stat(path.name, dir_fd=directory_fd, follow_symlinks=False)
+        except FileNotFoundError:
+            current = None
+        if current is not None and not stat.S_ISREG(current.st_mode):
+            raise OSError("O destino de configuração existe, mas não é um arquivo regular.")
+
+        create_flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+        for _ in range(8):
+            candidate = f".{path.name}.{secrets.token_hex(8)}.tmp"
+            try:
+                temporary_fd = os.open(candidate, create_flags, 0o600, dir_fd=directory_fd)
+                temporary_name = candidate
+                break
+            except FileExistsError:
+                continue
+        if temporary_fd is None or temporary_name is None:
+            raise OSError("Não foi possível reservar um arquivo temporário seguro.")
+
+        os.fchmod(temporary_fd, 0o600)
+        with os.fdopen(temporary_fd, "w", encoding="utf-8") as handle:
+            temporary_fd = None
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+
+        # Rename within the opened directory replaces a symlink itself,
+        # never the file to which that symlink points.
+        os.replace(
+            temporary_name,
+            path.name,
+            src_dir_fd=directory_fd,
+            dst_dir_fd=directory_fd,
+        )
+        temporary_name = None
+        os.fsync(directory_fd)
+    finally:
+        if temporary_fd is not None:
+            os.close(temporary_fd)
+        if temporary_name is not None:
+            try:
+                os.unlink(temporary_name, dir_fd=directory_fd)
+            except FileNotFoundError:
+                pass
+        os.close(directory_fd)
+
+
 def configure(args) -> int:
     if args.provider in {"openai", "anthropic", "gemini"} and not args.allow_cloud:
         print("Provedor online requer confirmação explícita: acrescente --allow-cloud.", file=sys.stderr)
@@ -379,14 +446,14 @@ def configure(args) -> int:
         "timeout_seconds": args.timeout,
     }
     config_path = USER_CONFIG
-    config_path.parent.mkdir(parents=True, exist_ok=True)
-    config_path.parent.chmod(0o700)
     content = "[model]\n" + "".join(
         f"{key} = {json.dumps(value)}\n" for key, value in data.items()
     )
-    fd = os.open(config_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        handle.write(content)
+    try:
+        write_private_config(config_path, content)
+    except OSError as exc:
+        print(f"Não foi possível salvar a configuração HORÚS: {exc}", file=sys.stderr)
+        return 1
     print(f"Configuração HORÚS salva em {config_path} (permissão 0600).")
     print("Nenhuma chave de API foi gravada. Use a variável de ambiente do provedor.")
     return 0
