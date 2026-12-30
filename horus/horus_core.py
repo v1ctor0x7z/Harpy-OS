@@ -126,6 +126,13 @@ def provider_endpoint(config: dict) -> str:
         raise RuntimeError("O endpoint precisa usar HTTPS; HTTP só é permitido para Ollama local.")
     return endpoint
 
+class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject redirects so API credentials cannot be forwarded to another host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def http_json(url: str, payload: dict, headers: dict, timeout: int) -> dict:
     data = json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(url, data=data, headers={
@@ -134,7 +141,8 @@ def http_json(url: str, payload: dict, headers: dict, timeout: int) -> dict:
         **headers,
     }, method="POST")
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        opener = urllib.request.build_opener(NoRedirectHandler)
+        with opener.open(request, timeout=timeout) as response:
             raw = response.read(5_000_001)
         if len(raw) > 5_000_000:
             raise RuntimeError("Resposta do provedor excedeu o limite de 5 MB.")
