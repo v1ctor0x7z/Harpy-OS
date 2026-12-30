@@ -77,6 +77,16 @@ class HorusTests(unittest.TestCase):
             server.server_close()
             thread.join(timeout=2)
 
+    def test_read_evidence_does_not_disclose_local_path(self):
+        with tempfile.TemporaryDirectory(prefix="harpy-private-home-") as tmp:
+            path = Path(tmp) / "sensitive-case-name.log"
+            path.write_text("Failed login from 192.0.2.10", encoding="utf-8")
+            evidence = horus.read_evidence(str(path))
+        self.assertIn("Fonte da evidência: arquivo local", evidence)
+        self.assertIn("Failed login from 192.0.2.10", evidence)
+        self.assertNotIn(tmp, evidence)
+        self.assertNotIn(path.name, evidence)
+
     def test_rejects_remote_http_endpoint(self):
         config = {"provider": "openai", "base_url": "http://example.com", "allow_cloud": True}
         with self.assertRaises(RuntimeError):
