@@ -52,7 +52,7 @@ class FakeScreenMonitor:
         self.commands.append(command)
         if command.startswith("screendump "):
             target = Path(command.split(" ", 1)[1])
-            target.write_bytes(b"P6\n1 1\n255\n\x00\x00\x00")
+            target.write_bytes(b"P6\n4 4\n255\n" + bytes(4 * 4 * 3))
             self.responses.append(f"Wrote image to {target}\n(qemu)".encode())
 
     def recv(self, size):
