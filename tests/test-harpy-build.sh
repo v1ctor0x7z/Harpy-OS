@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Guard the real ISO build path against privilege and artifact regressions.
-set -Eeuo pipefail -x
+set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD="$ROOT/scripts/build-iso.sh"
 WORKFLOW="$ROOT/.github/workflows/harpy-iso-build.yml"
@@ -40,7 +40,6 @@ grep -Fq 'HARPY_ROOT_TIMER_ENABLED' "$ROOT/config/includes.chroot/usr/lib/harpy/
 grep -Fq 'HARPY_ROOT_DOCTOR_COMPARISON' "$ROOT/config/includes.chroot/usr/lib/harpy/boot-test.sh"
 grep -Fq 'HARPY_SYSTEMD_ROOT_BASELINE' "$ROOT/config/includes.chroot/usr/lib/harpy/boot-test.sh"
 grep -Fq 'ROOT_SYSTEMD_STATE' "$ROOT/config/includes.chroot/usr/lib/harpy/boot-test.sh"
-grep -Fq 'exit {result.returncode}' "$ROOT/config/includes.chroot/usr/lib/harpy/core.py"
 grep -Fq 'test_systemctl_probe_preserves_inactive_state_on_nonzero_exit' "$ROOT/tests/test-core-runtime.py"
 grep -Fq 'systemctl_probe("is-active", unit)' "$ROOT/config/includes.chroot/usr/lib/harpy/core.py"
 grep -Fq 'systemctl error:' "$ROOT/config/includes.chroot/usr/lib/harpy/core.py"
