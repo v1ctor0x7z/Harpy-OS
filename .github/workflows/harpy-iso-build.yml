@@ -91,7 +91,7 @@ jobs:
 
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/scripts/harpy-core-selftest.sh
               runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/scripts/configure-live-build.sh trixie
-              runuser -u harpy-builder -- env HOME=/home/harpy-builder bash /workspace/scripts/build-iso.sh
+              runuser -u harpy-builder -- env HOME=/home/harpy-builder HARPY_SOURCE_COMMIT="$HARPY_SOURCE_COMMIT" bash /workspace/scripts/build-iso.sh
 
               echo "ISO outputs:"
               find /workspace/build -maxdepth 1 -type f -name "*.iso*" -printf "%f %s bytes\n"
