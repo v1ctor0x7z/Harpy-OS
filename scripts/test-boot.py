@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -13,6 +14,62 @@ from pathlib import Path
 STATES = {"bios": "unknown", "uefi": "disabled", "secure": "enabled"}
 FIRMWARE = {"bios": "legacy-or-unknown", "uefi": "uefi", "secure": "uefi"}
 PREFIX = b"HARPY_BOOT_REPORT "
+GRUB_SERIAL_ARGUMENT = " console=ttyS0,115200"
+GRUB_CHARACTER_KEYS = {" ": "spc", "=": "equal", ",": "comma"}
+
+
+def grub_serial_console_keys(argument=GRUB_SERIAL_ARGUMENT):
+    """Build the QEMU monitor key sequence for the selected GRUB entry."""
+    keys = ["e", "down", "down", "end"]
+    for character in argument:
+        if character in GRUB_CHARACTER_KEYS:
+            keys.append(GRUB_CHARACTER_KEYS[character])
+        elif character.isupper():
+            keys.append("shift-" + character.lower())
+        elif character.islower() or character.isdigit():
+            keys.append(character)
+        else:
+            raise ValueError(f"Unsupported GRUB key character: {character!r}")
+    keys.append("ctrl-x")
+    return keys
+
+
+def send_grub_serial_console(monitor, trace, delay=0.2):
+    """Open the default GRUB entry, append a serial console, and boot it."""
+    for index, key in enumerate(grub_serial_console_keys()):
+        command = f"sendkey {key}"
+        trace.write(f"> {command}\n")
+        trace.flush()
+        monitor.sendall(command.encode("ascii") + b"\n")
+        if delay:
+            time.sleep(1.5 if index == 0 else delay)
+
+
+def connect_monitor(path, vm, trace, timeout=15):
+    """Connect to QEMU's private Unix monitor socket."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if vm.poll() is not None:
+            raise RuntimeError("QEMU exited before its monitor became available.")
+        monitor = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            monitor.connect(str(path))
+            monitor.settimeout(0.2)
+            trace.write("Connected to QEMU monitor.\n")
+            while True:
+                try:
+                    data = monitor.recv(4096)
+                except socket.timeout:
+                    break
+                if not data:
+                    break
+                trace.write(data.decode("utf-8", "replace"))
+            trace.flush()
+            return monitor
+        except OSError:
+            monitor.close()
+            time.sleep(0.1)
+    raise TimeoutError(f"QEMU monitor did not become available: {path}")
 
 
 def validate(line, mode):
@@ -51,11 +108,13 @@ def boot(iso, mode, timeout, firmware, log_dir):
         raise SystemExit("ISO checksum mismatch")
     log_dir.mkdir(parents=True, exist_ok=True)
     serial = log_dir / f"boot-{mode}.log"
+    monitor_log = log_dir / f"boot-{mode}-monitor.log"
     accel = "kvm" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "tcg"
-    with tempfile.TemporaryDirectory() as work, serial.open("wb") as log:
+    with tempfile.TemporaryDirectory() as work, serial.open("wb") as log, monitor_log.open("w") as trace:
         machine = f"q35,accel={accel},smm=on" if uefi else f"pc,accel={accel}"
-        command = ["qemu-system-x86_64", "-machine", machine,
-                   "-cpu", "host" if accel == "kvm" else "max", "-m", "4096", "-smp", "2"]
+        command = ["qemu-system-x86_64", "-name", f"harpy-boot-{mode}",
+                   "-machine", machine, "-cpu", "host" if accel == "kvm" else "max",
+                   "-m", "4096", "-smp", "2"]
         if secure:
             command += ["-global", "driver=cfi.pflash01,property=secure,value=on"]
         if uefi:
@@ -65,15 +124,32 @@ def boot(iso, mode, timeout, firmware, log_dir):
                 "-drive", f"if=pflash,format=raw,readonly=on,file={str(code).replace(',', ',,')}",
                 "-drive", f"if=pflash,format=raw,file={str(variables).replace(',', ',,')}",
             ]
+        monitor_path = Path(work) / "monitor.sock"
         command += ["-smbios", "type=1,product=HARPY-Core-Test",
                     "-drive", "media=cdrom,readonly=on,format=raw,file="+str(iso).replace(",", ",,"),
-                    "-boot", "d", "-nic", "user,restrict=on,model=virtio-net-pci",
-                    "-display", "none", "-monitor", "none", "-no-reboot", "-serial", "stdio"]
+                    "-boot", "order=d", "-nic", "user,restrict=on,model=virtio-net-pci",
+                    "-display", "vnc=127.0.0.1:1",
+                    "-monitor", f"unix:{monitor_path},server=on,wait=off",
+                    "-no-reboot", "-serial", "stdio"]
         log.write(f"mode={mode} accelerator={accel} sha256={digest}\n".encode())
         log.write(subprocess.check_output(["qemu-system-x86_64", "--version"]))
         log.flush()
+        trace.write(f"mode={mode} accelerator={accel} monitor={monitor_path}\n")
+        trace.write("QEMU display is loopback-only; boot interaction uses the private monitor socket.\n")
+        trace.flush()
         with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log) as vm:
+            monitor = None
             try:
+                monitor = connect_monitor(monitor_path, vm, trace)
+                # Match the known-working historical boot path: allow the firmware
+                # to reach GRUB, then edit the default entry to expose kernel logs.
+                time.sleep(4)
+                trace.write("Sending GRUB edit sequence for console=ttyS0,115200.\n")
+                trace.flush()
+                send_grub_serial_console(monitor, trace)
+                monitor.close()
+                monitor = None
+
                 deadline = time.monotonic() + timeout
                 with serial.open("rb") as reader:
                     while time.monotonic() < deadline:
@@ -88,8 +164,13 @@ def boot(iso, mode, timeout, firmware, log_dir):
                         else:
                             reader.seek(pos)
                             time.sleep(0.25)
-                raise TimeoutError(f"No valid guest evidence after {timeout}s. See {serial}")
+                raise TimeoutError(
+                    f"No valid guest evidence after {timeout}s. "
+                    f"See serial log {serial} and monitor log {monitor_log}"
+                )
             finally:
+                if monitor is not None:
+                    monitor.close()
                 if vm.poll() is None:
                     vm.terminate()
                     try:
