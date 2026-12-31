@@ -13,6 +13,7 @@
 - [x] Historical OVMF UEFI smoke test for that exact artifact reached the Debian kernel, systemd `basic.target`, and Live login prompt (run `51502222078`; not current `main`).
 - [ ] Rebuild the current `main` revision after the build-workspace guard correction.
 - [ ] Boot the current-main image under BIOS/SeaBIOS, normal UEFI, and Secure Boot.
+- [ ] Resolve CORE health-service systemd/D-Bus probe failure; compare root-visible state and DynamicUser journal diagnostics.
 - [ ] Validate networking, services, update, storage, and recovery on a running image.
 
 ## HARPY INSTALLER
