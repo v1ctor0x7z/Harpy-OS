@@ -16,7 +16,7 @@ if grep -q 'sudo chown -R' "$BUILD"; then exit 1; fi
 grep -q 'scripts/inspect-iso.py' "$BUILD"
 grep -q '"source_commit": source_sha' "$ROOT/scripts/inspect-iso.py"
 grep -q 'harpy:sourceCommit' "$ROOT/scripts/inspect-iso.py"
-grep -q 'git -C "$WORKSPACE" rev-parse HEAD' "$WORKFLOW"
+grep -Fq 'git -C "$WORKSPACE" rev-parse HEAD' "$WORKFLOW"
 grep -Fq 'HARPY_SOURCE_COMMIT=$SOURCE_COMMIT' "$WORKFLOW"
 grep -Fq 'HARPY_SOURCE_COMMIT="$HARPY_SOURCE_COMMIT"' "$WORKFLOW"
 grep -q 'scripts/test-boot.py' "$WORKFLOW"
