@@ -25,6 +25,29 @@ def probe(*args):
     return result.stdout.strip() if result.returncode == 0 else None
 
 
+def systemctl_probe(*args):
+    """Read systemd state without treating valid non-zero states as transport errors.
+
+    systemctl is-active returns exit status 3 for inactive/failed units and
+    is-enabled returns non-zero for disabled/static units. Preserve stdout so
+    the doctor can report the actual state. Preserve stderr only when no state
+    was returned, so a missing system bus is distinguishable from inactivity.
+    """
+    try:
+        result = subprocess.run(
+            ("systemctl", *args), stdin=subprocess.DEVNULL, capture_output=True,
+            text=True, errors="replace", timeout=6,
+            env={"PATH": BIN_PATH, "LC_ALL": "C", "SYSTEMD_PAGER": "cat"}
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    output = result.stdout.strip()
+    if output:
+        return output
+    error = result.stderr.strip()
+    return f"systemctl error: {error}" if error else None
+
+
 def read(path):
     try:
         return path.read_text(encoding="utf-8").strip()
@@ -77,9 +100,9 @@ def inspect(root=Path("/"), *, deep=False, run=probe):
     release = read(root / "usr/share/harpy/version")
     check("release", release and re.fullmatch(r"[0-9a-zA-Z.+-]+", release))
     for unit in SERVICES:
-        active = run("systemctl", "is-active", unit)
+        active = systemctl_probe("is-active", unit)
         check(unit, active == "active", active or "inactive/unavailable")
-    enabled = run("systemctl", "is-enabled", "harpy-core-health.timer")
+    enabled = systemctl_probe("is-enabled", "harpy-core-health.timer")
     check("timer.enabled", enabled == "enabled", enabled or "unavailable")
     for cmd in TOOLS:
         check("command." + cmd, shutil.which(cmd, path=BIN_PATH))
