@@ -61,7 +61,7 @@ def recognize_grub_screen(image, trace):
     return result.stdout
 
 
-def send_grub_serial_console(monitor, trace, delay=0.2, after_editor=None):
+def send_grub_serial_console(monitor, trace, delay=0.2, after_editor=None, editor_delay=2):
     """Open the default GRUB entry, verify its editor, append serial console, and boot."""
     for index, key in enumerate(grub_serial_console_keys()):
         command = f"sendkey {key}"
@@ -69,7 +69,8 @@ def send_grub_serial_console(monitor, trace, delay=0.2, after_editor=None):
         trace.flush()
         monitor.sendall(command.encode("ascii") + b"\n")
         if index == 0 and after_editor is not None:
-            time.sleep(2)
+            if editor_delay:
+                time.sleep(editor_delay)
             after_editor()
         elif index > 0 and delay:
             time.sleep(delay)
