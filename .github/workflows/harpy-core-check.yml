@@ -68,7 +68,7 @@ jobs:
                 | sort -u \
                 | xargs -r env DEBIAN_FRONTEND=noninteractive apt-get install --simulate --no-install-recommends
               nft --check --file /workspace/config/includes.chroot/etc/nftables.conf
-mkdir -p /usr/lib/harpy /usr/share/harpy
+              mkdir -p /usr/lib/harpy /usr/share/harpy
               install -D -m 0755 /workspace/config/includes.chroot/usr/lib/harpy/harpy-core-health.sh /usr/lib/harpy/harpy-core-health.sh
               install -D -m 0644 /workspace/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service /usr/lib/systemd/system/harpy-core-health.service
               install -D -m 0644 /workspace/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer /usr/lib/systemd/system/harpy-core-health.timer
