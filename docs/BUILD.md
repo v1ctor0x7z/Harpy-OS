@@ -65,6 +65,12 @@ python3 scripts/test-boot.py build/HARPY_OS.iso secure
 
 Replace the example filename with the actual ISO output. BIOS mode uses QEMU's PC/SeaBIOS firmware and requires a legacy-or-unknown firmware report with Secure Boot unknown. UEFI modes use private OVMF variable copies; Secure Boot is accepted only when firmware reports it enabled. All modes use a read-only CD, restricted user networking, no target disk, and require a complete Core verification report over serial.
 
+
+
+## Systemd health-service boot diagnostics
+
+The disposable Live boot test records systemd unit states and the availability of the system manager sockets from its root context immediately before starting `harpy-core-health.service`. The sandboxed CORE probe preserves non-zero command output and reports bounded stderr plus the exit status when a command produces no stdout. This makes a real inactive unit distinguishable from a systemd/D-Bus access error without weakening the service sandbox or treating failed checks as successful. A passing boot still requires the complete `HARPY_BOOT_REPORT` from the guest.
+
 ## Installer validation still required
 Use disposable VM disks only. Test normal installation, first boot, optional LUKS, unlock, recovery, network, graphics, and fallback behavior. A successful Live boot is not proof that Calamares can install a working system. Do not test destructive disk operations on personal data.
 

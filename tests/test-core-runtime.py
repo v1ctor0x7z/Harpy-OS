@@ -72,6 +72,36 @@ class CoreRuntime(unittest.TestCase):
         with patch.object(core.subprocess, "run", side_effect=subprocess.TimeoutExpired("probe", 6)):
             self.assertIsNone(core.probe("probe"))
 
+    def test_probe_preserves_nonzero_stdout(self):
+        import subprocess
+        completed = subprocess.CompletedProcess(
+            ["systemctl", "is-active", "NetworkManager.service"],
+            3, stdout="inactive\n", stderr=""
+        )
+        with patch.object(core.subprocess, "run", return_value=completed):
+            self.assertEqual(core.probe("systemctl", "is-active", "NetworkManager.service"), "inactive")
+
+    def test_probe_reports_stderr_when_command_has_no_stdout(self):
+        import subprocess
+        completed = subprocess.CompletedProcess(
+            ["systemctl", "is-active", "NetworkManager.service"],
+            1, stdout="", stderr="Failed to connect to bus: Permission denied\n"
+        )
+        with patch.object(core.subprocess, "run", return_value=completed):
+            self.assertEqual(
+                core.probe("systemctl", "is-active", "NetworkManager.service"),
+                "exit 1: Failed to connect to bus: Permission denied"
+            )
+
+    def test_probe_uses_fixed_environment_and_never_inherits_host_path(self):
+        import subprocess
+        completed = subprocess.CompletedProcess(["probe"], 0, stdout="ok\n", stderr="")
+        with patch.object(core.subprocess, "run", return_value=completed) as mocked:
+            self.assertEqual(core.probe("probe"), "ok")
+        env = mocked.call_args.kwargs["env"]
+        self.assertEqual(env["PATH"], core.BIN_PATH)
+        self.assertEqual(env["LC_ALL"], "C")
+
 
 class MediaInspection(unittest.TestCase):
     def test_catalog_requires_bios_and_uefi(self):
