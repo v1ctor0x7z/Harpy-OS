@@ -44,6 +44,11 @@
 - [ ] Native kernel research prototype.
 - [ ] HRP-PRY integration with the main OS.
 
+## Licensing and provenance
+- [x] Initial Apache-2.0 scope, contribution, and third-party provenance policy documented.
+- [ ] Exact package, transitive dependency, firmware, asset, and model-weight license review for the actual ISO.
+- [ ] Release redistribution clearance and required notice inclusion.
+
 ## Release gates
 - [ ] Reproducible build and dependency closure.
 - [ ] Signed packages, checksums, and SBOM review.
