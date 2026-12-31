@@ -41,6 +41,29 @@ finally:
 assert commands == [f"sendkey {key}" for key in EXPECTED], commands
 assert trace.getvalue().count("> sendkey ") == len(EXPECTED)
 
+assert BOOT.grub_screen_detected("GNU GRUB version 2.12")
+assert BOOT.grub_screen_detected("Debian Live system")
+assert BOOT.grub_screen_detected("This is the Debian live-build menu")
+assert not BOOT.grub_screen_detected("UEFI Boot Manager")
+assert not BOOT.grub_screen_detected("No bootable device")
+
+sender, receiver = socket.socketpair()
+trace = StringIO()
+editor_verified = []
+try:
+    BOOT.send_grub_serial_console(
+        sender, trace, delay=0, editor_delay=0,
+        after_editor=lambda: editor_verified.append(True)
+    )
+    sender.shutdown(socket.SHUT_WR)
+    commands = receiver.makefile("r", encoding="ascii").read().splitlines()
+finally:
+    sender.close()
+    receiver.close()
+assert editor_verified == [True]
+assert commands[0] == "sendkey e"
+assert commands[1:] == [f"sendkey {key}" for key in EXPECTED[1:]]
+
 
 class FakeScreenMonitor:
     def __init__(self):
