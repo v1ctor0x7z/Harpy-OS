@@ -76,7 +76,7 @@ class CoreRuntime(unittest.TestCase):
         import subprocess
         result = subprocess.CompletedProcess(
             args=["systemctl", "is-active", "example.service"],
-            returncode=3, stdout="inactive\\n", stderr=""
+            returncode=3, stdout="inactive\n", stderr=""
         )
         with patch.object(core.subprocess, "run", return_value=result):
             self.assertEqual(core.systemctl_probe("is-active", "example.service"), "inactive")
@@ -85,7 +85,7 @@ class CoreRuntime(unittest.TestCase):
         import subprocess
         result = subprocess.CompletedProcess(
             args=["systemctl", "is-enabled", "example.timer"],
-            returncode=1, stdout="disabled\\n", stderr=""
+            returncode=1, stdout="disabled\n", stderr=""
         )
         with patch.object(core.subprocess, "run", return_value=result):
             self.assertEqual(core.systemctl_probe("is-enabled", "example.timer"), "disabled")
@@ -94,7 +94,7 @@ class CoreRuntime(unittest.TestCase):
         import subprocess
         result = subprocess.CompletedProcess(
             args=["systemctl", "is-active", "example.service"],
-            returncode=1, stdout="", stderr="Failed to connect to bus: Permission denied\\n"
+            returncode=1, stdout="", stderr="Failed to connect to bus: Permission denied\n"
         )
         with patch.object(core.subprocess, "run", return_value=result):
             self.assertEqual(
