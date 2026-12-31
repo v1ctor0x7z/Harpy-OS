@@ -59,6 +59,7 @@ def check_boot_catalog(catalog):
 def inspect(iso):
     if not iso.is_file() or not iso.stat().st_size or iso.is_symlink():
         raise ValueError("Expected a non-empty regular ISO")
+    source_sha = source_commit()
     with iso.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     if Path(str(iso)+".sha256").read_text() != f"{digest}  {iso.name}\n":
@@ -87,7 +88,6 @@ def inspect(iso):
     if missing:
         raise ValueError(f"Core packages missing from image: {missing}")
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    source_sha = source_commit()
     bom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
            "metadata": {"timestamp": now, "component": {"type": "operating-system",
                         "name": "HARPY OS", "version": (overlay / "usr/share/harpy/version").read_text().strip(),
