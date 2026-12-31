@@ -51,6 +51,15 @@ grep -q 'NoNewPrivileges=yes' "$ROOT/config/includes.chroot/usr/lib/systemd/syst
 grep -q 'OnUnitActiveSec=6h' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer" && pass "health timer repeats every six hours" || bad "health timer interval missing"
 ! grep -Eq '^-e[[:space:]]+2$' "$ROOT/config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules" && pass "audit rules remain editable" || bad "immutable audit flag unexpectedly enabled"
 
+LOCALE_HOOK="$ROOT/config/hooks/live/0100-harpy-core-setup.hook.chroot"
+if awk '/^LC_ALL=C locale-gen$/ { gen=NR } /^LC_ALL=C update-locale / { upd=NR } END { exit !(gen && upd && gen < upd) }' "$LOCALE_HOOK"; then
+  pass "UTF-8 locale is generated before update-locale"
+else
+  bad "locale generation must precede update-locale"
+fi
+grep -qF "pt_BR.UTF-8 UTF-8" "$ROOT/config/includes.chroot/etc/locale.gen" && pass "Brazilian Portuguese locale is enabled" || bad "pt_BR.UTF-8 is not enabled in locale.gen"
+grep -qx "locales" "$ROOT/config/package-lists/harpy-core.list.chroot" && pass "Debian locales package is included" || bad "Debian locales package is missing"
+
 if command -v nft >/dev/null 2>&1 && [[ "$(id -u)" -eq 0 ]]; then
   nft --check --file "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "nftables syntax checked" || bad "nftables syntax check failed"
 else
