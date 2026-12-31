@@ -2,9 +2,6 @@ name: HARPY core-health diagnostic ISO OCR-gated QEMU validation
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - ci/ocr-qemu-core-health-diagnostics-2026-12-31
 
 permissions:
   contents: read
