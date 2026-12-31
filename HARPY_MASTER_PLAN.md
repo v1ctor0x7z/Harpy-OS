@@ -41,7 +41,7 @@
 - Measure capability with versioned SOC/math evaluations, not invented IQ scores.
 
 ## Cryptography
-Use established implementations and standardized algorithms. Evaluate ML-KEM, ML-DSA, and SLH-DSA for appropriate purposes. Do not invent cryptographic primitives or claim the entire system is quantum-proof.
+HARPY PQC is guided by NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), and FIPS 205 (SLH-DSA). ML-KEM establishes shared secret material; ML-DSA and SLH-DSA are signature schemes. Use maintained providers and standardized protocol constructions only; do not invent primitives, proprietary hybrid combiners, or claim the whole OS is quantum-proof. The architecture, provider, key-management, protocol, interoperability, and release gates are documented in [docs/HARPY-PQC.md](docs/HARPY-PQC.md). No production PQC integration is currently claimed.
 
 ## Release gates
 A component is not runtime-tested until there is a repeatable test, recorded environment, and observed evidence. A release candidate requires a clean build, package/signature review, UEFI boot, Secure Boot boot, installation/first boot, networking/storage/update checks, security review, SBOM, and checksum evidence.
