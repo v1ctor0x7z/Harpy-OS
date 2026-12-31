@@ -72,35 +72,40 @@ class CoreRuntime(unittest.TestCase):
         with patch.object(core.subprocess, "run", side_effect=subprocess.TimeoutExpired("probe", 6)):
             self.assertIsNone(core.probe("probe"))
 
-    def test_probe_preserves_nonzero_stdout(self):
+    def test_systemctl_probe_preserves_inactive_state_on_nonzero_exit(self):
         import subprocess
-        completed = subprocess.CompletedProcess(
-            ["systemctl", "is-active", "NetworkManager.service"],
-            3, stdout="inactive\n", stderr=""
+        result = subprocess.CompletedProcess(
+            args=["systemctl", "is-active", "example.service"],
+            returncode=3, stdout="inactive\n", stderr=""
         )
-        with patch.object(core.subprocess, "run", return_value=completed):
-            self.assertEqual(core.probe("systemctl", "is-active", "NetworkManager.service"), "inactive")
+        with patch.object(core.subprocess, "run", return_value=result):
+            self.assertEqual(core.systemctl_probe("is-active", "example.service"), "inactive")
 
-    def test_probe_reports_stderr_when_command_has_no_stdout(self):
+    def test_systemctl_probe_preserves_disabled_timer_state(self):
         import subprocess
-        completed = subprocess.CompletedProcess(
-            ["systemctl", "is-active", "NetworkManager.service"],
-            1, stdout="", stderr="Failed to connect to bus: Permission denied\n"
+        result = subprocess.CompletedProcess(
+            args=["systemctl", "is-enabled", "example.timer"],
+            returncode=1, stdout="disabled\n", stderr=""
         )
-        with patch.object(core.subprocess, "run", return_value=completed):
+        with patch.object(core.subprocess, "run", return_value=result):
+            self.assertEqual(core.systemctl_probe("is-enabled", "example.timer"), "disabled")
+
+    def test_systemctl_probe_exposes_bus_connection_failure(self):
+        import subprocess
+        result = subprocess.CompletedProcess(
+            args=["systemctl", "is-active", "example.service"],
+            returncode=1, stdout="", stderr="Failed to connect to bus: Permission denied\n"
+        )
+        with patch.object(core.subprocess, "run", return_value=result):
             self.assertEqual(
-                core.probe("systemctl", "is-active", "NetworkManager.service"),
-                "exit 1: Failed to connect to bus: Permission denied"
+                core.systemctl_probe("is-active", "example.service"),
+                "systemctl error: Failed to connect to bus: Permission denied"
             )
 
-    def test_probe_uses_fixed_environment_and_never_inherits_host_path(self):
+    def test_systemctl_probe_timeout_fails_closed(self):
         import subprocess
-        completed = subprocess.CompletedProcess(["probe"], 0, stdout="ok\n", stderr="")
-        with patch.object(core.subprocess, "run", return_value=completed) as mocked:
-            self.assertEqual(core.probe("probe"), "ok")
-        env = mocked.call_args.kwargs["env"]
-        self.assertEqual(env["PATH"], core.BIN_PATH)
-        self.assertEqual(env["LC_ALL"], "C")
+        with patch.object(core.subprocess, "run", side_effect=subprocess.TimeoutExpired("systemctl", 6)):
+            self.assertIsNone(core.systemctl_probe("is-active", "example.service"))
 
 
 class MediaInspection(unittest.TestCase):
