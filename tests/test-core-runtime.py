@@ -114,7 +114,7 @@ class BootEvidence(unittest.TestCase):
         with self.assertRaises(ValueError):
             vm.validate(vm.PREFIX + json.dumps(report).encode(), "bios")
 
-    def test_rejects_firmware_mode_mismatch(self):
+    def test_rejects_secure_boot_state_mismatch(self):
         with self.assertRaises(ValueError):
             vm.validate(vm.PREFIX + json.dumps(self.report()).encode(), "uefi")
 
