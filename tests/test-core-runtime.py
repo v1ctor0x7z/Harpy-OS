@@ -72,6 +72,41 @@ class CoreRuntime(unittest.TestCase):
         with patch.object(core.subprocess, "run", side_effect=subprocess.TimeoutExpired("probe", 6)):
             self.assertIsNone(core.probe("probe"))
 
+    def test_systemctl_probe_preserves_inactive_state_on_nonzero_exit(self):
+        import subprocess
+        result = subprocess.CompletedProcess(
+            args=["systemctl", "is-active", "example.service"],
+            returncode=3, stdout="inactive\\n", stderr=""
+        )
+        with patch.object(core.subprocess, "run", return_value=result):
+            self.assertEqual(core.systemctl_probe("is-active", "example.service"), "inactive")
+
+    def test_systemctl_probe_preserves_disabled_timer_state(self):
+        import subprocess
+        result = subprocess.CompletedProcess(
+            args=["systemctl", "is-enabled", "example.timer"],
+            returncode=1, stdout="disabled\\n", stderr=""
+        )
+        with patch.object(core.subprocess, "run", return_value=result):
+            self.assertEqual(core.systemctl_probe("is-enabled", "example.timer"), "disabled")
+
+    def test_systemctl_probe_exposes_bus_connection_failure(self):
+        import subprocess
+        result = subprocess.CompletedProcess(
+            args=["systemctl", "is-active", "example.service"],
+            returncode=1, stdout="", stderr="Failed to connect to bus: Permission denied\\n"
+        )
+        with patch.object(core.subprocess, "run", return_value=result):
+            self.assertEqual(
+                core.systemctl_probe("is-active", "example.service"),
+                "systemctl error: Failed to connect to bus: Permission denied"
+            )
+
+    def test_systemctl_probe_timeout_fails_closed(self):
+        import subprocess
+        with patch.object(core.subprocess, "run", side_effect=subprocess.TimeoutExpired("systemctl", 6)):
+            self.assertIsNone(core.systemctl_probe("is-active", "example.service"))
+
 
 class MediaInspection(unittest.TestCase):
     def test_catalog_requires_bios_and_uefi(self):
