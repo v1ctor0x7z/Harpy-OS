@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import socket
+import tempfile
 import sys
 from pathlib import Path
 from io import StringIO
@@ -39,6 +40,57 @@ finally:
     receiver.close()
 assert commands == [f"sendkey {key}" for key in EXPECTED], commands
 assert trace.getvalue().count("> sendkey ") == len(EXPECTED)
+
+assert BOOT.grub_screen_detected("GNU GRUB version 2.12")
+assert BOOT.grub_screen_detected("Debian Live system")
+assert BOOT.grub_screen_detected("This is the Debian live-build menu")
+assert not BOOT.grub_screen_detected("UEFI Boot Manager")
+assert not BOOT.grub_screen_detected("No bootable device")
+
+sender, receiver = socket.socketpair()
+trace = StringIO()
+editor_verified = []
+try:
+    BOOT.send_grub_serial_console(
+        sender, trace, delay=0, editor_delay=0,
+        after_editor=lambda: editor_verified.append(True)
+    )
+    sender.shutdown(socket.SHUT_WR)
+    commands = receiver.makefile("r", encoding="ascii").read().splitlines()
+finally:
+    sender.close()
+    receiver.close()
+assert editor_verified == [True]
+assert commands[0] == "sendkey e"
+assert commands[1:] == [f"sendkey {key}" for key in EXPECTED[1:]]
+
+
+class FakeScreenMonitor:
+    def __init__(self):
+        self.commands = []
+        self.responses = []
+
+    def sendall(self, data):
+        command = data.decode("utf-8").strip()
+        self.commands.append(command)
+        if command.startswith("screendump "):
+            target = Path(command.split(" ", 1)[1])
+            target.write_bytes(b"P6\n4 4\n255\n" + bytes(4 * 4 * 3))
+            self.responses.append(f"Wrote image to {target}\n(qemu)".encode())
+
+    def recv(self, size):
+        if self.responses:
+            return self.responses.pop(0)
+        raise socket.timeout()
+
+with tempfile.TemporaryDirectory() as tmp:
+    target = Path(tmp) / "screen.ppm"
+    monitor = FakeScreenMonitor()
+    trace = StringIO()
+    assert BOOT.capture_screen(monitor, target, trace)
+    assert monitor.commands == [f"screendump {target}"]
+    assert target.read_bytes().startswith(b"P6")
+
 
 required = {
     "firewall.policies", "apparmor.enforced", "audit.enabled", "audit.watches",
