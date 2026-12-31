@@ -37,9 +37,16 @@ fi
 for tool in python3 unsquashfs xorriso dpkg-query; do
     command -v "$tool" >/dev/null || { echo "Missing: $tool" >&2; exit 1; }
 done
-if [[ -L "$BUILD_DIR" || -e "$BUILD_DIR/.build" || -e "$BUILD_DIR/chroot" ]] ||
+
+# live-build creates .build/ as configuration metadata during "lb config".
+# That marker is expected after configure-live-build.sh and is not a previous
+# binary build. Reject actual stage/output directories and unsafe symlinks.
+if [[ -L "$BUILD_DIR" || -L "$BUILD_DIR/.build" ||
+      ( -e "$BUILD_DIR/.build" && ! -d "$BUILD_DIR/.build" ) ||
+      -L "$BUILD_DIR/chroot" || -e "$BUILD_DIR/chroot" ||
+      -L "$BUILD_DIR/binary" || -e "$BUILD_DIR/binary" ]] ||
     compgen -G "$BUILD_DIR/*.iso" >/dev/null; then
-    echo "Existing build data found. Use a new workspace." >&2
+    echo "Existing live-build output found. Use a fresh workspace." >&2
     exit 1
 fi
 mkdir -p "$LOG_DIR"
