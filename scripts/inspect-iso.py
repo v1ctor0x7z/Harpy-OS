@@ -36,7 +36,7 @@ def source_provenance(commit_sha=None, source_ref=None, repo_root=None):
 
     if commit_sha is None:
         commit_sha = os.environ.get("HARPY_BUILD_COMMIT_SHA") or os.environ.get("GITHUB_SHA")
-    if not commit_sha:
+    if commit_sha is None:
         try:
             commit_sha = subprocess.check_output(
                 ["git", "rev-parse", "HEAD"], cwd=root, stderr=subprocess.DEVNULL,
@@ -54,7 +54,7 @@ def source_provenance(commit_sha=None, source_ref=None, repo_root=None):
     if source_ref is None:
         source_ref = (os.environ.get("HARPY_BUILD_REF") or os.environ.get("GITHUB_REF")
                       or os.environ.get("GITHUB_REF_NAME"))
-    if not source_ref:
+    if source_ref is None:
         try:
             source_ref = subprocess.check_output(
                 ["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root,
