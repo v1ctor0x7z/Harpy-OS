@@ -67,6 +67,12 @@ The QEMU host test requires `tesseract-ocr`: it captures the firmware/GRUB frame
 
 Replace the example filename with the actual ISO output. BIOS mode uses QEMU's PC/SeaBIOS firmware and requires a legacy-or-unknown firmware report with Secure Boot unknown. UEFI modes use private OVMF variable copies; Secure Boot is accepted only when firmware reports it enabled. All modes use a read-only CD, restricted user networking, no target disk, and require a complete Core verification report over serial. The harness connects to a private QEMU monitor socket, uses loopback-only VNC, edits the default GRUB entry to append `console=ttyS0,115200`, and stores monitor interaction in a separate `boot-<mode>-monitor.log`, and captures PPM screens before GRUB editing, after the key sequence, and on timeout. If the Live health unit fails, the guest emits its unit status and journal to serial before marking the boot failed. A passing result still requires the complete guest report.
 
+
+
+## Systemd health-service boot diagnostics
+
+The disposable Live boot test records systemd unit properties and system manager socket availability from its root context before starting `harpy-core-health.service`. If the sandboxed service fails, the guest writes its unit status and journal to serial and compares the root-visible state with a root-context `harpyctl doctor` report. The CORE probe preserves non-zero command output and includes a bounded stderr excerpt and exit status when a failed command has no stdout. This distinguishes genuinely inactive units from systemd/D-Bus query failures without relaxing `DynamicUser` or any service sandbox restriction. A passing boot still requires the full `HARPY_BOOT_REPORT`.
+
 ## Installer validation still required
 Use disposable VM disks only. Test normal installation, first boot, optional LUKS, unlock, recovery, network, graphics, and fallback behavior. A successful Live boot is not proof that Calamares can install a working system. Do not test destructive disk operations on personal data.
 
