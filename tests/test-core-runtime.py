@@ -104,7 +104,7 @@ class MediaInspection(unittest.TestCase):
                     media.source_provenance(value, "refs/heads/main")
 
     def test_build_metadata_rejects_invalid_source_ref(self):
-        for value in ("", "  ", "main\\nother", "x" * 257):
+        for value in ("", "  ", "main\nother", "x" * 257):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
                     media.source_provenance("0123456789abcdef0123456789abcdef01234567", value)
