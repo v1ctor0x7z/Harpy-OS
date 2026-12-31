@@ -91,6 +91,22 @@ class MediaInspection(unittest.TestCase):
         with self.assertRaises(ValueError):
             media.check_boot_catalog("El Torito boot img : 1 BIOS y none")
 
+    def test_source_commit_uses_supplied_full_sha(self):
+        expected = "a" * 40
+        with patch.dict(media.os.environ, {"HARPY_SOURCE_COMMIT": expected.upper()}):
+            self.assertEqual(media.source_commit(), expected)
+
+    def test_source_commit_rejects_malformed_value(self):
+        with patch.dict(media.os.environ, {"HARPY_SOURCE_COMMIT": "not-a-commit"}):
+            with self.assertRaises(ValueError):
+                media.source_commit()
+
+    def test_source_commit_falls_back_to_git_checkout(self):
+        expected = "b" * 40
+        with patch.dict(media.os.environ, {}, clear=True):
+            with patch.object(media.subprocess, "check_output", return_value=expected):
+                self.assertEqual(media.source_commit(), expected)
+
 
 class BootEvidence(unittest.TestCase):
     def report(self, secure="enabled", firmware="uefi"):
