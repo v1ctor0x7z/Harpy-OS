@@ -48,6 +48,16 @@ grep -q 'policy accept' "$ROOT/config/includes.chroot/etc/nftables.conf" && pass
 grep -Fqx "destroy table inet harpy_filter" "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall replaces only the HARPY-owned table" || bad "HARPY table-scoped firewall reload missing"
 ! grep -Fq "flush ruleset" "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall preserves tables owned by other services" || bad "global nftables ruleset flush found"
 grep -q 'NoNewPrivileges=yes' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service" && pass "health service has NoNewPrivileges" || bad "health service privilege sandbox missing"
+HEALTH_UNIT="$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service"
+for directive in 'DynamicUser=yes' 'CapabilityBoundingSet=' 'PrivateDevices=yes' 'ProtectSystem=strict' 'ProtectHome=yes' 'ProtectProc=invisible' 'ProtectKernelLogs=yes' 'ProtectClock=yes' 'ProtectHostname=yes' 'RestrictRealtime=yes' 'RestrictNamespaces=yes' 'MemoryDenyWriteExecute=yes' 'RestrictAddressFamilies=AF_UNIX' 'SystemCallArchitectures=native' 'UMask=0077' 'RemoveIPC=yes'; do
+  grep -Fqx "$directive" "$HEALTH_UNIT" && pass "health service sandbox: $directive" || bad "health service sandbox missing: $directive"
+done
+if grep -Fqx 'User=root' "$HEALTH_UNIT" || grep -Fqx 'Group=root' "$HEALTH_UNIT"; then
+  bad "health reporter root identity found"
+else
+  pass "health reporter does not run as root"
+fi
+
 grep -q 'OnUnitActiveSec=6h' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer" && pass "health timer repeats every six hours" || bad "health timer interval missing"
 ! grep -Eq '^-e[[:space:]]+2$' "$ROOT/config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules" && pass "audit rules remain editable" || bad "immutable audit flag unexpectedly enabled"
 
