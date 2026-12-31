@@ -1,0 +1,58 @@
+name: HARPY QEMU boot harness validation (existing ISO)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ci/validate-qemu-harness-existing-iso-2026-12-31
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  boot-live:
+    name: Validate existing Live ISO (${{ matrix.mode }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [bios, uefi, secure]
+    steps:
+      - name: Check out candidate harness
+        uses: actions/checkout@v4
+
+      - name: Download ISO built after PR #28 workspace fix
+        uses: actions/download-artifact@v4
+        with:
+          name: harpy-os-experimental-iso-c39829d6667c4824920984e9f3cac1f21672d352
+          run-id: 53025992948
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: build
+
+      - name: Verify ISO checksum and size
+        shell: bash
+        run: |
+          test -s build/live-image-amd64.hybrid.iso
+          (cd build && sha256sum --check live-image-amd64.hybrid.iso.sha256)
+          stat --printf='ISO size: %s bytes\n' build/live-image-amd64.hybrid.iso
+
+      - name: Install VM firmware and emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf seabios
+
+      - name: Boot the verified image without a guest disk
+        run: python3 scripts/test-boot.py build/live-image-amd64.hybrid.iso ${{ matrix.mode }} --timeout 900
+
+      - name: Save serial and QEMU monitor evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-existing-iso-boot-${{ matrix.mode }}-${{ github.run_id }}
+          path: |
+            logs/boot-${{ matrix.mode }}.log
+            logs/boot-${{ matrix.mode }}-monitor.log
+          if-no-files-found: warn
+          retention-days: 14
