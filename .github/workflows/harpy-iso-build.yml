@@ -184,6 +184,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: harpy-boot-${{ matrix.mode }}-${{ github.run_id }}
-          path: logs/boot-*.log
+          path: |
+            logs/boot-*.log
+            logs/boot-*.ppm
           if-no-files-found: warn
           retention-days: 14
