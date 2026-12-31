@@ -5,10 +5,10 @@
 ## HARPY CORE
 - [x] Debian 13 Trixie amd64 build configuration and package lists.
 - [x] Baseline nftables, AppArmor, auditd, sysctl, and persistent journaling configuration.
-- [x] Read-only \`harpyctl\` and restricted periodic health service.
+- [x] Read-only `harpyctl` and restricted periodic health service.
 - [x] Firmware-state inspection and recovery documentation.
 - [x] Media inspection, checksum, installed-package SBOM, and build metadata tooling.
-- [x] Diskless QEMU evidence harness for BIOS/SeaBIOS, UEFI, and Secure Boot (runtime ISO boot still pending).
+- [x] Diskless QEMU evidence harness for BIOS/SeaBIOS, UEFI, and Secure Boot; the test harness drives GRUB through a private QEMU monitor and enables serial kernel output (runtime ISO boot still pending).
 - [x] Historical experimental ISO built on 2026-12-24 from release branch commit `f30c87b7b8c0fc0fa31ba5c6e554796f1f178f42`; artifact SHA-256 is recorded in `docs/BUILD.md` (not current `main`).
 - [x] Historical OVMF UEFI smoke test for that exact artifact reached the Debian kernel, systemd `basic.target`, and Live login prompt (run `51502222078`; not current `main`).
 - [ ] Rebuild the current `main` revision after the build-workspace guard correction.
