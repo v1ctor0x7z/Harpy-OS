@@ -28,6 +28,12 @@ bash scripts/build-iso.sh
 
 The script requires a clean build workspace, runs \`sudo lb build\`, saves a log under \`logs/\`, requires exactly one new ISO, writes and verifies its SHA-256 sidecar, then inspects the SquashFS and package database. The inspector writes a CycloneDX package inventory and build metadata. These artifacts do not prove that the image boots or that every bundled component is licensed for redistribution.
 
+### Provenance and downloadable metadata
+
+The ISO build workflow passes the exact checked-out `GITHUB_SHA` and `GITHUB_REF` into the Debian build container as `HARPY_BUILD_COMMIT_SHA` and `HARPY_BUILD_REF`. The inspector validates the full 40-character Git SHA and records both values in the ISO's `.build.json` sidecar alongside its SHA-256, package count, timestamp, and El Torito catalog. A local build falls back to the Git checkout's `HEAD` and branch/ref when the workflow variables are absent; an absent or malformed source SHA is an error rather than an invented value.
+
+The workflow publishes a separate, small `harpy-os-build-metadata-<commit>` artifact containing the SHA-256 sidecar, CycloneDX SBOM, and `.build.json`. This lets reviewers inspect package inventory and source provenance without downloading the large ISO artifact. The SBOM describes installed Debian package name, version, architecture and package URL; it is not a package-license clearance report.
+
 ## Source checks
 
 \`\`\`bash

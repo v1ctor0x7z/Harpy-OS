@@ -30,6 +30,44 @@ def packages(status):
     return sorted(result, key=lambda item: item["purl"])
 
 
+def source_provenance(commit_sha=None, source_ref=None, repo_root=None):
+    """Resolve and validate the source revision used to produce the media."""
+    root = Path(repo_root) if repo_root else Path(__file__).resolve().parents[1]
+
+    if commit_sha is None:
+        commit_sha = os.environ.get("HARPY_BUILD_COMMIT_SHA") or os.environ.get("GITHUB_SHA")
+    if commit_sha is None:
+        try:
+            commit_sha = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=root, stderr=subprocess.DEVNULL,
+                text=True, timeout=5
+            ).strip()
+        except (OSError, subprocess.SubprocessError):
+            raise ValueError(
+                "Build source commit SHA is required; set HARPY_BUILD_COMMIT_SHA "
+                "or run the inspector inside a Git checkout."
+            ) from None
+    commit_sha = commit_sha.strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", commit_sha):
+        raise ValueError("Build source commit SHA must be a full 40-character Git SHA.")
+
+    if source_ref is None:
+        source_ref = (os.environ.get("HARPY_BUILD_REF") or os.environ.get("GITHUB_REF")
+                      or os.environ.get("GITHUB_REF_NAME"))
+    if source_ref is None:
+        try:
+            source_ref = subprocess.check_output(
+                ["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root,
+                stderr=subprocess.DEVNULL, text=True, timeout=5
+            ).strip()
+        except (OSError, subprocess.SubprocessError):
+            source_ref = "unknown"
+    source_ref = source_ref.strip()
+    if not source_ref or len(source_ref) > 256 or any(ord(char) < 32 for char in source_ref):
+        raise ValueError("Build source ref must be a non-empty, single-line value of at most 256 characters.")
+    return {"source_commit_sha": commit_sha, "source_ref": source_ref}
+
+
 def check_boot_catalog(catalog):
     for mode in ("BIOS", "UEFI"):
         if not re.search(r"El Torito boot img\s*:\s*\d+\s+" + mode + r"\s+y\b", catalog):
@@ -67,6 +105,7 @@ def inspect(iso):
     if missing:
         raise ValueError(f"Core packages missing from image: {missing}")
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    provenance = source_provenance()
     bom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
            "metadata": {"timestamp": now, "component": {"type": "operating-system",
                         "name": "HARPY OS", "version": (overlay / "usr/share/harpy/version").read_text().strip(),
@@ -74,12 +113,14 @@ def inspect(iso):
            "components": components}
     record = {"time_utc": now, "media": iso.name, "bytes": iso.stat().st_size,
               "sha256": digest, "installed_debs": len(components), "el_torito": catalog,
+              **provenance,
               "boot_tested_by_inspection": False,
               "tools": output("dpkg-query", "-W", "live-build", "debootstrap", "xorriso",
                               "squashfs-tools").decode().splitlines()}
     for suffix, data in ((".cdx.json", bom), (".build.json", record)):
         Path(str(iso)+suffix).write_text(json.dumps(data, indent=2) + "\n")
     print(f"Media verified: {len(components)} installed Debian packages, SHA-256 {digest}")
+    print(f"Source revision: {provenance['source_commit_sha']} ({provenance['source_ref']})")
 
 
 if __name__ == "__main__":

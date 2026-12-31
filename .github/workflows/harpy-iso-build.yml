@@ -67,7 +67,7 @@ jobs:
           mkdir -p "$WORKSPACE/logs" "$WORKSPACE/build"
           # Exclude .git so the runner's checkout token/config never enters the build container.
           tar --exclude=.git --exclude=build --exclude=logs -C "$WORKSPACE" -cf "$SOURCE_TAR" .
-          docker create --name "$CONTAINER_NAME" --privileged -e DEBIAN_FRONTEND=noninteractive -e "BUILD_UID=$BUILD_UID" -e "BUILD_GID=$BUILD_GID" -w / debian:trixie bash -Eeuo pipefail -c '
+          docker create --name "$CONTAINER_NAME" --privileged -e DEBIAN_FRONTEND=noninteractive -e "BUILD_UID=$BUILD_UID" -e "BUILD_GID=$BUILD_GID" -e "HARPY_BUILD_COMMIT_SHA=$GITHUB_SHA" -e "HARPY_BUILD_REF=$GITHUB_REF" -w / debian:trixie bash -Eeuo pipefail -c '
               mkdir -p /workspace/logs /workspace/export
               exec > >(tee /workspace/logs/iso-build-container.log) 2>&1
               tar -C /workspace -xf /tmp/harpy-source.tar
@@ -137,6 +137,17 @@ jobs:
             build/*.iso.build.json
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload SBOM and build provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-os-build-metadata-${{ github.sha }}
+          path: |
+            build/*.iso.sha256
+            build/*.iso.cdx.json
+            build/*.iso.build.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload build logs
         if: always()
