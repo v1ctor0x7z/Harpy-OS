@@ -13,7 +13,22 @@ for attempt in {1..30}; do
     sleep 2
 done
 systemctl is-active --quiet lightdm.service
-# Exercise the sandboxed unit itself after the boot transaction finishes.
-systemctl start harpy-core-health.service
-report="$(/usr/bin/harpyctl verify --json)" || { echo "$report"; echo HARPY_BOOT_FAILED; exit 1; }
+
+# Preserve the failure reason in serial evidence instead of emitting only a marker.
+if ! systemctl start harpy-core-health.service; then
+    trap - ERR
+    echo "HARPY_HEALTH_SERVICE_STATUS"
+    systemctl --no-pager --full status harpy-core-health.service || true
+    echo "HARPY_HEALTH_SERVICE_JOURNAL"
+    journalctl -b -u harpy-core-health.service --no-pager -n 100 || true
+    echo HARPY_BOOT_FAILED
+    exit 1
+fi
+
+report="$(/usr/bin/harpyctl verify --json)" || {
+    trap - ERR
+    printf '%s\n' "$report"
+    echo HARPY_BOOT_FAILED
+    exit 1
+}
 printf 'HARPY_BOOT_REPORT %s\n' "$report"
