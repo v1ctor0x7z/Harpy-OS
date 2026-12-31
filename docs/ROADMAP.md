@@ -5,6 +5,9 @@
 - [x] CI shell syntax and static source checks.
 - [x] Separate implemented/tested/release-ready status.
 
+- [x] Initial Apache-2.0 scope and third-party provenance documentation.
+- [ ] Complete artifact-specific package, firmware, asset, and model licensing audit.
+
 ## Phase 1 — HARPY CORE
 - [x] Debian 13 Trixie amd64 manifests, overlays, services, and baseline configuration.
 - [x] Read-only diagnostics, health checks, firmware-state inspection, and recovery guidance.
