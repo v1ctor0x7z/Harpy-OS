@@ -5,13 +5,16 @@
 - [x] CI shell syntax and static source checks.
 - [x] Separate implemented/tested/release-ready status.
 
+- [x] Initial Apache-2.0 scope and third-party provenance documentation.
+- [ ] Complete artifact-specific package, firmware, asset, and model licensing audit.
+
 ## Phase 1 — HARPY CORE
 - [x] Debian 13 Trixie amd64 manifests, overlays, services, and baseline configuration.
 - [x] Read-only diagnostics, health checks, firmware-state inspection, and recovery guidance.
 - [x] Media inspector, SHA-256 sidecar, installed-package SBOM, and build metadata.
-- [x] Diskless QEMU UEFI/Secure Boot test harness.
+- [x] Diskless QEMU BIOS/SeaBIOS, UEFI, and Secure Boot evidence harness (real ISO boots pending).
 - [ ] Build the first complete Live ISO.
-- [ ] Validate normal UEFI boot and Secure Boot boot.
+- [ ] Validate BIOS/SeaBIOS, normal UEFI, and Secure Boot boots.
 
 ## Phase 2 — HARPY INSTALLER
 - [x] Calamares configuration, branding, and graphical launcher.

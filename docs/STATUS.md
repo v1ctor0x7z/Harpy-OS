@@ -8,9 +8,9 @@
 - [x] Read-only \`harpyctl\` and restricted periodic health service.
 - [x] Firmware-state inspection and recovery documentation.
 - [x] Media inspection, checksum, installed-package SBOM, and build metadata tooling.
-- [x] Diskless QEMU test harness for UEFI and Secure Boot.
+- [x] Diskless QEMU evidence harness for BIOS/SeaBIOS, UEFI, and Secure Boot (runtime ISO boot still pending).
 - [ ] Build a full Live ISO.
-- [ ] Boot the generated image under UEFI and Secure Boot.
+- [ ] Boot the generated image under BIOS/SeaBIOS, UEFI, and Secure Boot.
 - [ ] Validate networking, services, update, storage, and recovery on a running image.
 
 ## HARPY INSTALLER
@@ -44,10 +44,15 @@
 - [ ] Native kernel research prototype.
 - [ ] HRP-PRY integration with the main OS.
 
+## Licensing and provenance
+- [x] Initial Apache-2.0 scope, contribution, and third-party provenance policy documented.
+- [ ] Exact package, transitive dependency, firmware, asset, and model-weight license review for the actual ISO.
+- [ ] Release redistribution clearance and required notice inclusion.
+
 ## Release gates
 - [ ] Reproducible build and dependency closure.
 - [ ] Signed packages, checksums, and SBOM review.
-- [ ] UEFI boot and Secure Boot boot tests.
+- [ ] BIOS/SeaBIOS boot, UEFI boot, and Secure Boot boot tests.
 - [ ] Installer, first boot, LUKS unlock, and recovery tests.
 - [ ] Hardware compatibility and security review.
 - [ ] Release-candidate report with evidence.
