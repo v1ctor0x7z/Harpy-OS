@@ -57,6 +57,7 @@ jobs:
         shell: bash
         run: |
           WORKSPACE="$(realpath "${{ github.workspace }}")"
+          SOURCE_COMMIT="$(git -C "$WORKSPACE" rev-parse HEAD)"
           BUILD_UID="$(id -u)"
           BUILD_GID="$(id -g)"
           CONTAINER_NAME="harpy-iso-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
@@ -67,7 +68,7 @@ jobs:
           mkdir -p "$WORKSPACE/logs" "$WORKSPACE/build"
           # Exclude .git so the runner's checkout token/config never enters the build container.
           tar --exclude=.git --exclude=build --exclude=logs -C "$WORKSPACE" -cf "$SOURCE_TAR" .
-          docker create --name "$CONTAINER_NAME" --privileged -e DEBIAN_FRONTEND=noninteractive -e "BUILD_UID=$BUILD_UID" -e "BUILD_GID=$BUILD_GID" -e "HARPY_SOURCE_COMMIT=$GITHUB_SHA" -w / debian:trixie bash -Eeuo pipefail -c '
+          docker create --name "$CONTAINER_NAME" --privileged -e DEBIAN_FRONTEND=noninteractive -e "BUILD_UID=$BUILD_UID" -e "BUILD_GID=$BUILD_GID" -e "HARPY_SOURCE_COMMIT=$SOURCE_COMMIT" -w / debian:trixie bash -Eeuo pipefail -c '
               mkdir -p /workspace/logs /workspace/export
               exec > >(tee /workspace/logs/iso-build-container.log) 2>&1
               tar -C /workspace -xf /tmp/harpy-source.tar
