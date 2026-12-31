@@ -22,7 +22,13 @@ def probe(*args):
                                 env={"PATH": BIN_PATH, "LC_ALL": "C", "SYSTEMD_PAGER": "cat"})
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return result.stdout.strip() if result.returncode == 0 else None
+    output = result.stdout.strip()
+    if output:
+        return output
+    if result.returncode != 0:
+        detail = result.stderr.strip() or "no diagnostic output"
+        return f"exit {result.returncode}: {detail[:240]}"
+    return ""
 
 
 def read(path):
