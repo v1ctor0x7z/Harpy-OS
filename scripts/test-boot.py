@@ -10,7 +10,8 @@ import tempfile
 import time
 from pathlib import Path
 
-STATES = {"uefi": "disabled", "secure": "enabled"}
+STATES = {"bios": "unknown", "uefi": "disabled", "secure": "enabled"}
+FIRMWARE = {"bios": "legacy-or-unknown", "uefi": "uefi", "secure": "uefi"}
 PREFIX = b"HARPY_BOOT_REPORT "
 
 
@@ -26,7 +27,7 @@ def validate(line, mode):
                 "NetworkManager.service", "nftables.service", "apparmor.service", "auditd.service",
                 "systemd-timesyncd.service", "harpy-core-health.timer", "release", "root.free"}
     if (data.get("schema") != "harpy.core.v1" or data.get("scope") != "verify"
-            or data.get("ok") is not True or data.get("firmware") != "uefi"
+            or data.get("ok") is not True or data.get("firmware") != FIRMWARE[mode]
             or data.get("secure_boot") != STATES[mode] or not required <= checks.keys()
             or not all(item.get("ok") is True for item in checks.values())):
         raise ValueError("Invalid VM evidence, failed checks or unexpected Secure Boot state")
@@ -37,9 +38,10 @@ def boot(iso, mode, timeout, firmware, log_dir):
     if os.geteuid() == 0:
         raise SystemExit("Run QEMU as an unprivileged user.")
     secure = mode == "secure"
+    uefi = mode in {"uefi", "secure"}
     code = firmware / ("OVMF_CODE_4M.secboot.fd" if secure else "OVMF_CODE_4M.fd")
     template = firmware / ("OVMF_VARS_4M.ms.fd" if secure else "OVMF_VARS_4M.fd")
-    if not code.is_file() or not template.is_file():
+    if uefi and (not code.is_file() or not template.is_file()):
         raise SystemExit(f"Missing OVMF files: {code}, {template}")
     if not iso.is_file() or iso.is_symlink() or not iso.stat().st_size:
         raise SystemExit("Expected a regular ISO file")
@@ -51,18 +53,22 @@ def boot(iso, mode, timeout, firmware, log_dir):
     serial = log_dir / f"boot-{mode}.log"
     accel = "kvm" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "tcg"
     with tempfile.TemporaryDirectory() as work, serial.open("wb") as log:
-        variables = Path(work) / "vars.fd"
-        shutil.copyfile(template, variables)
-        command = ["qemu-system-x86_64", "-machine", f"q35,accel={accel},smm=on",
-                   "-cpu", "host" if accel == "kvm" else "max", "-m", "4096", "-smp", "2",
-                   "-drive", f"if=pflash,format=raw,readonly=on,file={str(code).replace(',', ',,')}",
-                   "-drive", f"if=pflash,format=raw,file={str(variables).replace(',', ',,')}",
-                   "-smbios", "type=1,product=HARPY-Core-Test",
-                   "-drive", "media=cdrom,readonly=on,format=raw,file="+str(iso).replace(",", ",,"),
-                   "-boot", "d", "-nic", "user,restrict=on,model=virtio-net-pci",
-                   "-display", "none", "-monitor", "none", "-no-reboot", "-serial", "stdio"]
+        machine = f"q35,accel={accel},smm=on" if uefi else f"pc,accel={accel}"
+        command = ["qemu-system-x86_64", "-machine", machine,
+                   "-cpu", "host" if accel == "kvm" else "max", "-m", "4096", "-smp", "2"]
+        if uefi:
+            variables = Path(work) / "vars.fd"
+            shutil.copyfile(template, variables)
+            command += [
+                "-drive", f"if=pflash,format=raw,readonly=on,file={str(code).replace(',', ',,')}",
+                "-drive", f"if=pflash,format=raw,file={str(variables).replace(',', ',,')}",
+            ]
+        command += ["-smbios", "type=1,product=HARPY-Core-Test",
+                    "-drive", "media=cdrom,readonly=on,format=raw,file="+str(iso).replace(",", ",,"),
+                    "-boot", "d", "-nic", "user,restrict=on,model=virtio-net-pci",
+                    "-display", "none", "-monitor", "none", "-no-reboot", "-serial", "stdio"]
         if secure:
-            command[7:7] = ["-global", "driver=cfi.pflash01,property=secure,value=on"]
+            command += ["-global", "driver=cfi.pflash01,property=secure,value=on"]
         log.write(f"mode={mode} accelerator={accel} sha256={digest}\n".encode())
         log.write(subprocess.check_output(["qemu-system-x86_64", "--version"]))
         log.flush()
