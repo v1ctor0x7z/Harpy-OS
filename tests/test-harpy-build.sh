@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Guard the real ISO build path against privilege and artifact regressions.
-set -Eeuo pipefail
+set -Eeuo pipefail -x
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD="$ROOT/scripts/build-iso.sh"
 WORKFLOW="$ROOT/.github/workflows/harpy-iso-build.yml"
