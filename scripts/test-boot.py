@@ -72,6 +72,48 @@ def connect_monitor(path, vm, trace, timeout=15):
     raise TimeoutError(f"QEMU monitor did not become available: {path}")
 
 
+def capture_screen(monitor, target, trace, timeout=5):
+    """Best-effort QEMU framebuffer capture for firmware/GRUB diagnosis."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    command = f"screendump {target}"
+    trace.write(f"> {command}\n")
+    trace.flush()
+    try:
+        monitor.sendall(command.encode("utf-8") + b"\n")
+    except OSError as exc:
+        trace.write(f"Screen capture command failed: {exc}\n")
+        return False
+    deadline = time.monotonic() + timeout
+    response = bytearray()
+    while time.monotonic() < deadline:
+        try:
+            chunk = monitor.recv(4096)
+        except socket.timeout:
+            if response:
+                break
+            continue
+        except OSError as exc:
+            trace.write(f"Screen capture response failed: {exc}\n")
+            break
+        if not chunk:
+            break
+        response.extend(chunk)
+        if b"Wrote image to" in response or b"Error" in response:
+            break
+    if response:
+        trace.write(response.decode("utf-8", "replace"))
+        if not response.endswith(b"\n"):
+            trace.write("\n")
+    trace.flush()
+    if target.is_file() and not target.is_symlink() and target.stat().st_size > 32:
+        trace.write(f"Captured QEMU screen: {target.name} ({target.stat().st_size} bytes)\n")
+        trace.flush()
+        return True
+    trace.write(f"QEMU screen capture unavailable: {target.name}\n")
+    trace.flush()
+    return False
+
+
 def validate(line, mode):
     if line == b"HARPY_BOOT_FAILED":
         raise ValueError("HARPY Live test failed. Check the serial log.")
@@ -144,11 +186,12 @@ def boot(iso, mode, timeout, firmware, log_dir):
                 # Match the known-working historical boot path: allow the firmware
                 # to reach GRUB, then edit the default entry to expose kernel logs.
                 time.sleep(4)
+                capture_screen(monitor, log_dir / f"boot-{mode}-before-grub.ppm", trace)
                 trace.write("Sending GRUB edit sequence for console=ttyS0,115200.\n")
                 trace.flush()
                 send_grub_serial_console(monitor, trace)
-                monitor.close()
-                monitor = None
+                time.sleep(1)
+                capture_screen(monitor, log_dir / f"boot-{mode}-after-grub.ppm", trace)
 
                 deadline = time.monotonic() + timeout
                 with serial.open("rb") as reader:
@@ -164,6 +207,8 @@ def boot(iso, mode, timeout, firmware, log_dir):
                         else:
                             reader.seek(pos)
                             time.sleep(0.25)
+                if monitor is not None:
+                    capture_screen(monitor, log_dir / f"boot-{mode}-timeout.ppm", trace)
                 raise TimeoutError(
                     f"No valid guest evidence after {timeout}s. "
                     f"See serial log {serial} and monitor log {monitor_log}"
