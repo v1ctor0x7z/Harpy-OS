@@ -39,11 +39,12 @@ The source suite covers the Core, installer, HDE, Security Arsenal, HORÚS, ANTS
 ## Diskless VM checks
 
 \`\`\`bash
+python3 scripts/test-boot.py build/HARPY_OS.iso bios
 python3 scripts/test-boot.py build/HARPY_OS.iso uefi
 python3 scripts/test-boot.py build/HARPY_OS.iso secure
 \`\`\`
 
-Replace the example filename with the actual ISO output. Each test uses a private copy of OVMF variables, a read-only CD, restricted user networking, and no target disk. The guest must emit a complete Core verification report over serial. Secure Boot is a separate test and is accepted only when firmware reports it enabled.
+Replace the example filename with the actual ISO output. BIOS mode uses QEMU's PC/SeaBIOS firmware and requires a legacy-or-unknown firmware report with Secure Boot unknown. UEFI modes use private OVMF variable copies; Secure Boot is accepted only when firmware reports it enabled. All modes use a read-only CD, restricted user networking, no target disk, and require a complete Core verification report over serial.
 
 ## Installer validation still required
 Use disposable VM disks only. Test normal installation, first boot, optional LUKS, unlock, recovery, network, graphics, and fallback behavior. A successful Live boot is not proof that Calamares can install a working system. Do not test destructive disk operations on personal data.
