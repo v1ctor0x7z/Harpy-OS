@@ -9,8 +9,10 @@
 - [x] Firmware-state inspection and recovery documentation.
 - [x] Media inspection, checksum, installed-package SBOM, and build metadata tooling.
 - [x] Diskless QEMU evidence harness for BIOS/SeaBIOS, UEFI, and Secure Boot (runtime ISO boot still pending).
-- [ ] Build a full Live ISO.
-- [ ] Boot the generated image under BIOS/SeaBIOS, UEFI, and Secure Boot.
+- [x] Historical experimental ISO built on 2026-12-24 from release branch commit `f30c87b7b8c0fc0fa31ba5c6e554796f1f178f42`; artifact SHA-256 is recorded in `docs/BUILD.md` (not current `main`).
+- [x] Historical OVMF UEFI smoke test for that exact artifact reached the Debian kernel, systemd `basic.target`, and Live login prompt (run `51502222078`; not current `main`).
+- [ ] Rebuild the current `main` revision after the build-workspace guard correction.
+- [ ] Boot the current-main image under BIOS/SeaBIOS, normal UEFI, and Secure Boot.
 - [ ] Validate networking, services, update, storage, and recovery on a running image.
 
 ## HARPY INSTALLER

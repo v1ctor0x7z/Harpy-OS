@@ -5,7 +5,7 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 export PYTHONDONTWRITEBYTECODE=1
 echo "HARPY CORE self-test"
-for suite in shell-scripts harpy-core harpy-installer harpy-build harpy-hde harpy-arsenal horus; do
+for suite in shell-scripts harpy-core harpy-installer harpy-build build-iso-workspace harpy-hde harpy-arsenal horus; do
     bash "tests/test-$suite.sh"
 done
 python3 tests/test-antspy.py
