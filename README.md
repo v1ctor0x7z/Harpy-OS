@@ -31,7 +31,7 @@ HARPY OS is a Debian 13 (Trixie) based operating-system project for defensive se
 - Brazilian Portuguese locale and keyboard defaults, São Paulo timezone.
 - Read-only \`harpyctl\` diagnostics and periodic restricted health report.
 - Firmware state detection, recovery guidance, media inspector, SHA-256 and CycloneDX package SBOM generation.
-- Separate diskless QEMU harnesses for UEFI and Secure Boot. These scripts are implemented but have not yet booted a real generated image.
+- Diskless QEMU boot-evidence harness for BIOS/SeaBIOS, UEFI, and Secure Boot. The harness and CI matrix are implemented but have not yet booted a real generated image.
 
 ## Licensing and provenance
 
