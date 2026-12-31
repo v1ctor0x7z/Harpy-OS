@@ -10,7 +10,7 @@ mkdir -p "$FAKE_ROOT/scripts" "$FAKE_ROOT/build/config/package-lists" \
     "$FAKE_ROOT/build/.build/config" "$FAKE_ROOT/logs" "$FAKE_BIN"
 cp "$ROOT/scripts/build-iso.sh" "$FAKE_ROOT/scripts/build-iso.sh"
 cp "$ROOT/scripts/inspect-iso.py" "$FAKE_ROOT/scripts/inspect-iso.py"
-: > "$FAKE_ROOT/build/config/binary"
+printf 'live-build binary configuration marker\n' > "$FAKE_ROOT/build/config/binary"
 printf 'python3\n' > "$FAKE_ROOT/build/config/package-lists/harpy-core.list.chroot"
 
 cat > "$FAKE_BIN/lb" <<'SH'
