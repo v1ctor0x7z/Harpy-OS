@@ -2,9 +2,6 @@ name: HARPY QEMU boot harness validation (existing ISO)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - ci/validate-qemu-harness-existing-iso-2026-12-31
 
 permissions:
   actions: read
