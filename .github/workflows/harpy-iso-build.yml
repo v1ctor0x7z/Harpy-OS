@@ -2,9 +2,6 @@ name: HARPY experimental ISO build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - ci/validate-main-boot-diagnostics-2026-12-31
 
 permissions:
   contents: read
