@@ -93,17 +93,26 @@ class MediaInspection(unittest.TestCase):
 
 
 class BootEvidence(unittest.TestCase):
-    def report(self, secure="enabled"):
+    def report(self, secure="enabled", firmware="uefi"):
         checks = {name: {"ok": True, "detail": ""} for name in (
             "firewall.policies", "apparmor.enforced", "audit.enabled", "audit.watches",
             "sysctl.baseline", "timer.enabled", "network.ipv4_route", "journal.persistent",
             "NetworkManager.service", "nftables.service", "apparmor.service", "auditd.service",
             "systemd-timesyncd.service", "harpy-core-health.timer", "release", "root.free")}
         return {"schema": "harpy.core.v1", "scope": "verify", "ok": True,
-                "firmware": "uefi", "secure_boot": secure, "checks": checks}
+                "firmware": firmware, "secure_boot": secure, "checks": checks}
 
     def test_accepts_matching_secure_boot_evidence(self):
         self.assertTrue(vm.validate(vm.PREFIX + json.dumps(self.report()).encode(), "secure"))
+
+    def test_accepts_matching_bios_boot_evidence(self):
+        report = self.report(secure="unknown", firmware="legacy-or-unknown")
+        self.assertTrue(vm.validate(vm.PREFIX + json.dumps(report).encode(), "bios"))
+
+    def test_rejects_uefi_evidence_for_bios_mode(self):
+        report = self.report(secure="disabled", firmware="uefi")
+        with self.assertRaises(ValueError):
+            vm.validate(vm.PREFIX + json.dumps(report).encode(), "bios")
 
     def test_rejects_firmware_mode_mismatch(self):
         with self.assertRaises(ValueError):
