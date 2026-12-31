@@ -87,6 +87,28 @@ class MediaInspection(unittest.TestCase):
         self.assertEqual([item["name"] for item in found], ["coreutils"])
         self.assertIn("pkg:deb/debian/coreutils@9.1?arch=amd64", found[0]["purl"])
 
+    def test_build_metadata_requires_full_source_sha_and_records_ref(self):
+        provenance = media.source_provenance(
+            "0123456789abcdef0123456789abcdef01234567",
+            "refs/heads/main"
+        )
+        self.assertEqual(provenance, {
+            "source_commit_sha": "0123456789abcdef0123456789abcdef01234567",
+            "source_ref": "refs/heads/main",
+        })
+
+    def test_build_metadata_rejects_abbreviated_or_invalid_source_sha(self):
+        for value in ("0123456", "g" * 40, "0" * 64, ""):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    media.source_provenance(value, "refs/heads/main")
+
+    def test_build_metadata_rejects_invalid_source_ref(self):
+        for value in ("", "  ", "main\\nother", "x" * 257):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    media.source_provenance("0123456789abcdef0123456789abcdef01234567", value)
+
     def test_catalog_rejects_missing_modes(self):
         with self.assertRaises(ValueError):
             media.check_boot_catalog("El Torito boot img : 1 BIOS y none")
