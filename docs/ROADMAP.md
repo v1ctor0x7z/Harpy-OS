@@ -16,7 +16,8 @@
 - [x] Historical experimental ISO build and checksum verification on the separate release branch (2026-12-24; exact artifact and provenance in `docs/BUILD.md`).
 - [x] Historical OVMF UEFI smoke test reached the Debian Live login prompt for that artifact; it does not validate current `main`.
 - [ ] Build a fresh ISO from current `main` after the workspace-guard fix.
-- [ ] Validate BIOS/SeaBIOS, normal UEFI, and Secure Boot boots for that current-main image.
+- [ ] Resolve the CORE health-service/systemd probe mismatch found after BIOS, UEFI, and Secure Boot reached the Live login.
+- [ ] Validate BIOS/SeaBIOS, normal UEFI, and Secure Boot boots with a complete HARPY CORE report.
 
 ## Phase 2 — HARPY INSTALLER
 - [x] Calamares configuration, branding, and graphical launcher.
