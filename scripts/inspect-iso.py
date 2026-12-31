@@ -16,6 +16,26 @@ def output(*args):
     return subprocess.check_output(args, env={**os.environ, "LC_ALL": "C"})
 
 
+def source_commit():
+    """Return the exact source revision used to build this image."""
+    value = os.environ.get("HARPY_SOURCE_COMMIT")
+    if value is None or not value.strip():
+        repository = Path(__file__).resolve().parents[1]
+        try:
+            value = subprocess.check_output(
+                ["git", "-C", str(repository), "rev-parse", "HEAD"],
+                text=True, stderr=subprocess.DEVNULL
+            )
+        except (OSError, subprocess.CalledProcessError) as exc:
+            raise RuntimeError(
+                "HARPY_SOURCE_COMMIT is required when the build source has no .git directory."
+            ) from exc
+    value = value.strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{40}", value):
+        raise ValueError("HARPY_SOURCE_COMMIT must be a full 40-character Git commit SHA.")
+    return value
+
+
 def packages(status):
     result = []
     for entry in status.split("\n\n"):
@@ -67,13 +87,16 @@ def inspect(iso):
     if missing:
         raise ValueError(f"Core packages missing from image: {missing}")
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    source_sha = source_commit()
     bom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
            "metadata": {"timestamp": now, "component": {"type": "operating-system",
                         "name": "HARPY OS", "version": (overlay / "usr/share/harpy/version").read_text().strip(),
-                        "hashes": [{"alg": "SHA-256", "content": digest}]}},
+                        "hashes": [{"alg": "SHA-256", "content": digest}],
+                        "properties": [{"name": "harpy:sourceCommit", "value": source_sha}]}},
            "components": components}
     record = {"time_utc": now, "media": iso.name, "bytes": iso.stat().st_size,
-              "sha256": digest, "installed_debs": len(components), "el_torito": catalog,
+              "sha256": digest, "source_commit": source_sha,
+              "installed_debs": len(components), "el_torito": catalog,
               "boot_tested_by_inspection": False,
               "tools": output("dpkg-query", "-W", "live-build", "debootstrap", "xorriso",
                               "squashfs-tools").decode().splitlines()}
