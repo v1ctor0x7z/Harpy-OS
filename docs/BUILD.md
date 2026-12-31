@@ -47,6 +47,20 @@ The repository contains a successful **historical experimental build**, produced
 
 The matching [QEMU/OVMF UEFI smoke test run 51502222078](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/51502222078) resolved that exact successful build run, downloaded its artifact, verified the ISO sidecar checksum, and recorded the Debian 6.12.122 kernel, systemd `basic.target`, and a `debian login:` prompt over serial.
 
+## 2026-12-31 build-workspace validation (not a mainline release build)
+
+The experimental workflow run [53025992948](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/53025992948), from temporary branch `ci/run-experimental-iso-2026-12-31` at source commit `c39829d6667c4824920984e9f3cac1f21672d352`, completed the Debian 13 Trixie amd64 live-build stage and the ISO inspection stage:
+
+- ISO: `live-image-amd64.hybrid.iso`, 1,916,448,768 bytes.
+- SHA-256: `0eedf377b852265f8723b247f621d396cab2e9e531f08e7bd6c286efb6191fb8`.
+- [ISO artifact 18355042713](https://github.com/v1ctor0x7z/Harpy-OS/actions/runs/53025992948/artifacts/18355042713).
+- Inspector reported 1,618 installed Debian packages and generated CycloneDX 1.5 SBOM and build metadata.
+- The same build script, live-build configuration, QEMU boot harness, boot-test helper, boot service and package-list blobs were present on the then-current PR #28 branch. PR #28 has since been merged into `main` as `9c10d0a684fb0c0ec497f1463f40effd31740b3b`.
+
+The workflow as a whole **failed**: BIOS, UEFI and Secure Boot VM jobs all timed out without a HARPY guest report. The small serial logs show no guest report; UEFI logs do show OVMF starting the virtual DVD boot entry. This proves that the build and static media inspection completed on the temporary branch; it does not prove a successful boot and is not an ISO built from the exact `main` commit.
+
+The temporary branch's push trigger was removed after its artifacts were preserved. It remains an experimental branch and must not be merged.
+
 This is valid historical evidence for that artifact and branch revision only. It is not evidence that the current `main` revision has been rebuilt, and it does not validate BIOS/SeaBIOS, Secure Boot, Calamares installation, LUKS unlock/recovery, or the HDE Wayland session. The newer mainline workflow must pass its own build and BIOS/UEFI/Secure Boot matrix before those states are marked complete.
 
 ## Diskless VM checks
@@ -57,7 +71,7 @@ python3 scripts/test-boot.py build/HARPY_OS.iso uefi
 python3 scripts/test-boot.py build/HARPY_OS.iso secure
 \`\`\`
 
-Replace the example filename with the actual ISO output. BIOS mode uses QEMU's PC/SeaBIOS firmware and requires a legacy-or-unknown firmware report with Secure Boot unknown. UEFI modes use private OVMF variable copies; Secure Boot is accepted only when firmware reports it enabled. All modes use a read-only CD, restricted user networking, no target disk, and require a complete Core verification report over serial.
+Replace the example filename with the actual ISO output. BIOS mode uses QEMU's PC/SeaBIOS firmware and requires a legacy-or-unknown firmware report with Secure Boot unknown. UEFI modes use private OVMF variable copies; Secure Boot is accepted only when firmware reports it enabled. All modes use a read-only CD, restricted user networking, no target disk, and require a complete Core verification report over serial. The harness connects to a private QEMU monitor socket, uses loopback-only VNC, edits the default GRUB entry to append `console=ttyS0,115200`, and stores monitor interaction in a separate `boot-<mode>-monitor.log`. This exposes kernel and guest-test output for diagnosis; a passing result still requires the complete guest report.
 
 ## Installer validation still required
 Use disposable VM disks only. Test normal installation, first boot, optional LUKS, unlock, recovery, network, graphics, and fallback behavior. A successful Live boot is not proof that Calamares can install a working system. Do not test destructive disk operations on personal data.
