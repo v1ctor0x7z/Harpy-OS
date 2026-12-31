@@ -49,20 +49,10 @@ grep -Fqx "destroy table inet harpy_filter" "$ROOT/config/includes.chroot/etc/nf
 ! grep -Fq "flush ruleset" "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "firewall preserves tables owned by other services" || bad "global nftables ruleset flush found"
 grep -q 'NoNewPrivileges=yes' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.service" && pass "health service has NoNewPrivileges" || bad "health service privilege sandbox missing"
 grep -q 'OnUnitActiveSec=6h' "$ROOT/config/includes.chroot/usr/lib/systemd/system/harpy-core-health.timer" && pass "health timer repeats every six hours" || bad "health timer interval missing"
-! grep -Eq '^-e[[:space:]]+2
-if command -v nft >/dev/null 2>&1 && [[ "$(id -u)" -eq 0 ]]; then
-  nft --check --file "$ROOT/config/includes.chroot/etc/nftables.conf" && pass "nftables syntax checked" || bad "nftables syntax check failed"
-else
-  printf '[INFO] nftables parser check is delegated to the Debian CI job.\n'
-fi
-if (( fail != 0 )); then echo "HARPY CORE checks failed." >&2; exit 1; fi
-echo "HARPY CORE static checks passed."
- "$ROOT/config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules" && pass "audit rules remain editable" || bad "immutable audit flag unexpectedly enabled"
+! grep -Eq '^-e[[:space:]]+2$' "$ROOT/config/includes.chroot/etc/audit/rules.d/70-harpy-baseline.rules" && pass "audit rules remain editable" || bad "immutable audit flag unexpectedly enabled"
 
 LOCALE_HOOK="$ROOT/config/hooks/live/0100-harpy-core-setup.hook.chroot"
-LOCALE_GEN_LINE="$(grep -nE '^[[:space:]]*LC_ALL=C locale-gen([[:space:]]|$)' "$LOCALE_HOOK" | head -n1 | cut -d: -f1 || true)"
-UPDATE_LOCALE_LINE="$(grep -nE '^[[:space:]]*LC_ALL=C update-locale([[:space:]]|$)' "$LOCALE_HOOK" | head -n1 | cut -d: -f1 || true)"
-if [[ -n "$LOCALE_GEN_LINE" && -n "$UPDATE_LOCALE_LINE" && "$LOCALE_GEN_LINE" -lt "$UPDATE_LOCALE_LINE" ]]; then
+if awk '/^LC_ALL=C locale-gen$/ { gen=NR } /^LC_ALL=C update-locale / { upd=NR } END { exit !(gen && upd && gen < upd) }' "$LOCALE_HOOK"; then
   pass "UTF-8 locale is generated before update-locale"
 else
   bad "locale generation must precede update-locale"
