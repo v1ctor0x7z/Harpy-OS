@@ -34,7 +34,8 @@ def source_provenance(commit_sha=None, source_ref=None, repo_root=None):
     """Resolve and validate the source revision used to produce the media."""
     root = Path(repo_root) if repo_root else Path(__file__).resolve().parents[1]
 
-    commit_sha = commit_sha or os.environ.get("HARPY_BUILD_COMMIT_SHA") or os.environ.get("GITHUB_SHA")
+    if commit_sha is None:
+        commit_sha = os.environ.get("HARPY_BUILD_COMMIT_SHA") or os.environ.get("GITHUB_SHA")
     if not commit_sha:
         try:
             commit_sha = subprocess.check_output(
@@ -50,8 +51,9 @@ def source_provenance(commit_sha=None, source_ref=None, repo_root=None):
     if not re.fullmatch(r"[0-9a-f]{40}", commit_sha):
         raise ValueError("Build source commit SHA must be a full 40-character Git SHA.")
 
-    source_ref = (source_ref or os.environ.get("HARPY_BUILD_REF")
-                  or os.environ.get("GITHUB_REF") or os.environ.get("GITHUB_REF_NAME"))
+    if source_ref is None:
+        source_ref = (os.environ.get("HARPY_BUILD_REF") or os.environ.get("GITHUB_REF")
+                      or os.environ.get("GITHUB_REF_NAME"))
     if not source_ref:
         try:
             source_ref = subprocess.check_output(
