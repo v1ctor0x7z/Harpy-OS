@@ -1,0 +1,67 @@
+name: HARPY candidate ISO OCR-gated QEMU validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ci/ocr-qemu-candidate-iso-1414-2026-12-31
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  boot-live:
+    name: OCR-gated Live boot (${{ matrix.mode }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [bios, uefi, secure]
+    steps:
+      - name: Check out the screenshot-enabled boot harness
+        uses: actions/checkout@v4
+
+      - name: Download the exact candidate ISO from build run 53049992286
+        uses: actions/download-artifact@v4
+        with:
+          name: harpy-os-experimental-iso-1414d87689492339d5530bc8f0746c8c2877939c
+          run-id: 53049992286
+          github-token: ${{ github.token }}
+          path: build
+
+      - name: Install QEMU, firmware and OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf seabios tesseract-ocr
+
+      - name: Verify artifact files and checksum
+        run: |
+          shopt -s nullglob
+          images=(build/*.iso)
+          test "${#images[@]}" -eq 1
+          test -s "${images[0]}.sha256"
+          (cd build && sha256sum -c "$(basename "${images[0]}").sha256")
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          metadata = json.loads(next(Path("build").glob("*.build.json")).read_text())
+          assert metadata["source_commit_sha"] == "1414d87689492339d5530bc8f0746c8c2877939c", metadata
+          print(json.dumps(metadata, indent=2))
+          PY
+
+      - name: Run OCR-gated diskless QEMU boot
+        run: |
+          python3 scripts/test-boot.py build/*.iso ${{ matrix.mode }} --timeout 600
+
+      - name: Save serial, monitor and framebuffer evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpy-ocr-boot-${{ matrix.mode }}-${{ github.run_id }}
+          path: |
+            logs/boot-*.log
+            logs/boot-*.ppm
+          if-no-files-found: warn
+          retention-days: 14
