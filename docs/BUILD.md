@@ -26,7 +26,7 @@ After reviewing the generated configuration:
 bash scripts/build-iso.sh
 \`\`\`
 
-The script requires a clean build workspace, runs \`sudo lb build\`, saves a log under \`logs/\`, requires exactly one new ISO, writes and verifies its SHA-256 sidecar, then inspects the SquashFS and package database. The inspector writes a CycloneDX package inventory and build metadata. These artifacts do not prove that the image boots or that every bundled component is licensed for redistribution.
+The script requires a clean build workspace, runs \`sudo lb build\`, saves a log under \`logs/\`, requires exactly one new ISO, writes and verifies its SHA-256 sidecar, then inspects the SquashFS and package database. The inspector writes a CycloneDX package inventory and build metadata. Both record the exact 40-character source commit as \`harpy:sourceCommit\` / \`source_commit\`; the GitHub workflow passes \`GITHUB_SHA\` into the isolated build container. A local build derives the SHA from its Git checkout and fails rather than emitting unattributed metadata when neither source is available. These artifacts do not prove that the image boots or that every bundled component is licensed for redistribution.
 
 ## Source checks
 
