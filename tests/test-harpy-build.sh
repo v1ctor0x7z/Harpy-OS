@@ -41,7 +41,7 @@ grep -Fq 'HARPY_ROOT_DOCTOR_COMPARISON' "$ROOT/config/includes.chroot/usr/lib/ha
 grep -Fq 'HARPY_SYSTEMD_ROOT_BASELINE' "$ROOT/config/includes.chroot/usr/lib/harpy/boot-test.sh"
 grep -Fq 'ROOT_SYSTEMD_STATE' "$ROOT/config/includes.chroot/usr/lib/harpy/boot-test.sh"
 grep -Fq 'exit {result.returncode}' "$ROOT/config/includes.chroot/usr/lib/harpy/core.py"
-grep -Fq 'test_probe_preserves_nonzero_stdout' "$ROOT/tests/test-core-runtime.py"
+grep -Fq 'test_systemctl_probe_preserves_inactive_state_on_nonzero_exit' "$ROOT/tests/test-core-runtime.py"
 grep -Fq 'systemctl_probe("is-active", unit)' "$ROOT/config/includes.chroot/usr/lib/harpy/core.py"
 grep -Fq 'systemctl error:' "$ROOT/config/includes.chroot/usr/lib/harpy/core.py"
 python3 -B "$ROOT/tests/test-boot-harness.py"
