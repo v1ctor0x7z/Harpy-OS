@@ -22,7 +22,7 @@ HARPY OS is a Debian 13 (Trixie) based operating-system project for defensive se
 - **HORÚS AI:** read-only SOC analysis orchestrator with local and optional online model adapters.
 - **ANTSPY:** opt-in local inventory and integrity-protected evidence snapshots.
 - **WINBRIDGE:** planned Wine and VM compatibility layer.
-- **HARPY PQC:** planned integration of standardized post-quantum algorithms.
+- **HARPY PQC:** architecture and validation plan for standardized post-quantum algorithms; provider qualification and production integration remain pending.
 - **Native kernel research:** independent long-term research track; not required for the first usable release.
 
 ## Core implementation in this revision
@@ -48,7 +48,7 @@ The inventory is not release clearance. Exact package versions, transitive depen
 bash scripts/validate-core.sh
 \`\`\`
 
-See [Portuguese setup guide](LEIA-ME.md), [build instructions](docs/BUILD.md), [current status](docs/STATUS.md), [Core validation report](docs/CORE-VALIDACAO.md), and [master engineering plan](HARPY_MASTER_PLAN.md).
+See [Portuguese setup guide](LEIA-ME.md), [build instructions](docs/BUILD.md), [current status](docs/STATUS.md), [HARPY PQC architecture](docs/HARPY-PQC.md), [Core validation report](docs/CORE-VALIDACAO.md), and [master engineering plan](HARPY_MASTER_PLAN.md).
 
 ## Release gate
 No ISO build, successful UEFI boot, Secure Boot boot, disk installation, encrypted-root recovery, or physical-hardware compatibility is claimed until repeatable tests are completed and their evidence is recorded.

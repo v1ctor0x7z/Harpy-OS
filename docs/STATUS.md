@@ -38,9 +38,15 @@
 - [ ] ANTSPY continuous monitoring, retention policy, and audited response controls.
 - [ ] Security Arsenal license and redistribution review for every package.
 
+## HARPY PQC
+- [x] Architecture and validation plan for NIST FIPS 203 ML-KEM, FIPS 204 ML-DSA, and FIPS 205 SLH-DSA documented in `docs/HARPY-PQC.md`.
+- [ ] Select and qualify a maintained provider against the exact Debian Trixie package/source build.
+- [ ] Implement and validate a narrowly scoped cryptographic adapter with official vectors and negative tests.
+- [ ] Complete key lifecycle, protocol integration, independent interoperability, downgrade, recovery, and security-review gates.
+- [ ] No PQC implementation is integrated into the release image or production paths.
+
 ## Advanced research
 - [ ] WINBRIDGE managed Wine prefixes and Windows VM integration.
-- [ ] Standardized PQC integration and interoperability validation.
 - [ ] Native kernel research prototype.
 - [ ] HRP-PRY integration with the main OS.
 

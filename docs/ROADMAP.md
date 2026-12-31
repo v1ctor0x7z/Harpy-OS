@@ -39,7 +39,8 @@
 - [x] HPM guarded APT frontend with simulated transactions and confirmation.
 - [ ] Local model runtime, retrieval, SIEM connectors, approval broker, and benchmarks.
 - [ ] WINBRIDGE integration.
-- [ ] Standardized post-quantum cryptography integration.
+- [x] HARPY PQC architecture, algorithm roles, integration boundaries, and validation gates documented.
+- [ ] Provider qualification, adapter implementation, official vectors, interoperability, key lifecycle, and first protocol integration.
 - [ ] Native kernel research prototype and HRP-PRY integration.
 
 ## Phase 6 — Release engineering
