@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 import importlib.util
+import http.server
 import os
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -39,6 +41,51 @@ class HorusTests(unittest.TestCase):
                 os.environ.pop("HORUS_CONFIG_PATH", None)
             else:
                 os.environ["HORUS_CONFIG_PATH"] = old
+
+    def test_http_json_does_not_follow_redirects(self):
+        reached_redirect_target = []
+
+        class RedirectHandler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                if self.path == "/start":
+                    self.send_response(302)
+                    self.send_header(
+                        "Location",
+                        f"http://127.0.0.1:{self.server.server_port}/target",
+                    )
+                    self.end_headers()
+                    return
+                reached_redirect_target.append(self.path)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"ok": true}')
+
+            def log_message(self, *_args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), RedirectHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            endpoint = f"http://127.0.0.1:{server.server_port}/start"
+            with self.assertRaisesRegex(RuntimeError, "HTTP 302"):
+                horus.http_json(endpoint, {}, {}, 3)
+            self.assertEqual(reached_redirect_target, [])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+    def test_read_evidence_does_not_disclose_local_path(self):
+        with tempfile.TemporaryDirectory(prefix="harpy-private-home-") as tmp:
+            path = Path(tmp) / "sensitive-case-name.log"
+            path.write_text("Failed login from 192.0.2.10", encoding="utf-8")
+            evidence = horus.read_evidence(str(path))
+        self.assertIn("Fonte da evidência: arquivo local", evidence)
+        self.assertIn("Failed login from 192.0.2.10", evidence)
+        self.assertNotIn(tmp, evidence)
+        self.assertNotIn(path.name, evidence)
 
     def test_rejects_remote_http_endpoint(self):
         config = {"provider": "openai", "base_url": "http://example.com", "allow_cloud": True}
