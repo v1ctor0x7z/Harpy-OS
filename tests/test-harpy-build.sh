@@ -38,6 +38,8 @@ grep -Fq 'HARPY_ROOT_SYSTEMD_STATE' "$ROOT/config/includes.chroot/usr/lib/harpy/
 grep -Fq 'HARPY_ROOT_UNIT_STATE' "$ROOT/config/includes.chroot/usr/lib/harpy/boot-test.sh"
 grep -Fq 'HARPY_ROOT_TIMER_ENABLED' "$ROOT/config/includes.chroot/usr/lib/harpy/boot-test.sh"
 grep -Fq 'HARPY_ROOT_DOCTOR_COMPARISON' "$ROOT/config/includes.chroot/usr/lib/harpy/boot-test.sh"
+grep -Fq 'systemctl_probe("is-active", unit)' "$ROOT/config/includes.chroot/usr/lib/harpy/core.py"
+grep -Fq 'systemctl error:' "$ROOT/config/includes.chroot/usr/lib/harpy/core.py"
 python3 -B "$ROOT/tests/test-boot-harness.py"
 grep -q 'iso.cdx.json' "$WORKFLOW"
 grep -q '! -L "$hook"' "$ROOT/scripts/configure-live-build.sh"
