@@ -34,15 +34,46 @@ def grub_serial_console_keys(argument=GRUB_SERIAL_ARGUMENT):
     return keys
 
 
-def send_grub_serial_console(monitor, trace, delay=0.2):
-    """Open the default GRUB entry, append a serial console, and boot it."""
+def grub_screen_detected(text):
+    """Return true only when OCR identifies a Debian/GRUB boot editor."""
+    normalized = " ".join(str(text).casefold().split())
+    return any(marker in normalized for marker in ("gnu grub", "live system", "live-build", "debian"))
+
+
+def recognize_grub_screen(image, trace):
+    """Require OCR evidence that the GRUB editor is actually visible."""
+    try:
+        result = subprocess.run(
+            ["tesseract", str(image), "stdout"], stdin=subprocess.DEVNULL,
+            capture_output=True, text=True, errors="replace", timeout=30, check=False
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError(f"Could not inspect GRUB screenshot with Tesseract: {exc}") from exc
+    trace.write("GRUB editor OCR:\n")
+    trace.write(result.stdout or "(no text recognized)\n")
+    if result.stderr:
+        trace.write("Tesseract stderr: " + result.stderr.strip() + "\n")
+    trace.flush()
+    if result.returncode != 0 or not grub_screen_detected(result.stdout):
+        raise RuntimeError(
+            f"GRUB editor was not identified in {image}; refusing to send boot-edit keys."
+        )
+    return result.stdout
+
+
+def send_grub_serial_console(monitor, trace, delay=0.2, after_editor=None, editor_delay=2):
+    """Open the default GRUB entry, verify its editor, append serial console, and boot."""
     for index, key in enumerate(grub_serial_console_keys()):
         command = f"sendkey {key}"
         trace.write(f"> {command}\n")
         trace.flush()
         monitor.sendall(command.encode("ascii") + b"\n")
-        if delay:
-            time.sleep(1.5 if index == 0 else delay)
+        if index == 0 and after_editor is not None:
+            if editor_delay:
+                time.sleep(editor_delay)
+            after_editor()
+        elif index > 0 and delay:
+            time.sleep(delay)
 
 
 def connect_monitor(path, vm, trace, timeout=15):
@@ -70,6 +101,48 @@ def connect_monitor(path, vm, trace, timeout=15):
             monitor.close()
             time.sleep(0.1)
     raise TimeoutError(f"QEMU monitor did not become available: {path}")
+
+
+def capture_screen(monitor, target, trace, timeout=5):
+    """Best-effort QEMU framebuffer capture for firmware/GRUB diagnosis."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    command = f"screendump {target}"
+    trace.write(f"> {command}\n")
+    trace.flush()
+    try:
+        monitor.sendall(command.encode("utf-8") + b"\n")
+    except OSError as exc:
+        trace.write(f"Screen capture command failed: {exc}\n")
+        return False
+    deadline = time.monotonic() + timeout
+    response = bytearray()
+    while time.monotonic() < deadline:
+        try:
+            chunk = monitor.recv(4096)
+        except socket.timeout:
+            if response:
+                break
+            continue
+        except OSError as exc:
+            trace.write(f"Screen capture response failed: {exc}\n")
+            break
+        if not chunk:
+            break
+        response.extend(chunk)
+        if b"Wrote image to" in response or b"Error" in response:
+            break
+    if response:
+        trace.write(response.decode("utf-8", "replace"))
+        if not response.endswith(b"\n"):
+            trace.write("\n")
+    trace.flush()
+    if target.is_file() and not target.is_symlink() and target.stat().st_size > 32:
+        trace.write(f"Captured QEMU screen: {target.name} ({target.stat().st_size} bytes)\n")
+        trace.flush()
+        return True
+    trace.write(f"QEMU screen capture unavailable: {target.name}\n")
+    trace.flush()
+    return False
 
 
 def validate(line, mode):
@@ -141,14 +214,28 @@ def boot(iso, mode, timeout, firmware, log_dir):
             monitor = None
             try:
                 monitor = connect_monitor(monitor_path, vm, trace)
-                # Match the known-working historical boot path: allow the firmware
-                # to reach GRUB, then edit the default entry to expose kernel logs.
+                if not shutil.which("tesseract"):
+                    raise RuntimeError("tesseract-ocr is required to validate the GRUB screen.")
+
+                # Match the historical, working OVMF interaction: allow firmware
+                # to reach GRUB, capture the initial display, then prove the editor
+                # is visible before injecting the remaining boot arguments.
+                time.sleep(1)
                 time.sleep(4)
+                capture_screen(monitor, log_dir / f"boot-{mode}-before-grub.ppm", trace)
+                time.sleep(1)
+
+                def confirm_grub_editor():
+                    editor = log_dir / f"boot-{mode}-grub-editor.ppm"
+                    if not capture_screen(monitor, editor, trace):
+                        raise RuntimeError(f"Could not capture GRUB editor screenshot: {editor}")
+                    recognize_grub_screen(editor, trace)
+
                 trace.write("Sending GRUB edit sequence for console=ttyS0,115200.\n")
                 trace.flush()
-                send_grub_serial_console(monitor, trace)
-                monitor.close()
-                monitor = None
+                send_grub_serial_console(monitor, trace, after_editor=confirm_grub_editor)
+                time.sleep(1)
+                capture_screen(monitor, log_dir / f"boot-{mode}-after-grub.ppm", trace)
 
                 deadline = time.monotonic() + timeout
                 with serial.open("rb") as reader:
@@ -164,6 +251,8 @@ def boot(iso, mode, timeout, firmware, log_dir):
                         else:
                             reader.seek(pos)
                             time.sleep(0.25)
+                if monitor is not None:
+                    capture_screen(monitor, log_dir / f"boot-{mode}-timeout.ppm", trace)
                 raise TimeoutError(
                     f"No valid guest evidence after {timeout}s. "
                     f"See serial log {serial} and monitor log {monitor_log}"
