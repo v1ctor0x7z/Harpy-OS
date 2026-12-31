@@ -2,9 +2,6 @@ name: HARPY candidate ISO OCR-gated QEMU validation
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - ci/ocr-qemu-candidate-iso-1414-2026-12-31
 
 permissions:
   contents: read
