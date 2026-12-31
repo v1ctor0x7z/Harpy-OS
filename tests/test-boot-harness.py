@@ -40,6 +40,34 @@ finally:
 assert commands == [f"sendkey {key}" for key in EXPECTED], commands
 assert trace.getvalue().count("> sendkey ") == len(EXPECTED)
 
+
+class FakeScreenMonitor:
+    def __init__(self):
+        self.commands = []
+        self.responses = []
+
+    def sendall(self, data):
+        command = data.decode("utf-8").strip()
+        self.commands.append(command)
+        if command.startswith("screendump "):
+            target = Path(command.split(" ", 1)[1])
+            target.write_bytes(b"P6\n1 1\n255\n\x00\x00\x00")
+            self.responses.append(f"Wrote image to {target}\n(qemu)".encode())
+
+    def recv(self, size):
+        if self.responses:
+            return self.responses.pop(0)
+        raise socket.timeout()
+
+with tempfile.TemporaryDirectory() as tmp:
+    target = Path(tmp) / "screen.ppm"
+    monitor = FakeScreenMonitor()
+    trace = StringIO()
+    assert BOOT.capture_screen(monitor, target, trace)
+    assert monitor.commands == [f"screendump {target}"]
+    assert target.read_bytes().startswith(b"P6")
+
+
 required = {
     "firewall.policies", "apparmor.enforced", "audit.enabled", "audit.watches",
     "sysctl.baseline", "timer.enabled", "network.ipv4_route", "journal.persistent",
