@@ -1,6 +1,9 @@
 name: HARPY experimental ISO build
 
 on:
+  push:
+    branches:
+      - ci/iso-core-runtime-fix-2026-12-31
   workflow_dispatch:
 
 permissions:
