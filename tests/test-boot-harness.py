@@ -95,7 +95,7 @@ with tempfile.TemporaryDirectory() as tmp:
 required = {
     "firewall.policies", "apparmor.enforced", "audit.enabled", "audit.watches",
     "sysctl.baseline", "timer.enabled", "network.ipv4_route", "journal.persistent",
-    "NetworkManager.service", "nftables.service", "apparmor.service", "auditd.service",
+    "apparmor.kernel_enabled", "NetworkManager.service", "nftables.service", "auditd.service",
     "systemd-timesyncd.service", "harpy-core-health.timer", "release", "root.free",
 }
 checks = {name: {"ok": True} for name in required}

@@ -51,8 +51,12 @@ if ! systemctl start harpy-core-health.service; then
     done
     enabled="$(systemctl is-enabled harpy-core-health.timer 2>&1 || true)"
     printf 'HARPY_ROOT_TIMER_ENABLED %s\n' "$enabled"
-    echo "HARPY_ROOT_DOCTOR_COMPARISON"
-    /usr/bin/harpyctl doctor || true
+    apparmor_kernel="$(cat /sys/module/apparmor/parameters/enabled 2>/dev/null || echo unavailable)"
+    printf 'HARPY_APPARMOR_KERNEL_ENABLED %s\n' "$apparmor_kernel"
+    apparmor_enforced="$(aa-status --enforced 2>&1 || true)"
+    printf 'HARPY_APPARMOR_ENFORCED %s\n' "$apparmor_enforced"
+    echo "HARPY_ROOT_VERIFY_COMPARISON"
+    /usr/bin/harpyctl verify --json || true
     echo HARPY_BOOT_FAILED
     exit 1
 fi

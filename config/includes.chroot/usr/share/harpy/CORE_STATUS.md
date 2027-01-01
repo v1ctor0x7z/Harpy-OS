@@ -8,7 +8,7 @@ This image contains the first experimental HARPY CORE baseline.
 - Conservative sysctl and audit policy files.
 - Persistent, size-bounded journald configuration.
 - Read-only `harpyctl` diagnostics.
-- Periodic read-only system health report through a systemd timer. The oneshot service uses a transient `DynamicUser`, an empty capability set, private devices, a read-only filesystem, restricted process visibility, and AF_UNIX-only access.
+- Periodic read-only system health report through a systemd timer. The oneshot service uses a transient `DynamicUser`, an empty capability set, private devices, a read-only filesystem, restricted process visibility, and AF_UNIX-only access. Its unprivileged `doctor` checks local state without querying PID 1; root-only `verify` checks systemd unit/timer state and enforced AppArmor profiles.
 
 ## Commands
 - `harpyctl version`

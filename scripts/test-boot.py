@@ -154,8 +154,9 @@ def validate(line, mode):
     checks = data.get("checks", {})
     required = {"firewall.policies", "apparmor.enforced", "audit.enabled", "audit.watches",
                 "sysctl.baseline", "timer.enabled", "network.ipv4_route", "journal.persistent",
-                "NetworkManager.service", "nftables.service", "apparmor.service", "auditd.service",
-                "systemd-timesyncd.service", "harpy-core-health.timer", "release", "root.free"}
+                "apparmor.kernel_enabled", "NetworkManager.service", "nftables.service",
+                "auditd.service", "systemd-timesyncd.service", "harpy-core-health.timer",
+                "release", "root.free"}
     if (data.get("schema") != "harpy.core.v1" or data.get("scope") != "verify"
             or data.get("ok") is not True or data.get("firmware") != FIRMWARE[mode]
             or data.get("secure_boot") != STATES[mode] or not required <= checks.keys()
