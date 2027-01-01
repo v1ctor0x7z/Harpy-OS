@@ -8,8 +8,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-SERVICES = ("NetworkManager.service", "nftables.service", "apparmor.service",
-            "auditd.service", "systemd-timesyncd.service", "harpy-core-health.timer")
+SERVICES = ("NetworkManager.service", "nftables.service", "auditd.service",
+            "systemd-timesyncd.service", "harpy-core-health.timer")
 TOOLS = ("ip", "nft", "aa-status", "auditctl", "findmnt", "lsblk", "nmcli")
 EFI_GUID = "8be4df61-93ca-11d2-aa0d-00e098032b8c"
 BIN_PATH = "/usr/sbin:/usr/bin:/sbin:/bin"
@@ -25,11 +25,39 @@ def probe(*args):
     return result.stdout.strip() if result.returncode == 0 else None
 
 
+def systemctl_probe(*args):
+    """Read systemd state from the root-only verify path.
+
+    systemctl is-active returns exit status 3 for inactive/failed units and
+    is-enabled returns non-zero for disabled/static units. Preserve stdout so
+    verify can report the actual state. Preserve stderr only when no state
+    was returned. The DynamicUser doctor deliberately does not call systemctl.
+    """
+    try:
+        result = subprocess.run(
+            ("systemctl", *args), stdin=subprocess.DEVNULL, capture_output=True,
+            text=True, errors="replace", timeout=6,
+            env={"PATH": BIN_PATH, "LC_ALL": "C", "SYSTEMD_PAGER": "cat"}
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    output = result.stdout.strip()
+    if output:
+        return output
+    error = result.stderr.strip()
+    return f"systemctl error: {error}" if error else None
+
+
 def read(path):
     try:
         return path.read_text(encoding="utf-8").strip()
     except (OSError, UnicodeError):
         return None
+
+
+def apparmor_kernel_enabled(root):
+    """Check the AppArmor LSM flag without relying on its Live-skipped unit."""
+    return read(root / "sys/module/apparmor/parameters/enabled") in {"Y", "y", "1"}
 
 
 def firmware(root):
@@ -76,11 +104,9 @@ def inspect(root=Path("/"), *, deep=False, run=probe):
 
     release = read(root / "usr/share/harpy/version")
     check("release", release and re.fullmatch(r"[0-9a-zA-Z.+-]+", release))
-    for unit in SERVICES:
-        active = run("systemctl", "is-active", unit)
-        check(unit, active == "active", active or "inactive/unavailable")
-    enabled = run("systemctl", "is-enabled", "harpy-core-health.timer")
-    check("timer.enabled", enabled == "enabled", enabled or "unavailable")
+    apparmor_state = read(root / "sys/module/apparmor/parameters/enabled")
+    check("apparmor.kernel_enabled", apparmor_kernel_enabled(root),
+          apparmor_state or "unavailable")
     for cmd in TOOLS:
         check("command." + cmd, shutil.which(cmd, path=BIN_PATH))
     try:
@@ -91,6 +117,14 @@ def inspect(root=Path("/"), *, deep=False, run=probe):
         check("root.free", False)
 
     if deep:
+        # This mode is root-only. The DynamicUser health service cannot use
+        # PID 1's private manager socket, so doctor never queries systemctl.
+        for unit in SERVICES:
+            active = systemctl_probe("is-active", unit)
+            check(unit, active == "active", active or "inactive/unavailable")
+        enabled = systemctl_probe("is-enabled", "harpy-core-health.timer")
+        check("timer.enabled", enabled == "enabled", enabled or "unavailable")
+
         nft = run("nft", "-j", "list", "table", "inet", "harpy_filter")
         check("firewall.policies", firewall_ok(nft))
         enforced = run("aa-status", "--enforced")

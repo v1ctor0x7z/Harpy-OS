@@ -8,11 +8,12 @@
 - [x] Read-only \`harpyctl\` and restricted periodic health service.
 - [x] Firmware-state inspection and recovery documentation.
 - [x] Media inspection, checksum, installed-package SBOM, and build metadata tooling.
-- [x] Diskless QEMU evidence harness for BIOS/SeaBIOS, UEFI, and Secure Boot (runtime ISO boot still pending).
+- [x] Diskless QEMU evidence harness for BIOS/SeaBIOS, UEFI, and Secure Boot, with monitor-driven GRUB serial console and guest-side health diagnostics (runtime ISO boot still pending).
 - [x] Historical experimental ISO built on 2026-12-24 from release branch commit `f30c87b7b8c0fc0fa31ba5c6e554796f1f178f42`; artifact SHA-256 is recorded in `docs/BUILD.md` (not current `main`).
 - [x] Historical OVMF UEFI smoke test for that exact artifact reached the Debian kernel, systemd `basic.target`, and Live login prompt (run `51502222078`; not current `main`).
 - [ ] Rebuild the current `main` revision after the build-workspace guard correction.
 - [ ] Boot the current-main image under BIOS/SeaBIOS, normal UEFI, and Secure Boot.
+- [ ] Validate the privilege-separated CORE health model and actual AppArmor LSM/profile enforcement in fresh BIOS/UEFI/Secure Boot ISO boots. The latest candidate exposed blocked systemd-manager queries in the DynamicUser sandbox and an AppArmor Live-overlay unit condition; neither is runtime-resolved yet.
 - [ ] Validate networking, services, update, storage, and recovery on a running image.
 
 ## HARPY INSTALLER

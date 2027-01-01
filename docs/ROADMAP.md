@@ -12,11 +12,12 @@
 - [x] Debian 13 Trixie amd64 manifests, overlays, services, and baseline configuration.
 - [x] Read-only diagnostics, health checks, firmware-state inspection, and recovery guidance.
 - [x] Media inspector, SHA-256 sidecar, installed-package SBOM, and build metadata.
-- [x] Diskless QEMU BIOS/SeaBIOS, UEFI, and Secure Boot evidence harness (real ISO boots pending).
+- [x] Diskless QEMU BIOS/SeaBIOS, UEFI, and Secure Boot evidence harness with monitor-driven GRUB serial output and guest health diagnostics (real ISO boots pending).
 - [x] Historical experimental ISO build and checksum verification on the separate release branch (2026-12-24; exact artifact and provenance in `docs/BUILD.md`).
 - [x] Historical OVMF UEFI smoke test reached the Debian Live login prompt for that artifact; it does not validate current `main`.
 - [ ] Build a fresh ISO from current `main` after the workspace-guard fix.
-- [ ] Validate BIOS/SeaBIOS, normal UEFI, and Secure Boot boots for that current-main image.
+- [ ] Resolve the CORE health-service/systemd probe mismatch observed after all three firmware modes reach the Live login.
+- [ ] Validate BIOS/SeaBIOS, normal UEFI, and Secure Boot boots with a complete HARPY CORE report.
 
 ## Phase 2 — HARPY INSTALLER
 - [x] Calamares configuration, branding, and graphical launcher.

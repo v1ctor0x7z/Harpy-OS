@@ -63,7 +63,17 @@ python3 scripts/test-boot.py build/HARPY_OS.iso uefi
 python3 scripts/test-boot.py build/HARPY_OS.iso secure
 \`\`\`
 
-Replace the example filename with the actual ISO output. BIOS mode uses QEMU's PC/SeaBIOS firmware and requires a legacy-or-unknown firmware report with Secure Boot unknown. UEFI modes use private OVMF variable copies; Secure Boot is accepted only when firmware reports it enabled. All modes use a read-only CD, restricted user networking, no target disk, and require a complete Core verification report over serial.
+The QEMU host test requires `tesseract-ocr`: it captures the firmware/GRUB framebuffer through the private monitor socket, waits for the editor, and checks OCR output for Debian/GRUB identifiers before sending the remaining kernel-argument keys. Each mode saves `before-grub`, `grub-editor`, and `after-grub` PPM screenshots as well as serial and monitor logs; these are diagnostic artifacts, not by themselves a successful boot. A passing boot still requires the full in-guest HARPY CORE verification report.
+
+Replace the example filename with the actual ISO output. BIOS mode uses QEMU's PC/SeaBIOS firmware and requires a legacy-or-unknown firmware report with Secure Boot unknown. UEFI modes use private OVMF variable copies; Secure Boot is accepted only when firmware reports it enabled. All modes use a read-only CD, restricted user networking, no target disk, and require a complete Core verification report over serial. The harness connects to a private QEMU monitor socket, uses loopback-only VNC, edits the default GRUB entry to append `console=ttyS0,115200`, and stores monitor interaction in a separate `boot-<mode>-monitor.log`, and captures PPM screens before GRUB editing, after the key sequence, and on timeout. If the Live health unit fails, the guest emits its unit status and journal to serial before marking the boot failed. A passing result still requires the complete guest report.
+
+
+
+## Systemd health-service boot diagnostics
+
+The disposable Live boot test records systemd unit properties and manager-socket visibility from its root context before starting `harpy-core-health.service`. The oneshot health service retains `DynamicUser`, an empty capability set, and its filesystem/kernel sandbox. Its unprivileged `harpyctl doctor` checks local state and deliberately avoids systemd-manager queries, because the service sandbox cannot use PID 1's private manager socket. The root-only `harpyctl verify` path performs unit/timer checks and the deeper firewall, audit, sysctl, journaling, and AppArmor checks. If the health service fails, the guest records its unit status, journal, AppArmor kernel flag, enforced-profile count, and root-context verification report to serial.
+
+Debian Trixie's AppArmor unit has a Live-overlay condition that can intentionally skip `apparmor.service` when `/run/live/overlay/work` exists. Therefore the health contract checks the AppArmor LSM state in `/sys/module/apparmor/parameters/enabled` and validates loaded enforced profiles with `aa-status --enforced`; it does not treat the skipped service unit as proof that AppArmor is disabled. A passing boot still requires the full `HARPY_BOOT_REPORT`.
 
 ## Installer validation still required
 Use disposable VM disks only. Test normal installation, first boot, optional LUKS, unlock, recovery, network, graphics, and fallback behavior. A successful Live boot is not proof that Calamares can install a working system. Do not test destructive disk operations on personal data.
@@ -74,3 +84,6 @@ Use disposable VM disks only. Test normal installation, first boot, optional LUK
 - Calamares disk operations and LUKS recovery require disposable-VM testing.
 - HDE Wayland session needs runtime validation; XFCE remains the fallback.
 - Hardware, update, audio, Bluetooth, IPv6, suspend, and multi-monitor support need a test matrix.
+
+
+This privilege-separated probe correction is under review in PR #34. Its source and fixture tests do not establish runtime success: keep the BIOS, UEFI, Secure Boot, installer, LUKS, and HDE release gates pending until fresh artifacts provide the required guest and installation evidence.

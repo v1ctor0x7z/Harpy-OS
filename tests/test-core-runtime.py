@@ -67,10 +67,91 @@ class CoreRuntime(unittest.TestCase):
         for value in (None, "", "bad json", "{}", '{"nftables":[null]}'):
             self.assertFalse(core.firewall_ok(value))
 
+    def test_apparmor_kernel_enabled_from_sysfs(self):
+        parameter = self.root / "sys/module/apparmor/parameters/enabled"
+        parameter.parent.mkdir(parents=True)
+        parameter.write_text("Y\n", encoding="ascii")
+        self.assertTrue(core.apparmor_kernel_enabled(self.root))
+
+    def test_apparmor_kernel_disabled_or_unavailable_fails_closed(self):
+        parameter = self.root / "sys/module/apparmor/parameters/enabled"
+        parameter.parent.mkdir(parents=True)
+        parameter.write_text("N\n", encoding="ascii")
+        self.assertFalse(core.apparmor_kernel_enabled(self.root))
+        parameter.unlink()
+        self.assertFalse(core.apparmor_kernel_enabled(self.root))
+
+    def test_doctor_does_not_query_systemd_manager_from_sandbox(self):
+        parameter = self.root / "sys/module/apparmor/parameters/enabled"
+        parameter.parent.mkdir(parents=True)
+        parameter.write_text("Y\n", encoding="ascii")
+        release = self.root / "usr/share/harpy/version"
+        release.parent.mkdir(parents=True)
+        release.write_text("1.0.0-dev\n", encoding="ascii")
+        with patch.object(core, "systemctl_probe",
+                          side_effect=AssertionError("doctor must not query PID 1")):
+            report = core.inspect(self.root, deep=False)
+        self.assertTrue(report["checks"]["apparmor.kernel_enabled"]["ok"])
+        self.assertNotIn("NetworkManager.service", report["checks"])
+        self.assertNotIn("timer.enabled", report["checks"])
+
+    def test_root_verify_queries_systemd_but_not_live_apparmor_unit(self):
+        parameter = self.root / "sys/module/apparmor/parameters/enabled"
+        parameter.parent.mkdir(parents=True)
+        parameter.write_text("Y\n", encoding="ascii")
+        calls = []
+
+        def systemctl(*args):
+            calls.append(args)
+            return "enabled" if args[0] == "is-enabled" else "active"
+
+        with patch.object(core, "systemctl_probe", side_effect=systemctl):
+            core.inspect(self.root, deep=True, run=lambda *args: "")
+        self.assertIn(("is-active", "NetworkManager.service"), calls)
+        self.assertIn(("is-active", "nftables.service"), calls)
+        self.assertIn(("is-enabled", "harpy-core-health.timer"), calls)
+        self.assertNotIn(("is-active", "apparmor.service"), calls)
+
     def test_probe_timeout_fails_closed(self):
         import subprocess
         with patch.object(core.subprocess, "run", side_effect=subprocess.TimeoutExpired("probe", 6)):
             self.assertIsNone(core.probe("probe"))
+
+    def test_systemctl_probe_preserves_inactive_state_on_nonzero_exit(self):
+        import subprocess
+        result = subprocess.CompletedProcess(
+            args=["systemctl", "is-active", "example.service"],
+            returncode=3, stdout="inactive\n", stderr=""
+        )
+        with patch.object(core.subprocess, "run", return_value=result):
+            self.assertEqual(core.systemctl_probe("is-active", "example.service"), "inactive")
+
+    def test_systemctl_probe_preserves_disabled_timer_state(self):
+        import subprocess
+        result = subprocess.CompletedProcess(
+            args=["systemctl", "is-enabled", "example.timer"],
+            returncode=1, stdout="disabled\n", stderr=""
+        )
+        with patch.object(core.subprocess, "run", return_value=result):
+            self.assertEqual(core.systemctl_probe("is-enabled", "example.timer"), "disabled")
+
+    def test_systemctl_probe_exposes_bus_connection_failure(self):
+        import subprocess
+        result = subprocess.CompletedProcess(
+            args=["systemctl", "is-active", "example.service"],
+            returncode=1, stdout="",
+            stderr="Failed to retrieve unit state: Transport endpoint is not connected\n"
+        )
+        with patch.object(core.subprocess, "run", return_value=result):
+            self.assertEqual(
+                core.systemctl_probe("is-active", "example.service"),
+                "systemctl error: Failed to retrieve unit state: Transport endpoint is not connected"
+            )
+
+    def test_systemctl_probe_timeout_fails_closed(self):
+        import subprocess
+        with patch.object(core.subprocess, "run", side_effect=subprocess.TimeoutExpired("systemctl", 6)):
+            self.assertIsNone(core.systemctl_probe("is-active", "example.service"))
 
 
 class MediaInspection(unittest.TestCase):
@@ -119,8 +200,9 @@ class BootEvidence(unittest.TestCase):
         checks = {name: {"ok": True, "detail": ""} for name in (
             "firewall.policies", "apparmor.enforced", "audit.enabled", "audit.watches",
             "sysctl.baseline", "timer.enabled", "network.ipv4_route", "journal.persistent",
-            "NetworkManager.service", "nftables.service", "apparmor.service", "auditd.service",
-            "systemd-timesyncd.service", "harpy-core-health.timer", "release", "root.free")}
+            "apparmor.kernel_enabled", "NetworkManager.service", "nftables.service",
+            "auditd.service", "systemd-timesyncd.service", "harpy-core-health.timer",
+            "release", "root.free")}
         return {"schema": "harpy.core.v1", "scope": "verify", "ok": True,
                 "firmware": firmware, "secure_boot": secure, "checks": checks}
 
