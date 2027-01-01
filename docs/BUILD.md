@@ -84,3 +84,6 @@ Use disposable VM disks only. Test normal installation, first boot, optional LUK
 - Calamares disk operations and LUKS recovery require disposable-VM testing.
 - HDE Wayland session needs runtime validation; XFCE remains the fallback.
 - Hardware, update, audio, Bluetooth, IPv6, suspend, and multi-monitor support need a test matrix.
+
+
+This privilege-separated probe correction is under review in PR #34. Its source and fixture tests do not establish runtime success: keep the BIOS, UEFI, Secure Boot, installer, LUKS, and HDE release gates pending until fresh artifacts provide the required guest and installation evidence.
